@@ -24,7 +24,12 @@ import {
   Settings,
   BookOpen,
   Database,
+  ChefHat,
   KeyRound,
+  // Restaurante
+  UtensilsCrossed,
+  MonitorPlay,
+  Settings2,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -52,6 +57,15 @@ export const navSections: NavSection[] = [
     ],
   },
   {
+    id: 'restaurante',
+    label: 'Restaurante',
+    items: [
+      { id: 'mesas', label: 'Mesas', icon: UtensilsCrossed, roles: ['admin', 'jefe', 'vendedor'] },
+      { id: 'kds', label: 'KDS Cocina', icon: MonitorPlay, roles: ['admin', 'jefe'] },
+      { id: 'gestion-mesas', label: 'Gestión de mesas', icon: Settings2, roles: ['admin', 'jefe'] },
+    ],
+  },
+  {
     id: 'catalogo',
     label: 'Catálogo',
     items: [
@@ -59,6 +73,7 @@ export const navSections: NavSection[] = [
       { id: 'clientes', label: 'Clientes', icon: Users },
       { id: 'proveedores', label: 'Proveedores', icon: Truck },
       { id: 'compras', label: 'Compras', icon: PackagePlus },
+      { id: 'ficha-costo', label: 'Fichas de costo', icon: ChefHat, roles: ['admin', 'jefe'] },
     ],
   },
   {
@@ -90,8 +105,8 @@ export const navSections: NavSection[] = [
       { id: 'usuarios', label: 'Usuarios', icon: UserCog, roles: ['admin', 'jefe'] },
       { id: 'puntos-venta', label: 'Puntos de Venta', icon: Store, roles: ['admin', 'jefe'] },
       { id: 'seguridad', label: 'Seguridad / Logs', icon: ShieldCheck, roles: ['admin', 'jefe'] },
-      { id: 'licencias', label: 'Licencias', icon: KeyRound, roles: ['admin'] }, // <-- NUEVO
-      { id: 'centro-migracion', label: 'Centro Migración', icon: Database, roles: ['admin'] }, // <-- NUEVO
+      { id: 'Licencias', label: 'Licencias', icon: KeyRound, roles: ['admin'] },
+      { id: 'centro-migracion', label: 'Centro Migración', icon: Database, roles: ['admin'] },
       { id: 'configuracion', label: 'Configuración', icon: Settings, roles: ['admin', 'jefe'] },
       { id: 'ayuda', label: 'Ayuda / Guía', icon: BookOpen },
     ],

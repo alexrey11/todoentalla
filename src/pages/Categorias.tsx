@@ -285,6 +285,8 @@ export function Categorias() {
         });
         toast.ok('Producto actualizado', prodForm.nombre);
       } else {
+        // 👇 Los compuestos/ingredientes se manejan ahora en Ficha de Costo.
+        // No enviamos esCompuesto ni componentes al crear producto.
         await db.productos.add({
           puntoDeVentaId: pdvActivo.id,
           categoriaId: categoriaActiva.id!,
@@ -301,8 +303,6 @@ export function Categorias() {
             : undefined,
           imagen: prodForm.imagen,
           variantes: [],
-          esCompuesto: false,
-          componentes: [],
         });
         await registrarLog('producto_creado', `Producto creado: ${prodForm.nombre}`, {
           detalles: `Categoría: ${categoriaActiva.nombre}`,

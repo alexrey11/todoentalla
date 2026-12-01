@@ -33,10 +33,14 @@ import { Cotizaciones } from './pages/Cotizaciones';
 import { Devoluciones } from './pages/Devoluciones';
 import { Comisiones } from './pages/Comisiones';
 import { Usuarios } from './pages/Usuarios';
+import { FichaCosto } from './pages/FichaCosto';
 import { Seguridad } from './pages/Seguridad';
 import { Ayuda } from './pages/Ayuda';
-import SistemaLicencia from './pages/SistemaLicencia'; // <-- Ahora sí existe
-import CentroMigracion from './pages/migracion/CentroMigracion'; // <-- Ahora sí existe
+import { Mesas } from './pages/Mesas';
+import { KDS } from './pages/KDS';
+import { GestionMesas } from './pages/GestionMesas';
+import Licencias from './pages/Licencias';
+import CentroMigracion from './pages/migracion/CentroMigracion';
 
 // Heredados
 import WelcomeScreen from './pages/WelcomeScreen';
@@ -66,6 +70,7 @@ import {
   type Preferencias,
   PREFERENCIAS_DEFAULT,
 } from './utils/preferencias';
+import SistemaLicencia from './pages/SistemaLicencia';
 
 type EstadoApp = 'cargando' | 'bienvenida' | 'activar' | 'login' | 'bloqueado' | 'app';
 
@@ -372,10 +377,15 @@ function App() {
     if (activePage === 'usuarios') return <Usuarios usuarioActual={usuarioActual} />;
     if (activePage === 'reportes') return <Reportes usuarioActual={usuarioActual} />;
     if (activePage === 'seguridad') return <Seguridad />;
+    if (activePage === 'ficha-costo') return <FichaCosto />;
+    if (activePage === 'mesas') return <Mesas usuarioActual={usuarioActual} />;
+    if (activePage === 'kds') return <KDS />;
+    if (activePage === 'gestion-mesas') return <GestionMesas />;
     if (activePage === 'ayuda') return <Ayuda />;
+    if (activePage === 'Licencias') return <Licencias usuarioActual={usuarioActual} />;
 
     // Rutas de Administrador
-    if (activePage === 'licencias') {
+    if (activePage === 'Sistemalicencias') {
       return (
         <SistemaLicencia
           onActivar={async () => {

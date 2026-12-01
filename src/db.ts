@@ -60,6 +60,7 @@ export interface Producto {
     variantes?: VarianteProducto[];
     lote?: string;
     numeroSerie?: string;
+    esIngrediente?: boolean; // true si se usa como materia prima
 }
 
 export interface Usuario {
@@ -198,6 +199,8 @@ export interface Devolucion {
     montoReembolsado: number;
     puntoDeVentaId: number;
 }
+
+
 
 export interface MovimientoInventario {
     id?: number;
@@ -339,6 +342,120 @@ export interface PagoFiado {
     puntoDeVentaId: number;
     notas?: string;
 }
+
+// ===== NUEVAS INTERFACES =====
+
+export interface Receta {
+    id?: number;
+    puntoDeVentaId: number;
+    productoFinalId: number;          // El producto que se vende (ej. "Croquetas")
+    nombre: string;                    // "Croquetas de la abuela"
+    cantidadProducida: number;         // 50
+    unidadProducida: string;           // "unidad"
+    costosAdicionales: CostoAdicional[];
+    notas?: string;
+    creadoEn: Date;
+}
+
+export interface CostoAdicional {
+    concepto: string;   // "Transporte", "Empaque", "Mano de obra"
+    monto: number;      // 500 CUP
+}
+
+export interface RecetaIngrediente {
+    id?: number;
+    recetaId: number;
+    productoId: number;               // ID del producto usado como ingrediente
+    productoNombre: string;           // desnormalizado para mostrar rápido
+    cantidad: number;                 // 200
+    unidadMedida: string;             // "g", "ml", "unidad"
+    mermaPorcentaje?: number;         // 0-100, opcional (ej. 15% si se pela)
+}
+
+export interface Produccion {
+    id?: number;
+    recetaId: number;
+    recetaNombre: string;
+    puntoDeVentaId: number;
+    cantidadProducida: number;
+    costoTotalLote: number;
+    costoPorUnidad: number;
+    fecha: Date;
+    realizadoPor: string;
+    ingredientesDescontados: { productoId: number; cantidad: number; unidad: string }[];
+}
+
+// ===== RESTAURANTE AVANZADO =====
+
+export interface Zona {
+    id?: number;
+    puntoDeVentaId: number;
+    nombre: string;
+    activa: boolean;
+}
+
+// Ampliamos Mesa con zona y mesero asignado
+export interface Mesa {
+    id?: number;
+    puntoDeVentaId: number;
+    zonaId?: number;
+    numero: string;
+    capacidad?: number;
+    estado: 'libre' | 'ocupada' | 'por_cobrar' | 'reservada';
+    meseroAsignadoId?: number;
+    meseroAsignadoNombre?: string;
+    activa: boolean;
+    creadoEn: Date;
+}
+
+// Un item de pedido ahora sabe a qué asiento y curso pertenece
+export interface ItemPedido extends ItemCarrito {
+    asiento?: number;       // 1, 2, 3... para división por comensal
+    curso?: string;         // 'entrada', 'principal', 'postre'
+    estado: 'pendiente' | 'en_preparacion' | 'listo' | 'servido';
+    estacion?: string;      // 'cocina', 'barra', 'postres'
+}
+
+// Un pago parcial dentro de un pedido (para división de cuentas)
+export interface PagoParcial {
+    id?: number;
+    monto: number;
+    metodo: 'efectivo' | 'tarjeta' | 'transferencia' | 'fiado';
+    moneda: 'CUP' | 'USD' | 'EUR' | 'MLC';
+    montoEnCUP: number;
+    fecha: Date;
+    clienteId?: number;
+}
+
+// El pedido de mesa se enriquece
+export interface PedidoMesa {
+    id?: number;
+    mesaId: number;
+    mesaNumero: string;
+    puntoDeVentaId: number;
+    puntoDeVentaNombre: string;
+    meseroId: number;
+    meseroNombre: string;
+    items: ItemPedido[];          // items con asiento/curso
+    asientos: number[];           // números de asiento activos, ej. [1,2,3,4]
+    estado: 'abierto' | 'por_cobrar' | 'cobrado' | 'cancelado';
+    abiertoEn: Date;
+    cerradoEn?: Date;
+    notas?: string;
+    comensales?: number;
+    ventaId?: number;
+    subtotal: number;
+    total: number;
+    pagos: PagoParcial[];         // pagos parciales ya realizados
+    cursosActivos: string[];      // ej. ['entrada', 'principal'] ya enviados
+}
+
+export interface EstacionKDS {
+    id?: number;
+    puntoDeVentaId: number;
+    nombre: string;
+    tipo: 'cocina' | 'barra' | 'postres' | 'parrilla' | 'frio' | 'otro';
+}
 // ===== CLASE DE BASE DE DATOS =====
 
 export class CuentaClaraDB extends Dexie {
@@ -361,6 +478,13 @@ export class CuentaClaraDB extends Dexie {
     cotizaciones!: Table<Cotizacion, number>;
     proyectosMigracion!: Table<ProyectoMigracion, number>;
     pagosFiados!: Table<PagoFiado, number>;
+    recetas!: Table<Receta, number>;
+    recetaIngredientes!: Table<RecetaIngrediente, number>;
+    producciones!: Table<Produccion, number>;
+    mesas!: Table<Mesa, number>;
+    pedidosMesa!: Table<PedidoMesa, number>;
+    zonas!: Table<Zona, number>;
+    estacionesKDS!: Table<EstacionKDS, number>;
 
     constructor() {
         super('CuentaClaraDB');
@@ -554,6 +678,18 @@ export class CuentaClaraDB extends Dexie {
             mesas: '++id, numero, puntoDeVentaId, activa',
             pedidosMesa: '++id, mesaId, puntoDeVentaId, estado, abiertoEn',
             pagosFiados: '++id, clienteId, fecha, puntoDeVentaId',
+
+        });
+        this.version(19).stores({
+            recetas: '++id, puntoDeVentaId, productoFinalId',
+            recetaIngredientes: '++id, recetaId, productoId',
+            producciones: '++id, recetaId, puntoDeVentaId, fecha',
+        });
+        this.version(20).stores({
+            zonas: '++id, puntoDeVentaId, nombre',
+            estacionesKDS: '++id, puntoDeVentaId, nombre, tipo',
+            mesas: '++id, puntoDeVentaId, zonaId, numero, estado, activa',
+            pedidosMesa: '++id, mesaId, puntoDeVentaId, estado, abiertoEn',
         });
 
     }
