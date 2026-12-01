@@ -27,12 +27,15 @@ jobs:
       - name: Sync Capacitor → Android
         run: npx cap sync android
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
           cache: 'gradle'
+
+      - name: Ensure gradlew is executable
+        run: chmod +x android/gradlew
 
       - name: Decode keystore
         run: |
@@ -47,10 +50,17 @@ jobs:
             echo "keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}"
           } > android/signing.properties
 
-      - name: Build signed APK
-        run: cd android && ./gradlew assembleRelease
+      - name: Build signed APK (intento 1)
+        id: build1
+        continue-on-error: true
+        run: cd android && ./gradlew assembleRelease --stacktrace
+
+      - name: Build signed APK (reintento con refresh)
+        if: steps.build1.outcome == 'failure'
+        run: cd android && ./gradlew assembleRelease --refresh-dependencies --stacktrace
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: signed-app-release
