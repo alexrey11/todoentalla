@@ -3,7 +3,7 @@ import { cn } from '@/utils/cn';
 
 interface AppShellProps {
   sidebar: ReactNode;
-  sidebarWidth?: string; // Se mantiene por compatibilidad, pero usaremos el estado interno
+  sidebarWidth?: string;
   children: ReactNode;
 }
 
@@ -29,7 +29,10 @@ export function AppShell({ sidebar, children }: AppShellProps) {
           collapsed ? 'lg:pl-16' : 'lg:pl-64'
         )}
       >
-        <main className="p-4 md:p-6 max-w-7xl mx-auto">{children}</main>
+        {/* FIX: w-full y min-w-0 aseguran que el contenido no empuje hacia los lados */}
+        <main className="p-4 md:p-6 max-w-7xl mx-auto w-full min-w-0">
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -29,37 +29,63 @@ body {
   width: 8px;
   height: 8px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.08);
   border-radius: 4px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.15);
 }
 
 /* Animations — minimal, tasteful */
 @keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
+
 @keyframes slide-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
+
 @keyframes slide-in-right {
-  from { opacity: 0; transform: translateX(16px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .animate-fade-in {
   animation: fade-in 200ms ease-out forwards;
 }
+
 .animate-slide-up {
   animation: slide-up 250ms ease-out forwards;
 }
+
 .animate-slide-in-right {
   animation: slide-in-right 250ms ease-out forwards;
 }
@@ -75,6 +101,52 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
 input[type='number'] {
   -moz-appearance: textfield;
+}
+
+/* =========================================
+   REGLAS PARA IMPRESIÓN DE TICKETS
+   ========================================= */
+@media print {
+
+  /* 1. Ocultar toda la app (menús, botones, fondos oscuros) */
+  body * {
+    visibility: hidden;
+  }
+
+  /* 2. Hacer visible SOLO el contenedor del ticket */
+  #ticket-print-area,
+  #ticket-print-area * {
+    visibility: visible;
+  }
+
+  /* 3. Posicionar el ticket arriba a la izquierda de la hoja */
+  #ticket-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 80mm;
+    /* Ancho típico de impresora térmica */
+    margin: 0;
+    padding: 0;
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  /* 4. Evitar que los modales recorten el contenido */
+  .modal-content,
+  .overflow-y-auto {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  /* 5. Ocultar botones de acción al imprimir */
+  .no-print {
+    display: none !important;
+  }
 }

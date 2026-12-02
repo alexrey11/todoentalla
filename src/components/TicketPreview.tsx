@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Venta } from '../db';
-import { imprimirTicket, generarHTMLTicket, imprimirConRawBT } from '../utils/impresion';
+import { generarHTMLTicket, imprimirConRawBT } from '../utils/impresion';
 import { Capacitor } from '@capacitor/core';
 import {
     modalOverlay, modalPanel, modalTitle, modalClose,
@@ -27,8 +27,34 @@ export default function TicketPreview({
     const datos = { venta, nombreNegocio, direccionNegocio, telefonoNegocio };
     const html = generarHTMLTicket(datos);
 
+    // 🛠️ FIX: Imprimir usando un iframe oculto para evitar que el modal corte el ticket
     const handleImprimir = () => {
-        imprimirTicket(datos);
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+
+        const doc = iframe.contentWindow?.document;
+        if (!doc) return;
+
+        doc.open();
+        doc.write(html);
+        doc.close();
+
+        // Esperar un poco a que cargue el contenido y lanzar impresión
+        setTimeout(() => {
+            iframe.contentWindow?.focus();
+            iframe.contentWindow?.print();
+
+            // Limpiar el iframe después de imprimir
+            setTimeout(() => {
+                document.body.removeChild(iframe);
+            }, 5000);
+        }, 500);
     };
 
     const handleRawBT = () => {
@@ -42,7 +68,6 @@ export default function TicketPreview({
 
     const handleCopiar = async () => {
         try {
-            // Copiar como texto plano
             const texto = html
                 .replace(/<style[\s\S]*?<\/style>/gi, '')
                 .replace(/<[^>]*>/g, '')
@@ -66,11 +91,12 @@ export default function TicketPreview({
 
                 <div className="p-4 md:p-6">
                     {/* Preview del ticket */}
-                    <div className="mb-4 rounded-xl border border-white/10 bg-white p-4 text-black">
+                    <div className="mb-4 rounded-xl border border-white/10 bg-white p-2">
                         <iframe
                             srcDoc={html}
                             title="Preview del ticket"
-                            className="h-96 w-full border-0 bg-white"
+                            // 🛠️ FIX: Añadido un contenedor con scroll para ver todo el ticket antes de imprimir
+                            className="h-[400px] w-full border-0 bg-white overflow-y-auto rounded-lg"
                             sandbox="allow-same-origin"
                         />
                     </div>
@@ -81,7 +107,7 @@ export default function TicketPreview({
                             onClick={handleImprimir}
                             className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-3 text-base font-bold text-white shadow-md shadow-blue-500/25 transition-transform hover:-translate-y-0.5"
                         >
-                            🖨️ Imprimir
+                            🖨️ Imprimir ticket
                         </button>
 
                         {esAndroid && (

@@ -52,6 +52,17 @@ export function Sidebar({
     window.dispatchEvent(new Event('sidebar-toggle'));
   };
 
+  // 🛡️ FIX: Cerrar el menú móvil si la pantalla se hace grande (ej. girar tablet)
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   useEffect(() => {
     cargarPreferencias().then(setPrefs);
     const handler = (e: any) => {
@@ -253,10 +264,10 @@ export function Sidebar({
         </div>
       )}
 
-      {/* Desktop sidebar */}
+      {/* Desktop sidebar - FIX: Añadido h-full y overflow-hidden para evitar desbordes al rotar */}
       <aside
         className={cn(
-          'hidden lg:flex fixed left-0 top-0 bottom-0 z-20 border-r border-white/10 transition-all duration-300',
+          'hidden lg:flex fixed left-0 top-0 bottom-0 z-20 border-r border-white/10 transition-all duration-300 overflow-hidden',
           widthClass
         )}
       >
