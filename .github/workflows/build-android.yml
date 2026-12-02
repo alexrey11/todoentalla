@@ -38,8 +38,7 @@ jobs:
         run: chmod +x android/gradlew
 
       - name: Decode keystore
-        run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/my-release-key.jks
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/my-release-key.jks
 
       - name: Create signing.properties
         run: |
@@ -50,27 +49,11 @@ jobs:
             echo "keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}"
           } > android/signing.properties
 
-      - name: Build signed APK (intento 1)
-        id: build1
-        continue-on-error: true
-        run: cd android && ./gradlew assembleRelease --stacktrace
-
-      - name: Build signed APK (reintento con refresh)
-        if: steps.build1.outcome == 'failure'
-        run: cd android && ./gradlew assembleRelease --refresh-dependencies --stacktrace
-
-      - name: List generated APKs (diagnóstico)
-        if: always()
-        run: |
-          echo "== APKs encontrados =="
-          find android/app/build/outputs/apk -name "*.apk" -type f || echo "No hay APKs"
-          echo "== Contenido de outputs/apk =="
-          ls -laR android/app/build/outputs/apk || true
+      - name: Build signed APK
+        run: cd android && ./gradlew assembleRelease
 
       - name: Upload APK
-        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: signed-app-release
           path: android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
