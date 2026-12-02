@@ -340,37 +340,37 @@ export function Dashboard() {
         }
       />
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+      {/* KPIs - Ahora en 2 columnas en móvil para ahorrar espacio */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-4">
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <Card key={kpi.label}>
-              <div className="flex items-start justify-between mb-3">
-                <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center">
-                  <Icon className="w-5 h-5 text-slate-400" />
+            <Card key={kpi.label} className="p-3 sm:p-4">
+              <div className="flex items-start justify-between mb-2 sm:mb-3">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center">
+                  <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
                 </div>
                 {kpi.change !== null && (
                   <span
                     className={cn(
-                      'inline-flex items-center gap-0.5 text-xs font-medium',
+                      'inline-flex items-center gap-0.5 text-[10px] sm:text-xs font-medium',
                       kpi.change >= 0 ? 'text-emerald-400' : 'text-red-400'
                     )}
                   >
                     {kpi.change >= 0 ? (
-                      <ArrowUpRight className="w-3.5 h-3.5" />
+                      <ArrowUpRight className="w-3 h-3" />
                     ) : (
-                      <ArrowDownRight className="w-3.5 h-3.5" />
+                      <ArrowDownRight className="w-3 h-3" />
                     )}
                     {Math.abs(kpi.change).toFixed(1)}%
                   </span>
                 )}
               </div>
-              <p className="text-2xl font-semibold text-white tabular-nums tracking-tight">
+              <p className="text-lg sm:text-2xl font-semibold text-white tabular-nums tracking-tight truncate">
                 {kpi.value}
               </p>
-              <p className="text-sm text-slate-400 mt-1">{kpi.label}</p>
-              <p className="text-xs text-slate-500 mt-0.5">{kpi.changeLabel}</p>
+              <p className="text-xs sm:text-sm text-slate-400 mt-0.5 sm:mt-1 truncate">{kpi.label}</p>
+              <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">{kpi.changeLabel}</p>
             </Card>
           );
         })}

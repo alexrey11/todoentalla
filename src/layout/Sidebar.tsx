@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   Menu,
-  X,
   Search,
   ChevronLeft,
   LogOut,
@@ -26,7 +25,6 @@ interface SidebarProps {
   onLogout: () => void;
 }
 
-// Mapeo de IDs de navConfig a IDs que espera vendedorPuedeVer
 const MAPEO_VISTAS: Record<string, string> = {
   'nueva-venta': 'venta',
 };
@@ -39,12 +37,21 @@ export function Sidebar({
   pdvNombre,
   onLogout,
 }: SidebarProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsedState] = useState(() => {
+    return localStorage.getItem('cc.sidebar-collapsed') === 'true';
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
 
-  // Cargar preferencias y escuchar cambios
+  // Función para colapsar que avisa al AppShell
+  const toggleCollapsed = () => {
+    const nuevoEstado = !collapsed;
+    setCollapsedState(nuevoEstado);
+    localStorage.setItem('cc.sidebar-collapsed', String(nuevoEstado));
+    window.dispatchEvent(new Event('sidebar-toggle'));
+  };
+
   useEffect(() => {
     cargarPreferencias().then(setPrefs);
     const handler = (e: any) => {
@@ -54,7 +61,6 @@ export function Sidebar({
     return () => window.removeEventListener('preferencias-cambiadas', handler);
   }, []);
 
-  // Traducir ID y comprobar si el vendedor puede ver
   const puedeVerVendedor = (itemId: string): boolean => {
     const vistaTraducida = MAPEO_VISTAS[itemId] ?? itemId;
     return vendedorPuedeVer(vistaTraducida, prefs);
@@ -62,17 +68,9 @@ export function Sidebar({
 
   const filteredSections = useMemo(() => {
     const filterItem = (item: NavItem): boolean => {
-      // 1) Filtrar por rol
       if (item.roles && !item.roles.includes(userRol)) return false;
-
-      // 2) Si es vendedor, filtrar por vistasPermitidasVendedor
-      if (userRol === 'vendedor') {
-        return puedeVerVendedor(item.id);
-      }
-
-      // 3) Si es admin/jefe, filtrar por menuItemsOcultos
+      if (userRol === 'vendedor') return puedeVerVendedor(item.id);
       if (prefs.menuItemsOcultos.includes(item.id)) return false;
-
       return true;
     };
 
@@ -83,7 +81,6 @@ export function Sidebar({
       }))
       .filter((sec) => sec.items.length > 0);
 
-    // Aplicar búsqueda si hay
     if (!search.trim()) return filtered;
     const q = search.toLowerCase();
     return filtered
@@ -124,7 +121,7 @@ export function Sidebar({
           </div>
         )}
         <button
-          onClick={() => setCollapsed(!collapsed)}
+          onClick={toggleCollapsed}
           className="hidden lg:flex text-slate-500 hover:text-slate-100 transition-colors duration-150 p-1"
           title={collapsed ? 'Expandir' : 'Colapsar'}
         >
@@ -259,7 +256,7 @@ export function Sidebar({
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          'hidden lg:flex fixed left-0 top-0 bottom-0 z-20 border-r border-white/10 transition-all duration-200',
+          'hidden lg:flex fixed left-0 top-0 bottom-0 z-20 border-r border-white/10 transition-all duration-300',
           widthClass
         )}
       >
@@ -268,5 +265,3 @@ export function Sidebar({
     </>
   );
 }
-
-export { X as SidebarCloseIcon };
