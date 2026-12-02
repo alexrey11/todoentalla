@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Venta } from '../db';
-import { generarHTMLTicket, imprimirConRawBT } from '../utils/impresion';
+import { generarHTMLTicket, imprimirConRawBT, imprimirTicket } from '../utils/impresion';
 import { Capacitor } from '@capacitor/core';
 import {
     modalOverlay, modalPanel, modalTitle, modalClose,
@@ -27,34 +27,8 @@ export default function TicketPreview({
     const datos = { venta, nombreNegocio, direccionNegocio, telefonoNegocio };
     const html = generarHTMLTicket(datos);
 
-    // 🛠️ FIX: Imprimir usando un iframe oculto para evitar que el modal corte el ticket
     const handleImprimir = () => {
-        const iframe = document.createElement('iframe');
-        iframe.style.position = 'fixed';
-        iframe.style.right = '0';
-        iframe.style.bottom = '0';
-        iframe.style.width = '0';
-        iframe.style.height = '0';
-        iframe.style.border = '0';
-        document.body.appendChild(iframe);
-
-        const doc = iframe.contentWindow?.document;
-        if (!doc) return;
-
-        doc.open();
-        doc.write(html);
-        doc.close();
-
-        // Esperar un poco a que cargue el contenido y lanzar impresión
-        setTimeout(() => {
-            iframe.contentWindow?.focus();
-            iframe.contentWindow?.print();
-
-            // Limpiar el iframe después de imprimir
-            setTimeout(() => {
-                document.body.removeChild(iframe);
-            }, 5000);
-        }, 500);
+        imprimirTicket(datos);
     };
 
     const handleRawBT = () => {
@@ -90,13 +64,12 @@ export default function TicketPreview({
                 </div>
 
                 <div className="p-4 md:p-6">
-                    {/* Preview del ticket */}
+                    {/* Preview del ticket - Ahora tiene scroll interno y crece */}
                     <div className="mb-4 rounded-xl border border-white/10 bg-white p-2">
                         <iframe
                             srcDoc={html}
                             title="Preview del ticket"
-                            // 🛠️ FIX: Añadido un contenedor con scroll para ver todo el ticket antes de imprimir
-                            className="h-[400px] w-full border-0 bg-white overflow-y-auto rounded-lg"
+                            className="w-full border-0 bg-white rounded-lg min-h-[500px] max-h-[60vh] overflow-y-auto"
                             sandbox="allow-same-origin"
                         />
                     </div>

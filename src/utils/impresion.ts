@@ -72,7 +72,16 @@ export function generarHTMLTicket(datos: DatosTicket): string {
 <style>
     @page { margin: 0; size: 80mm auto; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Courier New', monospace; font-size: 12px; color: #000; background: #fff; padding: 4mm; width: 80mm; }
+    body { 
+        font-family: 'Courier New', monospace; 
+        font-size: 12px; 
+        color: #000; 
+        background: #fff; 
+        padding: 4mm; 
+        width: 80mm; 
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
     .centro { text-align: center; }
     .header { text-align: center; margin-bottom: 3mm; }
     .negocio { font-size: 16px; font-weight: bold; text-transform: uppercase; }
@@ -80,7 +89,7 @@ export function generarHTMLTicket(datos: DatosTicket): string {
     .divisor { border-top: 1px dashed #000; margin: 2mm 0; }
     .divisor-doble { border-top: 2px solid #000; margin: 2mm 0; }
     .linea { display: flex; justify-content: space-between; margin: 1mm 0; font-size: 11px; }
-    .item { margin: 2mm 0; }
+    .item { margin: 2mm 0; page-break-inside: avoid; }
     .item-nombre { font-weight: bold; font-size: 12px; }
     .item-descuento { font-size: 10px; color: #555; }
     .item-linea { display: flex; justify-content: space-between; font-size: 11px; }
@@ -139,13 +148,15 @@ function escaparHTML(texto: string): string {
 export function imprimirTicket(datos: DatosTicket): void {
     const html = generarHTMLTicket(datos);
     const iframe = document.createElement('iframe');
+
+    // 🛠️ FIX: El iframe DEBE tener tamaño real (aunque esté fuera de pantalla) 
+    // para que Android WebView calcule bien la altura y no corte el ticket.
     iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
+    iframe.style.left = '-9999px';
+    iframe.style.top = '0';
+    iframe.style.width = '80mm';
+    iframe.style.height = '100vh';
     iframe.style.border = 'none';
-    iframe.style.visibility = 'hidden';
     document.body.appendChild(iframe);
 
     const doc = iframe.contentDocument || iframe.contentWindow?.document;
@@ -158,21 +169,20 @@ export function imprimirTicket(datos: DatosTicket): void {
     doc.write(html);
     doc.close();
 
-    iframe.onload = () => {
-        setTimeout(() => {
-            try {
-                iframe.contentWindow?.focus();
-                iframe.contentWindow?.print();
-            } catch (e) {
-                console.error('[impresion] Error:', e);
-                alert('No se pudo abrir el diálogo de impresión');
-            } finally {
-                setTimeout(() => {
-                    if (document.body.contains(iframe)) document.body.removeChild(iframe);
-                }, 5000);
-            }
-        }, 300);
-    };
+    // Le damos medio segundo para que el WebView procese el HTML
+    setTimeout(() => {
+        try {
+            iframe.contentWindow?.focus();
+            iframe.contentWindow?.print();
+        } catch (e) {
+            console.error('[impresion] Error:', e);
+            alert('No se pudo abrir el diálogo de impresión');
+        } finally {
+            setTimeout(() => {
+                if (document.body.contains(iframe)) document.body.removeChild(iframe);
+            }, 5000);
+        }
+    }, 500);
 }
 
 export function generarTextoPlanoTicket(datos: DatosTicket): string {

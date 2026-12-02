@@ -49,18 +49,19 @@ export function Sidebar({
     const nuevoEstado = !collapsed;
     setCollapsedState(nuevoEstado);
     localStorage.setItem('cc.sidebar-collapsed', String(nuevoEstado));
-    window.dispatchEvent(new Event('sidebar-toggle'));
   };
 
-  // 🛡️ FIX: Cerrar el menú móvil si la pantalla se hace grande (ej. girar tablet)
+  // 🛡️ FIX ROTACIÓN: Detecta si la pantalla pasa a modo horizontal (>= 1024px)
+  // y cierra el menú móvil automáticamente.
   useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setMobileOpen(false);
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const handleChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setMobileOpen(false); // Cierra el menú móvil si giras a horizontal
       }
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
   }, []);
 
   useEffect(() => {
@@ -241,15 +242,15 @@ export function Sidebar({
 
   return (
     <>
-      {/* Mobile toggle button */}
+      {/* Botón menú móvil */}
       <button
         onClick={() => setMobileOpen(true)}
-        className="lg:hidden fixed top-3 left-3 z-30 w-10 h-10 rounded-lg bg-slate-900 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors duration-150"
+        className="lg:hidden fixed top-3 left-3 z-30 w-10 h-10 rounded-lg bg-slate-900 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors duration-150 shadow-lg"
       >
         <Menu className="w-5 h-5" />
       </button>
 
-      {/* Mobile overlay */}
+      {/* Overlay móvil */}
       {mobileOpen && (
         <div
           className="lg:hidden fixed inset-0 bg-black/60 z-40 animate-fade-in"
@@ -257,17 +258,17 @@ export function Sidebar({
         />
       )}
 
-      {/* Mobile sidebar */}
+      {/* Sidebar móvil deslizable */}
       {mobileOpen && (
-        <div className="lg:hidden fixed left-0 top-0 bottom-0 w-64 z-50 animate-slide-in-right">
+        <div className="lg:hidden fixed left-0 top-0 bottom-0 w-64 z-50 animate-slide-in-right shadow-2xl">
           {sidebarContent}
         </div>
       )}
 
-      {/* Desktop sidebar - FIX: Añadido h-full y overflow-hidden para evitar desbordes al rotar */}
+      {/* Sidebar escritorio/tablet horizontal - Ahora es un bloque flex, no fixed */}
       <aside
         className={cn(
-          'hidden lg:flex fixed left-0 top-0 bottom-0 z-20 border-r border-white/10 transition-all duration-300 overflow-hidden',
+          'hidden lg:flex flex-col h-screen border-r border-white/10 transition-all duration-300 shrink-0 relative z-20 overflow-hidden',
           widthClass
         )}
       >

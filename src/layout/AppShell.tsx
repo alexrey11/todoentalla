@@ -1,37 +1,27 @@
-import { useState, useEffect, type ReactNode } from 'react';
-import { cn } from '@/utils/cn';
+import { type ReactNode } from 'react';
 
 interface AppShellProps {
   sidebar: ReactNode;
-  sidebarWidth?: string;
+  sidebarWidth?: string; // Se mantiene por compatibilidad con App.tsx, pero ya no se usa
   children: ReactNode;
 }
 
 export function AppShell({ sidebar, children }: AppShellProps) {
-  const [collapsed, setCollapsed] = useState(() => {
-    return localStorage.getItem('cc.sidebar-collapsed') === 'true';
-  });
-
-  useEffect(() => {
-    const handleToggle = () => {
-      setCollapsed(localStorage.getItem('cc.sidebar-collapsed') === 'true');
-    };
-    window.addEventListener('sidebar-toggle', handleToggle);
-    return () => window.removeEventListener('sidebar-toggle', handleToggle);
-  }, []);
-
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className="flex h-screen w-full overflow-hidden bg-slate-950">
+      {/* 
+        El sidebar ahora es parte del flujo flex. 
+        Ya no es fixed, por lo que al girar la tablet o colapsarlo, 
+        el contenido se ajusta automáticamente sin romperse.
+      */}
       {sidebar}
-      <div
-        className={cn(
-          'min-h-screen transition-all duration-300 ease-in-out',
-          collapsed ? 'lg:pl-16' : 'lg:pl-64'
-        )}
-      >
-        {/* FIX: w-full y min-w-0 aseguran que el contenido no empuje hacia los lados */}
-        <main className="p-4 md:p-6 max-w-7xl mx-auto w-full min-w-0">
-          {children}
+
+      {/* El contenido ocupa el resto de la pantalla con flex-1 */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 w-full">
+          <div className="max-w-7xl mx-auto">
+            {children}
+          </div>
         </main>
       </div>
     </div>
