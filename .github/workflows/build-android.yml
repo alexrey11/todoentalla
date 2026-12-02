@@ -37,8 +37,14 @@ jobs:
       - name: Ensure gradlew is executable
         run: chmod +x android/gradlew
 
+      - name: Diagnóstico secret
+        run: |
+          echo "Longitud BASE64: $(echo -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | wc -c)"
+          echo "Primeros 30: $(echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | head -c 30)"
+          echo "Alias: [${{ secrets.ANDROID_KEY_ALIAS }}]"
+
       - name: Decode keystore
-        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | tr -d '\n\r ' | base64 -d > android/app/my-release-key.jks
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | tr -cd 'A-Za-z0-9+/=' | base64 -d > android/app/my-release-key.jks
 
       - name: Create signing.properties
         run: |
