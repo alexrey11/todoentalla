@@ -242,6 +242,7 @@ export function CierreCaja() {
 
   // ===== HANDLERS =====
   const handleDenominacionChange = (valor: number, cantidad: string) => {
+    if (cajaCerrada) return;
     const limpio = cantidad.replace(/\D/g, '').slice(0, 4);
     setDenominaciones((prev) => ({ ...prev, [valor]: limpio }));
   };
@@ -264,7 +265,7 @@ export function CierreCaja() {
         montoReal: totalContado,
         diferencia: arqueo.diferencia,
         notas: notas.trim(),
-        realizadoPor: prefs.pinMaestro ? 'Admin' : 'Cajero', // placeholder
+        realizadoPor: prefs.pinMaestro ? 'Admin' : 'Cajero',
         ventasPorVendedor: resumen.vendedores.map((v) => ({
           vendedor: v.nombre,
           total: v.ventas,
@@ -278,7 +279,6 @@ export function CierreCaja() {
         detalles: `Diferencia: $${arqueo.diferencia.toFixed(2)} · Ventas: $${resumen.totalVentas.toFixed(2)}`,
       });
 
-      // Marcar caja como cerrada
       cerrarCaja(pdvActivo.id, 'Cajero', notas.trim() || undefined);
 
       sonidos.exito();
@@ -291,7 +291,6 @@ export function CierreCaja() {
       setMostrarModalCierre(false);
       setCajaCerrada(true);
 
-      // Recargar cierres
       await cargarDatos();
       limpiarArqueo();
     } catch (e: any) {
@@ -647,12 +646,13 @@ export function CierreCaja() {
                       </div>
                       <input
                         type="number"
+                        disabled={cajaCerrada}
                         value={denominaciones[d.valor] || ''}
                         onChange={(e) =>
                           handleDenominacionChange(d.valor, e.target.value)
                         }
                         placeholder="0"
-                        className="w-14 h-8 rounded-md bg-slate-900 border border-white/10 text-sm text-slate-100 text-center tabular-nums focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-colors duration-150"
+                        className="w-14 h-8 rounded-md bg-slate-900 border border-white/10 text-sm text-slate-100 text-center tabular-nums focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-colors duration-150 disabled:opacity-50"
                       />
                     </div>
                   );
@@ -681,12 +681,13 @@ export function CierreCaja() {
                         </div>
                         <input
                           type="number"
+                          disabled={cajaCerrada}
                           value={denominaciones[d.valor] || ''}
                           onChange={(e) =>
                             handleDenominacionChange(d.valor, e.target.value)
                           }
                           placeholder="0"
-                          className="w-14 h-8 rounded-md bg-slate-900 border border-white/10 text-sm text-slate-100 text-center tabular-nums focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-colors duration-150"
+                          className="w-14 h-8 rounded-md bg-slate-900 border border-white/10 text-sm text-slate-100 text-center tabular-nums focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-colors duration-150 disabled:opacity-50"
                         />
                       </div>
                     );
@@ -743,12 +744,13 @@ export function CierreCaja() {
                         </div>
                         <input
                           type="number"
+                          disabled={cajaCerrada}
                           value={denominaciones[d.valor] || ''}
                           onChange={(e) =>
                             handleDenominacionChange(d.valor, e.target.value)
                           }
                           placeholder="0"
-                          className="w-14 h-8 rounded-md bg-slate-900 border border-white/10 text-sm text-slate-100 text-center tabular-nums focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-colors duration-150"
+                          className="w-14 h-8 rounded-md bg-slate-900 border border-white/10 text-sm text-slate-100 text-center tabular-nums focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-colors duration-150 disabled:opacity-50"
                         />
                       </div>
                     );
@@ -766,9 +768,10 @@ export function CierreCaja() {
               </label>
               <Input
                 type="number"
+                disabled={cajaCerrada}
                 value={fondoInicial}
                 onChange={(e) => setFondoInicial(e.target.value)}
-                className="tabular-nums"
+                className="tabular-nums disabled:opacity-50"
                 placeholder="0"
                 leftIcon={<Wallet className="w-4 h-4" />}
               />
@@ -779,9 +782,10 @@ export function CierreCaja() {
               </label>
               <Input
                 type="number"
+                disabled={cajaCerrada}
                 value={retiros}
                 onChange={(e) => setRetiros(e.target.value)}
-                className="tabular-nums"
+                className="tabular-nums disabled:opacity-50"
                 placeholder="0"
               />
             </div>
@@ -790,74 +794,91 @@ export function CierreCaja() {
                 Notas (opcional)
               </label>
               <Input
+                disabled={cajaCerrada}
                 value={notas}
                 onChange={(e) => setNotas(e.target.value)}
                 placeholder="Ej: Faltó $50, revisar…"
+                className="disabled:opacity-50"
               />
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-white/10">
-              <Row label="Ventas en efectivo" value={resumen.metodos.efectivo} />
-              <Row label="Pagos de fiados" value={pagosFiadosEfectivo} positive />
-              <Row label="Fondo inicial" value={arqueo.fondo} positive />
-              <Row label="Gastos" value={-resumen.totalGastos} negative />
-              <Row label="Fiados otorgados" value={-resumen.totalFiadosOtorgados} negative />
-              <Row label="Retiros" value={-arqueo.retiros} negative />
-              <div className="pt-2 border-t border-white/10">
-                <Row label="Esperado en caja" value={arqueo.efectivoEsperado} bold />
-              </div>
-              <Row
-                label={`Contado (${totalPiezas} pzs)`}
-                value={arqueo.totalContado}
-                bold
-              />
-
-              <div
-                className={cn(
-                  'rounded-lg p-3 mt-2 border',
-                  arqueo.diferencia === 0
-                    ? 'bg-slate-800/50 border-white/10'
-                    : arqueo.diferencia > 0
-                      ? 'bg-emerald-500/10 border-emerald-500/20'
-                      : 'bg-red-500/10 border-red-500/20'
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {arqueo.diferencia === 0 ? (
-                      <Check className="w-4 h-4 text-emerald-400" />
-                    ) : arqueo.diferencia > 0 ? (
-                      <ArrowUpRight className="w-4 h-4 text-emerald-400" />
-                    ) : (
-                      <ArrowDownRight className="w-4 h-4 text-red-400" />
-                    )}
-                    <span className="text-sm font-medium text-slate-200">
-                      {arqueo.diferencia === 0
-                        ? 'Cuadrado'
-                        : arqueo.diferencia > 0
-                          ? 'Sobran'
-                          : 'Faltan'}
-                    </span>
-                  </div>
-                  <span
-                    className={cn(
-                      'text-lg font-semibold tabular-nums',
-                      arqueo.diferencia === 0
-                        ? 'text-emerald-400'
-                        : arqueo.diferencia > 0
-                          ? 'text-emerald-400'
-                          : 'text-red-400'
-                    )}
-                  >
-                    {arqueo.diferencia > 0 ? '+' : ''}
-                    {formatCurrency(arqueo.diferencia)}
-                  </span>
+            {/* 🛠️ FIX: Si la caja está cerrada, ocultamos el cálculo en vivo y mostramos un mensaje */}
+            {cajaCerrada ? (
+              <div className="pt-4 mt-2 border-t border-white/10 animate-fade-in">
+                <div className="rounded-lg p-4 bg-emerald-500/10 border border-emerald-500/20 text-center">
+                  <Check className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
+                  <p className="text-sm font-semibold text-emerald-300">
+                    Caja cerrada correctamente
+                  </p>
+                  <p className="text-xs text-emerald-400/80 mt-1">
+                    El cuadre de caja ya fue guardado y validado. Si necesitas hacer otro arqueo, debes reabrir la caja.
+                  </p>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="space-y-2 pt-2 border-t border-white/10 animate-fade-in">
+                <Row label="Ventas en efectivo" value={resumen.metodos.efectivo} />
+                <Row label="Pagos de fiados" value={pagosFiadosEfectivo} positive />
+                <Row label="Fondo inicial" value={arqueo.fondo} positive />
+                <Row label="Gastos" value={-resumen.totalGastos} negative />
+                <Row label="Fiados otorgados" value={-resumen.totalFiadosOtorgados} negative />
+                <Row label="Retiros" value={-arqueo.retiros} negative />
+                <div className="pt-2 border-t border-white/10">
+                  <Row label="Esperado en caja" value={arqueo.efectivoEsperado} bold />
+                </div>
+                <Row
+                  label={`Contado (${totalPiezas} pzs)`}
+                  value={arqueo.totalContado}
+                  bold
+                />
 
-            <div className="flex items-center gap-2">
-              {totalPiezas > 0 && (
+                <div
+                  className={cn(
+                    'rounded-lg p-3 mt-2 border',
+                    arqueo.diferencia === 0
+                      ? 'bg-slate-800/50 border-white/10'
+                      : arqueo.diferencia > 0
+                        ? 'bg-emerald-500/10 border-emerald-500/20'
+                        : 'bg-red-500/10 border-red-500/20'
+                  )}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      {arqueo.diferencia === 0 ? (
+                        <Check className="w-4 h-4 text-emerald-400" />
+                      ) : arqueo.diferencia > 0 ? (
+                        <ArrowUpRight className="w-4 h-4 text-emerald-400" />
+                      ) : (
+                        <ArrowDownRight className="w-4 h-4 text-red-400" />
+                      )}
+                      <span className="text-sm font-medium text-slate-200">
+                        {arqueo.diferencia === 0
+                          ? 'Cuadrado'
+                          : arqueo.diferencia > 0
+                            ? 'Sobran'
+                            : 'Faltan'}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        'text-lg font-semibold tabular-nums',
+                        arqueo.diferencia === 0
+                          ? 'text-emerald-400'
+                          : arqueo.diferencia > 0
+                            ? 'text-emerald-400'
+                            : 'text-red-400'
+                      )}
+                    >
+                      {arqueo.diferencia > 0 ? '+' : ''}
+                      {formatCurrency(arqueo.diferencia)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 pt-2">
+              {!cajaCerrada && totalPiezas > 0 && (
                 <Button
                   variant="ghost"
                   size="sm"
