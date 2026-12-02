@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => ({
 
   // 🔑 GitHub Pages sirve tu repo en una subcarpeta: /todoentalla/
   //    En Tauri (desktop/móvil) servimos desde la raíz.
-  base: isTauri ? '/' : '/todoentalla/',
+  base: isTauri ? '/' : './',
 
   resolve: {
     alias: {
