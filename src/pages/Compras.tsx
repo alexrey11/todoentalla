@@ -3,22 +3,17 @@ import {
   ShoppingCart,
   Search,
   Plus,
-  Trash2,
   Calendar,
   Package,
   DollarSign,
   X,
-  ArrowLeftRight,
-  CreditCard,
-  Banknote,
   Store,
 } from 'lucide-react';
 import { PageHeader } from '@/layout/PageHeader';
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
-import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/format';
 import { db, stockTotalProducto } from '@/db';
-import type { Compra, ItemCompra, Proveedor, Producto, Usuario } from '@/db';
+import type { Compra, Proveedor, Producto, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
@@ -174,7 +169,6 @@ export function Compras({ usuarioActual }: ComprasProps) {
       if (!prov) throw new Error('Proveedor no encontrado');
 
       await db.transaction('rw', db.compras, db.productos, db.movimientosInventario, async () => {
-        // 1. Guardar la compra
         const compraData: any = {
           fecha: new Date(fecha),
           proveedorId: prov.id!,
@@ -194,12 +188,8 @@ export function Compras({ usuarioActual }: ComprasProps) {
           registradoPorId: usuarioActual.id!,
         };
 
-        // Usamos "any" arriba para evitar el choque de tipos si tu db.ts no tiene los campos exactos.
         const compraId = await db.compras.add(compraData);
 
-
-
-        // 2. Sumar stock y registrar movimientos
         for (const item of items) {
           const prod = await db.productos.get(item.productoId);
           if (!prod) continue;
@@ -209,7 +199,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
 
           await db.productos.update(prod.id!, {
             stockActual: stockNuevo,
-            precioCompra: item.costo, // Actualizar el costo al último comprado
+            precioCompra: item.costo,
           });
 
           await db.movimientosInventario.add({
@@ -278,7 +268,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
         subtitle={pdvActivo?.nombre.replace(/^[^\s]+\s/, '') ?? 'Todos los puntos de venta'}
         icon={<ShoppingCart className="w-5 h-5" />}
         actions={
-          <Button leftIcon={<Plus className="w-4 h-4" />} onClick={openAdd} disabled={!pdvActivo}>
+          <Button leftIcon={<Plus className="w-4 h-4" />} onClick={openAdd} disabled={!pdvActivo} className="w-full sm:w-auto">
             Nueva compra
           </Button>
         }
@@ -331,7 +321,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
         />
       </div>
 
-      {/* Table */}
+      {/* List / Table */}
       <Card padding="sm" className="mt-4 overflow-hidden">
         {filtered.length === 0 ? (
           <EmptyState
@@ -340,45 +330,72 @@ export function Compras({ usuarioActual }: ComprasProps) {
             description="No se encontraron compras con los criterios de búsqueda."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-white/10 text-left">
-                  <th className="py-3 px-3 text-xs font-semibold text-slate-400">Fecha</th>
-                  <th className="py-3 px-3 text-xs font-semibold text-slate-400">Proveedor</th>
-                  <th className="py-3 px-3 text-xs font-semibold text-slate-400 text-center">Artículos</th>
-                  <th className="py-3 px-3 text-xs font-semibold text-slate-400 text-right">Total</th>
-                  <th className="py-3 px-3 text-xs font-semibold text-slate-400 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/10">
-                {filtered.map((compra) => (
-                  <tr key={compra.id} className="hover:bg-white/5 transition-colors duration-150">
-                    <td className="py-3 px-3">
-                      <div className="flex items-center gap-2 text-slate-300">
-                        <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                        <span className="text-xs">{new Date(compra.fecha).toLocaleDateString('es')}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className="text-sm font-medium text-slate-100">{compra.proveedorNombre}</span>
-                    </td>
-                    <td className="py-3 px-3 text-center">
-                      <Badge variant="default">{compra.items.length}</Badge>
-                    </td>
-                    <td className="py-3 px-3 text-right">
-                      <span className="text-sm font-semibold text-white">{formatCurrency(compra.total)} CUP</span>
-                    </td>
-                    <td className="py-3 px-3 text-right">
-                      <Button size="sm" variant="ghost" onClick={() => setDetalleCompra(compra)}>
-                        Ver detalle
-                      </Button>
-                    </td>
+          <>
+            {/* VISTA MÓVIL (Tarjetas) */}
+            <div className="block md:hidden space-y-3 p-1">
+              {filtered.map((compra) => (
+                <div key={compra.id} className="bg-slate-800/40 border border-white/5 rounded-xl p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-slate-400 flex items-center gap-1.5 font-medium">
+                      <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                      {new Date(compra.fecha).toLocaleDateString('es')}
+                    </span>
+                    <Badge variant="default">{compra.items.length} art.</Badge>
+                  </div>
+                  <div className="text-sm font-semibold text-slate-100">
+                    {compra.proveedorNombre}
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                    <span className="text-sm font-bold text-white">{formatCurrency(compra.total)} CUP</span>
+                    <Button size="sm" variant="ghost" onClick={() => setDetalleCompra(compra)}>
+                      Ver detalle
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* VISTA TABLET / ESCRITORIO (Tabla) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-white/10 text-left">
+                    <th className="py-3 px-3 text-xs font-semibold text-slate-400">Fecha</th>
+                    <th className="py-3 px-3 text-xs font-semibold text-slate-400">Proveedor</th>
+                    <th className="py-3 px-3 text-xs font-semibold text-slate-400 text-center">Artículos</th>
+                    <th className="py-3 px-3 text-xs font-semibold text-slate-400 text-right">Total</th>
+                    <th className="py-3 px-3 text-xs font-semibold text-slate-400 text-right">Acciones</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-white/10">
+                  {filtered.map((compra) => (
+                    <tr key={compra.id} className="hover:bg-white/5 transition-colors duration-150">
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-2 text-slate-300">
+                          <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                          <span className="text-xs">{new Date(compra.fecha).toLocaleDateString('es')}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-3">
+                        <span className="text-sm font-medium text-slate-100">{compra.proveedorNombre}</span>
+                      </td>
+                      <td className="py-3 px-3 text-center">
+                        <Badge variant="default">{compra.items.length}</Badge>
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        <span className="text-sm font-semibold text-white">{formatCurrency(compra.total)} CUP</span>
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        <Button size="sm" variant="ghost" onClick={() => setDetalleCompra(compra)}>
+                          Ver detalle
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
 
@@ -391,10 +408,10 @@ export function Compras({ usuarioActual }: ComprasProps) {
         size="lg"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setModalOpen(false)} disabled={guardando}>
+            <Button variant="ghost" onClick={() => setModalOpen(false)} disabled={guardando} className="w-full sm:w-auto">
               Cancelar
             </Button>
-            <Button onClick={saveCompra} loading={guardando}>Registrar compra</Button>
+            <Button onClick={saveCompra} loading={guardando} className="w-full sm:w-auto mt-2 sm:mt-0">Registrar compra</Button>
           </>
         }
       >
@@ -508,7 +525,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
         onClose={() => setDetalleCompra(null)}
         title="Detalle de compra"
         size="md"
-        footer={<Button variant="ghost" onClick={() => setDetalleCompra(null)}>Cerrar</Button>}
+        footer={<Button variant="ghost" onClick={() => setDetalleCompra(null)} className="w-full sm:w-auto">Cerrar</Button>}
       >
         {detalleCompra && (
           <div className="space-y-4">

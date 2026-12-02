@@ -5,9 +5,8 @@ import {
   Calendar,
   User,
   Info,
-  Download,
 } from 'lucide-react';
-import { Card, Button, Badge, Input, Select, EmptyState } from '@/components/ui';
+import { Card, Badge, Input, Select, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { db } from '@/db';
 import type { LogSeguridad } from '@/db';
@@ -94,7 +93,7 @@ export function Seguridad() {
         icon={<ShieldCheck className="w-5 h-5" />}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
         <div className="sm:col-span-2">
           <Input
             type="text"
@@ -115,46 +114,74 @@ export function Seguridad() {
 
       <Card className="mt-4" padding="sm">
         {logsFiltrados.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-white/10">
-                  <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Fecha</th>
-                  <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Usuario</th>
-                  <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Tipo</th>
-                  <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Detalle</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {logsFiltrados.map((log) => {
-                  const cfg = getTipoConfig(log.tipo);
-                  return (
-                    <tr key={log.id} className="hover:bg-white/5 transition-colors duration-100">
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="text-sm text-slate-400 flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-slate-600" />
-                          {formatDate(log.fecha)}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="text-sm text-slate-200 flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-slate-600" />
-                          {log.usuarioNombre || 'Sistema'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3"><Badge variant={cfg.variant}>{cfg.label}</Badge></td>
-                      <td className="py-3 px-3">
-                        <span className="text-sm text-slate-400 flex items-start gap-1.5 max-w-md">
-                          <Info className="w-3.5 h-3.5 text-slate-600 shrink-0 mt-0.5" />
-                          {log.descripcion} {log.detalles ? `— ${log.detalles}` : ''}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            {/* VISTA MÓVIL (Tarjetas) */}
+            <div className="block md:hidden space-y-3 p-1">
+              {logsFiltrados.map((log) => {
+                const cfg = getTipoConfig(log.tipo);
+                return (
+                  <div key={log.id} className="bg-slate-800/40 border border-white/5 rounded-xl p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-slate-400 flex items-center gap-1.5 font-medium">
+                        <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                        {formatDate(log.fecha)}
+                      </span>
+                      <Badge variant={cfg.variant}>{cfg.label}</Badge>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+                      <User className="w-4 h-4 text-slate-500" />
+                      {log.usuarioNombre || 'Sistema'}
+                    </div>
+                    <div className="text-xs text-slate-300 bg-slate-900/60 p-3 rounded-lg border border-white/5 leading-relaxed">
+                      {log.descripcion} {log.detalles ? <span className="text-slate-500 block mt-1">— {log.detalles}</span> : ''}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* VISTA TABLET / ESCRITORIO (Tabla) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-white/10">
+                    <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Fecha</th>
+                    <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Usuario</th>
+                    <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Tipo</th>
+                    <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Detalle</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {logsFiltrados.map((log) => {
+                    const cfg = getTipoConfig(log.tipo);
+                    return (
+                      <tr key={log.id} className="hover:bg-white/5 transition-colors duration-100">
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span className="text-sm text-slate-400 flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-slate-600" />
+                            {formatDate(log.fecha)}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span className="text-sm text-slate-200 flex items-center gap-1.5">
+                            <User className="w-3.5 h-3.5 text-slate-600" />
+                            {log.usuarioNombre || 'Sistema'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3"><Badge variant={cfg.variant}>{cfg.label}</Badge></td>
+                        <td className="py-3 px-3">
+                          <span className="text-sm text-slate-400 flex items-start gap-1.5 max-w-md">
+                            <Info className="w-3.5 h-3.5 text-slate-600 shrink-0 mt-0.5" />
+                            {log.descripcion} {log.detalles ? `— ${log.detalles}` : ''}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
           <EmptyState
             icon={<ShieldCheck className="w-6 h-6" />}

@@ -344,7 +344,7 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 mt-4">
+            <div className="flex flex-wrap items-center gap-2 mt-4">
               <Button
                 variant="secondary"
                 size="sm"
@@ -427,7 +427,7 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
               leftIcon={<MapPin className="w-4 h-4" />}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-slate-400 mb-1.5 block">Teléfono</label>
               <Input

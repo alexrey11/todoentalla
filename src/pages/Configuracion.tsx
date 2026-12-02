@@ -579,10 +579,10 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 mt-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4">
         {/* Sidebar tabs */}
-        <div className="lg:col-span-1">
-          <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible">
+        <div className="md:col-span-1">
+          <div className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-2 md:pb-0">
             {tabItems.map((tab) => (
               <button
                 key={tab.id}
@@ -602,7 +602,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
         </div>
 
         {/* Contenido */}
-        <div className="lg:col-span-3 space-y-4">
+        <div className="md:col-span-3 space-y-4">
           {/* ===== LICENCIA ===== */}
           {seccion === 'licencia' && (
             <Card>
@@ -655,13 +655,13 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
               <p className="text-xs text-slate-500 mb-4">Personaliza la apariencia de la interfaz</p>
               <div className="space-y-1">
                 <ConfigRow icon={<Type className="w-4 h-4" />} label="Tamaño de fuente" description="Ajusta el tamaño del texto en toda la app">
-                  <div className="flex items-center gap-1 bg-slate-900 border border-white/10 rounded-lg p-0.5">
+                  <div className="flex items-center gap-1 bg-slate-900 border border-white/10 rounded-lg p-0.5 w-full sm:w-auto justify-between sm:justify-start">
                     {TAMANOS_FUENTE.map((t) => (
                       <button
                         key={t.id}
                         onClick={() => actualizarPref('tamanoFuente', t.id)}
                         className={cn(
-                          'h-7 px-2.5 text-xs font-medium rounded-md transition-colors duration-150',
+                          'h-7 px-2.5 text-xs font-medium rounded-md transition-colors duration-150 flex-1 sm:flex-none',
                           prefs.tamanoFuente === t.id ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
                         )}
                       >
@@ -705,14 +705,14 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
               <p className="text-xs text-slate-500 mb-4">Moneda, formatos regionales y notificaciones</p>
               <div className="space-y-1">
                 <ConfigRow icon={<DollarSign className="w-4 h-4" />} label="Símbolo de moneda" description="Aparecerá en todos los precios">
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1 bg-slate-900 border border-white/10 rounded-lg p-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1 bg-slate-900 border border-white/10 rounded-lg p-0.5 w-full sm:w-auto">
                       {MONEDAS_RAPIDAS.map((s) => (
                         <button
                           key={s}
                           onClick={() => actualizarPref('monedaSimbolo', s)}
                           className={cn(
-                            'h-7 px-2 text-xs font-medium rounded-md transition-colors duration-150',
+                            'h-7 px-2.5 text-xs font-medium rounded-md transition-colors duration-150 flex-1 sm:flex-none',
                             prefs.monedaSimbolo === s ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
                           )}
                         >
@@ -724,7 +724,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                       value={prefs.monedaSimbolo}
                       onChange={(e) => actualizarPref('monedaSimbolo', e.target.value)}
                       maxLength={4}
-                      className="w-20 text-center"
+                      className="w-full sm:w-20 text-center"
                     />
                   </div>
                 </ConfigRow>
@@ -732,7 +732,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                   <Select
                     value={prefs.formatoFecha}
                     onChange={(e) => actualizarPref('formatoFecha', e.target.value as FormatoFecha)}
-                    className="w-40"
+                    className="w-full sm:w-40"
                   >
                     {FORMATOS_FECHA.map((f) => (
                       <option key={f.id} value={f.id}>{f.label}</option>
@@ -743,7 +743,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                   <Select
                     value={prefs.formatoHora}
                     onChange={(e) => actualizarPref('formatoHora', e.target.value as FormatoHora)}
-                    className="w-40"
+                    className="w-full sm:w-40"
                   >
                     {FORMATOS_HORA.map((f) => (
                       <option key={f.id} value={f.id}>{f.label}</option>
@@ -811,7 +811,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                   <Select
                     value={String(prefs.pinLongitud)}
                     onChange={(e) => actualizarPref('pinLongitud', Number(e.target.value) as PinLongitud)}
-                    className="w-32"
+                    className="w-full sm:w-32"
                   >
                     {PIN_LONGITUDES.map((p) => (
                       <option key={p.id} value={p.id}>{p.label}</option>
@@ -822,7 +822,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                   <Select
                     value={String(prefs.autoLogoutMinutos)}
                     onChange={(e) => actualizarPref('autoLogoutMinutos', Number(e.target.value) as 0 | 5 | 15 | 30)}
-                    className="w-32"
+                    className="w-full sm:w-32"
                   >
                     {AUTO_LOGOUT.map((a) => (
                       <option key={a.id} value={a.id}>{a.label}</option>
@@ -835,7 +835,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                     <p className="text-xs text-slate-500 mb-2">
                       Desbloquea cualquier cuenta. Misma longitud que el PIN normal ({prefs.pinLongitud} dígitos). Vacío para desactivar.
                     </p>
-                    <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                       <Input
                         type="text"
                         inputMode="numeric"
@@ -845,7 +845,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                         placeholder={'•'.repeat(prefs.pinLongitud)}
                         className="flex-1 text-center font-mono tracking-widest"
                       />
-                      <Button onClick={guardarPinMaestro} size="sm">
+                      <Button onClick={guardarPinMaestro} size="sm" className="w-full sm:w-auto">
                         Guardar
                       </Button>
                     </div>
@@ -910,7 +910,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                       <div>
                         <label className="text-xs font-medium text-slate-400 mb-1.5 block">Logo del kiosco</label>
                         {prefs.kiosco.logoUrl ? (
-                          <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-slate-800/40 p-3">
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 rounded-lg border border-white/10 bg-slate-800/40 p-3 w-full">
                             <img
                               src={prefs.kiosco.logoUrl}
                               alt="Logo"
@@ -927,6 +927,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                               variant="danger"
                               size="sm"
                               onClick={() => actualizarKiosco('logoUrl', undefined)}
+                              className="w-full sm:w-auto mt-2 sm:mt-0"
                             >
                               Quitar
                             </Button>
@@ -934,7 +935,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                         ) : (
                           <div className="space-y-2">
                             <label className={cn(
-                              'flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-white/10 bg-slate-900/50 p-4 text-center transition-colors hover:border-blue-500/40',
+                              'flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-white/10 bg-slate-900/50 p-4 text-center transition-colors hover:border-blue-500/40 w-full',
                               subiendoLogo && 'pointer-events-none opacity-60'
                             )}>
                               <input
@@ -956,7 +957,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                               <span className="text-xs text-slate-500">o</span>
                               <div className="h-px flex-1 bg-white/10" />
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex flex-col sm:flex-row gap-2">
                               <Input
                                 placeholder="https://…"
                                 value={urlLogoInput}
@@ -969,6 +970,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                                 size="sm"
                                 onClick={aplicarUrlLogo}
                                 disabled={!urlLogoInput.trim()}
+                                className="w-full sm:w-auto"
                               >
                                 Aplicar
                               </Button>
@@ -980,14 +982,14 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                       {/* Color tema */}
                       <div>
                         <label className="text-xs font-medium text-slate-400 mb-1.5 block">Color de tema</label>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           {COLORES_KIOSCO.map((c) => (
                             <button
                               key={c.id}
                               onClick={() => actualizarKiosco('colorTema', c.id as any)}
                               title={c.label}
                               className={cn(
-                                'h-10 flex-1 rounded-lg transition-all',
+                                'h-10 flex-1 min-w-[3rem] rounded-lg transition-all',
                                 prefs.kiosco.colorTema === c.id
                                   ? 'ring-2 ring-white scale-105 shadow-lg'
                                   : 'opacity-60 hover:opacity-100'
@@ -1024,7 +1026,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                   return (
                     <div
                       key={v.id}
-                      className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-slate-800/30 border border-white/5"
+                      className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-slate-800/30 border border-white/5 gap-3"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className="text-lg shrink-0">{v.icon}</span>
@@ -1073,7 +1075,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                     return (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-slate-800/30 border border-white/5"
+                        className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-slate-800/30 border border-white/5 gap-3"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Icon className="w-4 h-4 text-slate-400 shrink-0" />
@@ -1097,7 +1099,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                   })}
               </div>
               {prefs.menuItemsOcultos.length > 0 && (
-                <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-800/30 border border-white/5 p-2.5">
+                <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-slate-800/30 border border-white/5 p-2.5">
                   <p className="text-xs text-slate-400">
                     <strong className="text-slate-200">{prefs.menuItemsOcultos.length}</strong> oculto{prefs.menuItemsOcultos.length !== 1 ? 's' : ''}
                   </p>
@@ -1158,7 +1160,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                     onClick={compartirBackup}
                     disabled={exportando}
                   />
-                  <div className="flex items-center justify-between py-3 px-3 rounded-lg bg-slate-800/30 border border-white/5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 px-3 rounded-lg bg-slate-800/30 border border-white/5">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center shrink-0 text-slate-400">
                         <Upload className="w-5 h-5" />
@@ -1169,7 +1171,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                       </div>
                     </div>
                     <label className={cn(
-                      'inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-100 transition-colors cursor-pointer',
+                      'inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-100 transition-colors cursor-pointer w-full sm:w-auto',
                       importando && 'opacity-40 pointer-events-none'
                     )}>
                       {importando ? 'Importando…' : 'Importar'}
@@ -1185,7 +1187,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
               </Card>
 
               <Card>
-                <div className="flex items-start gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-start gap-3">
                   <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
                     <RefreshCw className="w-5 h-5 text-amber-400" />
                   </div>
@@ -1197,7 +1199,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                     <button
                       onClick={resetPrefs}
                       className={cn(
-                        'inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-lg transition-colors',
+                        'inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-lg transition-colors w-full sm:w-auto',
                         confirmarResetPrefs
                           ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white'
                           : 'bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-100'
@@ -1210,7 +1212,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
               </Card>
 
               <Card className="border-red-500/20">
-                <div className="flex items-start gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-start gap-3">
                   <div className="w-10 h-10 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
                     <AlertTriangle className="w-5 h-5 text-red-400" />
                   </div>
@@ -1224,6 +1226,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                       size="sm"
                       leftIcon={<Trash2 className="w-4 h-4" />}
                       onClick={() => setModalBorrar(true)}
+                      className="w-full sm:w-auto"
                     >
                       Borrar todo
                     </Button>
@@ -1233,7 +1236,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
 
               {esMaster && (
                 <Card className="border-violet-500/20">
-                  <div className="flex items-start gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-3">
                     <div className="w-10 h-10 rounded-lg bg-violet-500/10 border border-violet-500/20 flex items-center justify-center shrink-0">
                       <RefreshCw className="w-5 h-5 text-violet-400" />
                     </div>
@@ -1242,7 +1245,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                       <p className="text-xs text-slate-400 mt-1 mb-3">
                         Borra <strong className="text-violet-200">TODO</strong>: base de datos, trial y licencia. Solo para el desarrollador.
                       </p>
-                      <Button variant="danger" size="sm" onClick={resetTotal}>
+                      <Button variant="danger" size="sm" onClick={resetTotal} className="w-full sm:w-auto">
                         Reset total
                       </Button>
                     </div>
@@ -1314,7 +1317,7 @@ function ConfigRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between py-3 border-b border-white/5 last:border-0 gap-4">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3 border-b border-white/5 last:border-0 gap-3 sm:gap-4">
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-8 h-8 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center shrink-0 text-slate-400">
           {icon}
@@ -1324,7 +1327,9 @@ function ConfigRow({
           {description && <p className="text-xs text-slate-500 truncate">{description}</p>}
         </div>
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="shrink-0 w-full sm:w-auto overflow-visible">
+        {children}
+      </div>
     </div>
   );
 }
@@ -1364,7 +1369,7 @@ function BackupAction({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between py-3 px-3 rounded-lg bg-slate-800/30 border border-white/5">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 px-3 rounded-lg bg-slate-800/30 border border-white/5">
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center shrink-0 text-slate-400">
           {icon}
@@ -1374,7 +1379,7 @@ function BackupAction({
           <p className="text-xs text-slate-500 truncate">{description}</p>
         </div>
       </div>
-      <Button variant="secondary" size="sm" onClick={onClick} disabled={disabled} className="shrink-0">
+      <Button variant="secondary" size="sm" onClick={onClick} disabled={disabled} className="shrink-0 w-full sm:w-auto">
         {buttonLabel}
       </Button>
     </div>

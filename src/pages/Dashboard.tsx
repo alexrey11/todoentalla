@@ -321,13 +321,13 @@ export function Dashboard() {
             : pdvActivo.nombre.replace(/^[^\s]+\s/, '')
         }
         actions={
-          <div className="flex items-center gap-1 bg-slate-900 border border-white/10 rounded-lg p-0.5">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-900 border border-white/10 rounded-lg p-0.5">
             {(Object.keys(periodLabels) as Periodo[]).map((p) => (
               <button
                 key={p}
                 onClick={() => setPeriodo(p)}
                 className={cn(
-                  'h-8 px-3 text-xs font-medium rounded-md transition-colors duration-150',
+                  'h-8 px-3 text-xs font-medium rounded-md transition-colors duration-150 flex-1 sm:flex-none',
                   periodo === p
                     ? 'bg-blue-600 text-white'
                     : 'text-slate-400 hover:text-slate-100'
