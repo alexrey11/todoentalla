@@ -13,31 +13,26 @@ export function PageHeader({ title, subtitle, actions, icon, className }: PageHe
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 py-4 border-b border-white/10',
+        'flex min-w-0 flex-col gap-3 border-b border-white/10 py-3 sm:py-4',
         'md:flex-row md:items-center md:justify-between md:gap-4',
         className
       )}
     >
-      {/* Añadido pl-12 md:pl-0 para que el botón de hamburguesa no tape el título en móvil */}
-      <div className="flex items-center gap-3 pl-12 md:pl-0">
+      <div className="flex min-w-0 items-center gap-3 pl-12 md:pl-0">
         {icon && (
-          <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center text-slate-300 shrink-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-slate-800 text-slate-300">
             {icon}
           </div>
         )}
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold text-white tracking-tight">
+        <div className="min-w-0">
+          <h1 className="break-words text-xl font-semibold tracking-tight text-white sm:text-2xl">
             {title}
           </h1>
-          {subtitle && (
-            <p className="text-sm text-slate-400 mt-0.5">{subtitle}</p>
-          )}
+          {subtitle && <p className="mt-0.5 break-words text-sm text-slate-400">{subtitle}</p>}
         </div>
       </div>
-
-      {/* También le damos un pequeño margen a las acciones si están en móvil para que se vean bien alineadas */}
       {actions && (
-        <div className="flex items-center gap-2 flex-wrap pl-12 md:pl-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 pl-12 md:pl-0">
           {actions}
         </div>
       )}

@@ -6,22 +6,79 @@
 
 :root {
   color-scheme: dark;
+  font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+  background: #020617;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 * {
   -webkit-tap-highlight-color: transparent;
 }
 
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
 html {
   font-family: 'Inter Variable', Inter, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
 }
 
 body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
   background-color: #020617;
   color: #f8fafc;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Keep touch targets comfortable and prevent content from exceeding narrow viewports. */
+.app-shell {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+.app-main {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-main > div {
+  min-width: 0;
 }
 
 /* Custom scrollbar — subtle, matches the dark theme */
@@ -35,118 +92,104 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
   border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.15);
 }
 
-/* Animations — minimal, tasteful */
 @keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes slide-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-.animate-fade-in {
-  animation: fade-in 200ms ease-out forwards;
-}
+.animate-fade-in { animation: fade-in 200ms ease-out forwards; }
+.animate-slide-up { animation: slide-up 250ms ease-out forwards; }
+.animate-slide-in-right { animation: slide-in-right 250ms ease-out forwards; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
 
-.animate-slide-up {
-  animation: slide-up 250ms ease-out forwards;
-}
-
-.animate-slide-in-right {
-  animation: slide-in-right 250ms ease-out forwards;
-}
-
-/* Number tabular for monetary values */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Remove number input spinners */
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {
-  -webkit-appearance: none;
   margin: 0;
+  -webkit-appearance: none;
 }
 
-input[type='number'] {
-  -moz-appearance: textfield;
+input[type='number'] { -moz-appearance: textfield; }
+
+@media (max-width: 639px) {
+  /* Avoid squeezed POS cards on compact phones, while retaining the two-column layout when it fits. */
+  .app-main .grid.grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-main .overflow-x-auto {
+    scrollbar-width: none;
+  }
+
+  .app-main .overflow-x-auto::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Tables remain usable on phones without forcing the whole page to overflow. */
+  .app-main table {
+    min-width: 36rem;
+  }
+
+  .app-main :where([class*='max-w-']) {
+    max-width: 100%;
+  }
 }
 
-/* =========================================
-   REGLAS PARA IMPRESIÓN DE TICKETS
-   ========================================= */
+@media (max-width: 360px) {
+  .app-main {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Thermal ticket printing */
 @media print {
-
-  /* 1. Ocultar toda la app (menús, botones, fondos oscuros) */
-  body * {
-    visibility: hidden;
-  }
-
-  /* 2. Hacer visible SOLO el contenedor del ticket */
+  body * { visibility: hidden; }
   #ticket-print-area,
-  #ticket-print-area * {
-    visibility: visible;
-  }
-
-  /* 3. Posicionar el ticket arriba a la izquierda de la hoja */
+  #ticket-print-area * { visibility: visible; }
   #ticket-print-area {
     position: absolute;
-    left: 0;
     top: 0;
+    left: 0;
     width: 100%;
     max-width: 80mm;
-    /* Ancho típico de impresora térmica */
     margin: 0;
     padding: 0;
+    border: none !important;
     background: white !important;
     color: black !important;
     box-shadow: none !important;
-    border: none !important;
   }
-
-  /* 4. Evitar que los modales recorten el contenido */
   .modal-content,
   .overflow-y-auto {
     overflow: visible !important;
     max-height: none !important;
   }
-
-  /* 5. Ocultar botones de acción al imprimir */
-  .no-print {
-    display: none !important;
-  }
+  .no-print { display: none !important; }
 }
