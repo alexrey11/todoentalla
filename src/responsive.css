@@ -1,86 +1,43 @@
-/* Targeted layout fixes for the point-of-sale screen. Keep the desktop POS grid unchanged. */
-@media (max-width: 1023px) {
-  /* The POS catalog and basket stack on phones and portrait tablets. */
-  .app-main .grid[class~="lg:grid-cols-3"] {
-    grid-template-columns: minmax(0, 1fr);
+/* Shared responsive behavior for the main workflows. */
+@media (max-width: 639px) {
+  /* Tables in pages outside Nueva Venta should scroll inside their card, never expand the page. */
+  .app-main table {
+    min-width: 34rem;
   }
 
-  /* Do not trap a short phone viewport inside the desktop-height basket. */
-  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child > [class*="max-h-"] {
-    max-height: none;
-  }
-
-  /* Keep a long cart list scrollable without hiding the customer and checkout controls. */
-  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child > [class*="max-h-"] > div:nth-child(2) {
-    min-height: 7rem;
-    max-height: 40dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .app-main .grid[class~="lg:grid-cols-3"] input {
-    min-height: 2.75rem;
-  }
-
-  .app-main .grid[class~="lg:grid-cols-3"] > div:first-child > .flex.items-center.gap-2 > button {
-    min-height: 2.75rem;
-    flex: 0 0 auto;
-  }
-
-  .app-main .grid[class~="lg:grid-cols-3"] button[class~="w-7"][class~="h-7"] {
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-
-  /* The hamburger is fixed above the page: reserve space for it on every screen. */
-  .app-main {
-    padding-top: max(4.5rem, env(safe-area-inset-top));
-    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-  }
-
-  /* Keep shared form controls easy to tap and prevent narrow-screen overflow. */
-  .app-main :is(input, select, textarea) {
-    min-height: 2.75rem;
-    min-width: 0;
+  .app-main :is(.overflow-x-auto, [data-horizontal-scroll]) {
     max-width: 100%;
+    overscroll-behavior-inline: contain;
   }
 
-  /* Avoid accidental horizontal scrolling from wide cards, labels, or action rows. */
-  .app-main :where(.flex, .grid) {
+  /* Keep action labels and totals visible in dense table and card layouts. */
+  .app-main :is(td, th) {
     min-width: 0;
+  }
+
+  /* Two-column grids become single-column when the card content needs real width. */
+  .app-main [data-mobile-stack="true"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  /* KPI and summary cards use more compact spacing on small phones. */
+  .app-main [data-kpi-card] {
+    min-width: 0;
+  }
+
+  /* Chart containers must respect narrow viewports. */
+  .app-main canvas {
+    max-width: 100%;
   }
 }
 
 @media (max-width: 380px) {
-  .app-main .grid[class~="lg:grid-cols-3"] [class~="xl:grid-cols-4"] {
-    gap: 0.5rem;
-  }
-
-  .app-main .grid[class~="lg:grid-cols-3"] [class~="xl:grid-cols-4"] > button {
-    min-width: 0;
-    padding: 0.625rem;
-  }
-}
-
-@media (min-width: 640px) and (max-width: 1023px) and (orientation: landscape) {
-  .app-main .grid[class~="lg:grid-cols-3"] {
-    grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
-    align-items: start;
-  }
-
-  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child {
-    position: sticky;
-    top: 0.75rem;
-  }
-
-  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child > [class*="max-h-"] > div:nth-child(2) {
-    max-height: 38dvh;
-  }
-}
-
-@media (min-width: 1024px) {
   .app-main {
-    padding-top: 1.5rem;
+    padding-right: 0.625rem;
+    padding-left: 0.625rem;
+  }
+
+  .app-main table {
+    min-width: 31rem;
   }
 }
