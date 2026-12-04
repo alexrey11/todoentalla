@@ -19,7 +19,6 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Product search and scanner are easier to use with a touch-sized control. */
   .app-main .grid[class~="lg:grid-cols-3"] input {
     min-height: 2.75rem;
   }
@@ -29,15 +28,34 @@
     flex: 0 0 auto;
   }
 
-  /* Quantity controls were 28px square; use a more reliable touch target. */
   .app-main .grid[class~="lg:grid-cols-3"] button[class~="w-7"][class~="h-7"] {
     width: 2.75rem;
     height: 2.75rem;
   }
+
+  /* Reserve room for the fixed hamburger control so it never covers page titles. */
+  .app-main {
+    padding-top: max(4.5rem, env(safe-area-inset-top));
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+
+  /* Shared controls across screens remain comfortable to tap on touch devices. */
+  .app-main :is(input, select, textarea) {
+    min-height: 2.75rem;
+  }
+
+  /* Sidebar navigation items use a consistent touch target. */
+  aside nav button {
+    min-height: 2.75rem;
+  }
+
+  /* Prevent background content from scrolling behind an open dialog on mobile. */
+  body:has([role="dialog"][aria-modal="true"]) {
+    overflow: hidden;
+  }
 }
 
 @media (max-width: 380px) {
-  /* Preserve readable product cards on compact phones. */
   .app-main .grid[class~="lg:grid-cols-3"] [class~="xl:grid-cols-4"] {
     gap: 0.5rem;
   }
@@ -49,7 +67,6 @@
 }
 
 @media (min-width: 640px) and (max-width: 1023px) and (orientation: landscape) {
-  /* Use the extra horizontal space on phones/tablets held sideways. */
   .app-main .grid[class~="lg:grid-cols-3"] {
     grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
     align-items: start;
@@ -62,5 +79,11 @@
 
   .app-main .grid[class~="lg:grid-cols-3"] > div:last-child > [class*="max-h-"] > div:nth-child(2) {
     max-height: 38dvh;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-main {
+    padding-top: 1.5rem;
   }
 }

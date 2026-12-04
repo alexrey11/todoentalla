@@ -1,5 +1,9 @@
-/* Remove the old font-size row from Settings. The value is still tolerated in
-   persisted preferences for backward compatibility, but no longer changes layout. */
-.app-main .space-y-1 > div:has(.lucide-type) {
+/* Font size is fixed to prevent preference-driven rem scaling from breaking layouts. */
+:root {
+  font-size: 16px;
+}
+
+/* The setting is being removed from the UI; persisted legacy values are ignored. */
+.app-main .space-y-1 > div:has(> div:first-child > svg.lucide-type) {
   display: none !important;
 }
