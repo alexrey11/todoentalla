@@ -40,38 +40,36 @@ export function Modal({
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain p-0 sm:items-center sm:p-4" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div className="absolute inset-0 bg-black/60 animate-fade-in" onClick={onClose} />
       <div
-        className="absolute inset-0 bg-black/60 animate-fade-in"
-        onClick={onClose}
-      />
-      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? 'modal-title' : undefined}
         className={cn(
-          'relative w-full bg-slate-900 border border-white/10 rounded-xl shadow-sm animate-slide-up',
+          'relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-slate-900 shadow-sm animate-slide-up sm:max-h-[min(90dvh,48rem)] sm:rounded-xl',
           sizeMap[size]
         )}
       >
         {(title || description) && (
-          <div className="flex items-start justify-between p-4 md:p-6 border-b border-white/10">
-            <div>
-              {title && (
-                <h2 className="text-lg font-semibold text-white">{title}</h2>
-              )}
-              {description && (
-                <p className="text-sm text-slate-400 mt-1">{description}</p>
-              )}
+          <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 p-4 md:p-6">
+            <div className="min-w-0">
+              {title && <h2 id="modal-title" className="text-lg font-semibold text-white">{title}</h2>}
+              {description && <p className="mt-1 text-sm text-slate-400">{description}</p>}
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="text-slate-500 hover:text-slate-100 transition-colors duration-150 p-1 -m-1"
+              aria-label="Cerrar ventana"
+              className="shrink-0 rounded-md p-1 text-slate-500 transition-colors hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
-              <X className="w-5 h-5" />
+              <X className="h-5 w-5" />
             </button>
           </div>
         )}
-        <div className="p-4 md:p-6">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-3 p-4 md:p-6 border-t border-white/10">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-white/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:p-6">
             {footer}
           </div>
         )}
