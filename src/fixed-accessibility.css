@@ -1,9 +1,2 @@
 /* Font size is fixed to prevent preference-driven rem scaling from breaking layouts. */
-:root {
-  font-size: 16px;
-}
-
-/* The setting is being removed from the UI; persisted legacy values are ignored. */
-.app-main .space-y-1 > div:has(> div:first-child > svg.lucide-type) {
-  display: none !important;
-}
+:root { font-size: 16px; }
