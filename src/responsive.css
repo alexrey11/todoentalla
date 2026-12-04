@@ -1,0 +1,66 @@
+/* Targeted layout fixes for the point-of-sale screen. Keep the desktop POS grid unchanged. */
+@media (max-width: 1023px) {
+  /* The POS catalog and basket stack on phones and portrait tablets. */
+  .app-main .grid[class~="lg:grid-cols-3"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Do not trap a short phone viewport inside the desktop-height basket. */
+  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child > [class*="max-h-"] {
+    max-height: none;
+  }
+
+  /* Keep a long cart list scrollable without hiding the customer and checkout controls. */
+  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child > [class*="max-h-"] > div:nth-child(2) {
+    min-height: 7rem;
+    max-height: 40dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Product search and scanner are easier to use with a touch-sized control. */
+  .app-main .grid[class~="lg:grid-cols-3"] input {
+    min-height: 2.75rem;
+  }
+
+  .app-main .grid[class~="lg:grid-cols-3"] > div:first-child > .flex.items-center.gap-2 > button {
+    min-height: 2.75rem;
+    flex: 0 0 auto;
+  }
+
+  /* Quantity controls were 28px square; use a more reliable touch target. */
+  .app-main .grid[class~="lg:grid-cols-3"] button[class~="w-7"][class~="h-7"] {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+@media (max-width: 380px) {
+  /* Preserve readable product cards on compact phones. */
+  .app-main .grid[class~="lg:grid-cols-3"] [class~="xl:grid-cols-4"] {
+    gap: 0.5rem;
+  }
+
+  .app-main .grid[class~="lg:grid-cols-3"] [class~="xl:grid-cols-4"] > button {
+    min-width: 0;
+    padding: 0.625rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: landscape) {
+  /* Use the extra horizontal space on phones/tablets held sideways. */
+  .app-main .grid[class~="lg:grid-cols-3"] {
+    grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
+    align-items: start;
+  }
+
+  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child {
+    position: sticky;
+    top: 0.75rem;
+  }
+
+  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child > [class*="max-h-"] > div:nth-child(2) {
+    max-height: 38dvh;
+  }
+}
