@@ -33,25 +33,22 @@
     height: 2.75rem;
   }
 
-  /* Reserve room for the fixed hamburger control so it never covers page titles. */
+  /* The hamburger is fixed above the page: reserve space for it on every screen. */
   .app-main {
     padding-top: max(4.5rem, env(safe-area-inset-top));
     padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
   }
 
-  /* Shared controls across screens remain comfortable to tap on touch devices. */
+  /* Keep shared form controls easy to tap and prevent narrow-screen overflow. */
   .app-main :is(input, select, textarea) {
     min-height: 2.75rem;
+    min-width: 0;
+    max-width: 100%;
   }
 
-  /* Sidebar navigation items use a consistent touch target. */
-  aside nav button {
-    min-height: 2.75rem;
-  }
-
-  /* Prevent background content from scrolling behind an open dialog on mobile. */
-  body:has([role="dialog"][aria-modal="true"]) {
-    overflow: hidden;
+  /* Avoid accidental horizontal scrolling from wide cards, labels, or action rows. */
+  .app-main :where(.flex, .grid) {
+    min-width: 0;
   }
 }
 
