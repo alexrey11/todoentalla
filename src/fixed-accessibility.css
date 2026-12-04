@@ -1,0 +1,5 @@
+/* Remove the old font-size row from Settings. The value is still tolerated in
+   persisted preferences for backward compatibility, but no longer changes layout. */
+.app-main .space-y-1 > div:has(.lucide-type) {
+  display: none !important;
+}
