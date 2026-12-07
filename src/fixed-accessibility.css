@@ -1,0 +1,2 @@
+/* Font size is fixed to prevent preference-driven rem scaling from breaking layouts. */
+:root { font-size: 16px; }

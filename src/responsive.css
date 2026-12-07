@@ -1,0 +1,38 @@
+/* Targeted layout fixes for the point-of-sale screen. Keep the desktop POS grid unchanged. */
+@media (max-width: 1023px) {
+  .app-main .grid[class~="lg:grid-cols-3"] { grid-template-columns: minmax(0, 1fr); }
+  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child > [class*="max-h-"] { max-height: none; }
+  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child > [class*="max-h-"] > div:nth-child(2) {
+    min-height: 7rem; max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  }
+  .app-main .grid[class~="lg:grid-cols-3"] input { min-height: 2.75rem; }
+  .app-main .grid[class~="lg:grid-cols-3"] > div:first-child > .flex.items-center.gap-2 > button { min-height: 2.75rem; flex: 0 0 auto; }
+  .app-main .grid[class~="lg:grid-cols-3"] button[class~="w-7"][class~="h-7"] { width: 2.75rem; height: 2.75rem; }
+  .app-main { padding-top: max(4.5rem, env(safe-area-inset-top)); padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+  .app-main :is(input, select, textarea) { min-height: 2.75rem; min-width: 0; max-width: 100%; }
+  .app-main :where(.flex, .grid) { min-width: 0; }
+}
+
+@media (max-width: 639px) {
+  .app-main table { min-width: 34rem; }
+  .app-main :is(.overflow-x-auto, [data-horizontal-scroll]) { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+  .app-main :is(td, th) { min-width: 0; }
+  .app-main [data-mobile-stack="true"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .app-main [data-kpi-card] { min-width: 0; }
+  .app-main canvas { max-width: 100%; }
+}
+
+@media (max-width: 380px) {
+  .app-main { padding-right: 0.625rem; padding-left: 0.625rem; }
+  .app-main table { min-width: 31rem; }
+  .app-main .grid[class~="lg:grid-cols-3"] [class~="xl:grid-cols-4"] { gap: 0.5rem; }
+  .app-main .grid[class~="lg:grid-cols-3"] [class~="xl:grid-cols-4"] > button { min-width: 0; padding: 0.625rem; }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: landscape) {
+  .app-main .grid[class~="lg:grid-cols-3"] { grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr); align-items: start; }
+  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child { position: sticky; top: 0.75rem; }
+  .app-main .grid[class~="lg:grid-cols-3"] > div:last-child > [class*="max-h-"] > div:nth-child(2) { max-height: 38dvh; }
+}
+
+@media (min-width: 1024px) { .app-main { padding-top: 1.5rem; } }
