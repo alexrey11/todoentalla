@@ -126,6 +126,21 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         setProductos(prods.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto));
       });
   }, [pdvActivo?.id]);
+  // ===== RECARGAR PRODUCTOS CUANDO OTRA PANTALLA CAMBIA EL STOCK =====
+  useEffect(() => {
+    const reload = () => {
+      if (!pdvActivo?.id) return;
+      db.productos
+        .where('puntoDeVentaId')
+        .equals(pdvActivo.id)
+        .toArray()
+        .then((prods) => {
+          setProductos(prods.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto));
+        });
+    };
+    window.addEventListener('productos-cambiados', reload);
+    return () => window.removeEventListener('productos-cambiados', reload);
+  }, [pdvActivo?.id]);
 
   // ===== CAJA CERRADA =====
   useEffect(() => {

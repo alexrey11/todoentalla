@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { Construction } from 'lucide-react';
 
+// Capacitor (botón atrás de Android)
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+
 // Providers y contexto
 import { ThemeProvider } from './ThemeContext';
 import { PuntoDeVentaProvider } from './contexts/PuntoDeVentaContext';
@@ -246,6 +250,62 @@ function App() {
   useEffect(() => {
     if (!prefs.mostrarIA && iaAbierta) setIaAbierta(false);
   }, [prefs.mostrarIA, iaAbierta]);
+
+  // ===== BOTÓN ATRÁS DE ANDROID =====
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    let handle: { remove: () => void } | null = null;
+    let cancelled = false;
+
+    (async () => {
+      const h = await CapacitorApp.addListener('backButton', () => {
+        // 1) Si el menú móvil está abierto, cerrarlo primero
+        const mobileMenu = document.getElementById('mobile-navigation');
+        if (mobileMenu) {
+          const closeBtn = mobileMenu.querySelector<HTMLButtonElement>('[aria-label="Cerrar menú"]');
+          closeBtn?.click();
+          return;
+        }
+
+        // 2) Si hay un diálogo modal abierto, cerrarlo
+        const dialogClose = document.querySelector<HTMLButtonElement>(
+          '[role="dialog"][aria-modal="true"] button[aria-label="Cerrar ventana"]'
+        );
+        if (dialogClose) {
+          dialogClose.click();
+          return;
+        }
+
+        // 3) En pantallas previas al login (bienvenida, activar, login, bloqueado) → salir
+        if (estado !== 'app' || !usuarioActual) {
+          CapacitorApp.exitApp();
+          return;
+        }
+
+        // 4) Si estamos en una vista secundaria → volver a la home del rol
+        const home = usuarioActual.rol === 'vendedor' ? 'nueva-venta' : 'dashboard';
+        if (activePage !== home) {
+          setActivePage(home);
+          return;
+        }
+
+        // 5) Ya estamos en la home → salir de la app
+        CapacitorApp.exitApp();
+      });
+
+      if (cancelled) {
+        h.remove();
+      } else {
+        handle = h;
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      handle?.remove();
+    };
+  }, [estado, activePage, usuarioActual]);
 
   // ===== HELPERS =====
   const refrescarInfoLicencia = async () => {

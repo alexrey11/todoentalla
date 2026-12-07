@@ -91,6 +91,12 @@ export function Categorias() {
     setCargando(true);
     recargar().finally(() => setCargando(false));
   }, [pdvActivo?.id]);
+  useEffect(() => {
+    const reload = () => recargar();
+    window.addEventListener('productos-cambiados', reload);
+    return () => window.removeEventListener('productos-cambiados', reload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdvActivo?.id]);
 
   // Cuando se recargan productos, si una categoría activa ya no existe, volver al grid
   useEffect(() => {

@@ -159,15 +159,15 @@ export async function resetearPreferencias(): Promise<Preferencias> {
     return defaults;
 }
 
-/** Aplica el tamaño de fuente al documento */
-export function aplicarTamanoFuente(tamano: TamanoFuente) {
-    const html = document.documentElement;
-    const map: Record<TamanoFuente, string> = {
-        pequeno: '13px',
-        normal: '16px',
-        grande: '19px',
-    };
-    html.style.fontSize = map[tamano] || '16px';
+/**
+ * Fuente fija en 16px.
+ * El escalado variable rompe layouts responsive (tablas, modales, POS),
+ * así que ignoramos la preferencia guardada y forzamos 16px.
+ * El campo `tamanoFuente` sigue existiendo en `Preferencias` por
+ * compatibilidad con backups antiguos, pero no se aplica.
+ */
+export function aplicarTamanoFuente(_tamano: TamanoFuente) {
+    document.documentElement.style.fontSize = '16px';
 }
 
 /** Aplica el modo compacto (clase en el body) */

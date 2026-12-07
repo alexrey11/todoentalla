@@ -16,7 +16,7 @@ import {
   Save,
   AlertTriangle,
   Bell,
-  Type,
+
   Zap,
   Lock,
   Clock,
@@ -49,7 +49,7 @@ import {
   PREFERENCIAS_DEFAULT,
   VISTAS_OPCIONALES_VENDEDOR,
   type Preferencias,
-  type TamanoFuente,
+
   type FormatoFecha,
   type FormatoHora,
   type PinLongitud,
@@ -77,11 +77,7 @@ interface ConfiguracionProps {
 
 const TIPOS_IMAGEN = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'];
 
-const TAMANOS_FUENTE: { id: TamanoFuente; label: string }[] = [
-  { id: 'pequeno', label: 'Pequeño' },
-  { id: 'normal', label: 'Normal' },
-  { id: 'grande', label: 'Grande' },
-];
+
 
 const FORMATOS_FECHA: { id: FormatoFecha; label: string }[] = [
   { id: 'DD/MM/YYYY', label: 'DD/MM/YYYY' },
@@ -654,22 +650,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
               <h3 className="text-sm font-semibold text-white mb-1">Tema visual</h3>
               <p className="text-xs text-slate-500 mb-4">Personaliza la apariencia de la interfaz</p>
               <div className="space-y-1">
-                <ConfigRow icon={<Type className="w-4 h-4" />} label="Tamaño de fuente" description="Ajusta el tamaño del texto en toda la app">
-                  <div className="flex items-center gap-1 bg-slate-900 border border-white/10 rounded-lg p-0.5 w-full sm:w-auto justify-between sm:justify-start">
-                    {TAMANOS_FUENTE.map((t) => (
-                      <button
-                        key={t.id}
-                        onClick={() => actualizarPref('tamanoFuente', t.id)}
-                        className={cn(
-                          'h-7 px-2.5 text-xs font-medium rounded-md transition-colors duration-150 flex-1 sm:flex-none',
-                          prefs.tamanoFuente === t.id ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
-                        )}
-                      >
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                </ConfigRow>
+
                 <ConfigRow icon={<Zap className="w-4 h-4" />} label="Modo compacto" description="Reduce el espaciado entre elementos">
                   <Toggle value={prefs.modoCompacto} onChange={() => togglePref('modoCompacto')} />
                 </ConfigRow>
