@@ -68,33 +68,83 @@ export function generarHTMLTicket(datos: DatosTicket): string {
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ticket ${venta.id || ''}</title>
 <style>
     @page { margin: 0; size: 80mm auto; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { 
-        font-family: 'Courier New', monospace; 
-        font-size: 12px; 
-        color: #000; 
-        background: #fff; 
-        padding: 4mm; 
-        width: 80mm; 
+
+    /* ===== RESPONSIVE PARA PANTALLA (preview en iframe) ===== */
+    body {
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        color: #000;
+        background: #fff;
+        padding: 4mm;
+        /* 100% del iframe, máx 80mm — así se adapta a móvil Y a tablet */
+        width: 100%;
+        max-width: 80mm;
+        margin: 0 auto;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
+        /* Rompe palabras largas en vez de desbordar */
+        word-break: break-word;
+        overflow-wrap: anywhere;
     }
+
+    /* ===== IMPRESIÓN: ancho fijo 80mm real ===== */
+    @media print {
+        body {
+            width: 80mm;
+            max-width: 80mm;
+            margin: 0;
+            padding: 4mm;
+        }
+    }
+
     .centro { text-align: center; }
     .header { text-align: center; margin-bottom: 3mm; }
-    .negocio { font-size: 16px; font-weight: bold; text-transform: uppercase; }
-    .info { font-size: 10px; margin-top: 1mm; }
+    .negocio { font-size: 16px; font-weight: bold; text-transform: uppercase; word-break: break-word; }
+    .info { font-size: 10px; margin-top: 1mm; word-break: break-word; }
     .divisor { border-top: 1px dashed #000; margin: 2mm 0; }
     .divisor-doble { border-top: 2px solid #000; margin: 2mm 0; }
-    .linea { display: flex; justify-content: space-between; margin: 1mm 0; font-size: 11px; }
+
+    /* Líneas tipo "Etiqueta ....... Valor": flex con gap y min-width:0 */
+    .linea {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 4px;
+        margin: 1mm 0;
+        font-size: 11px;
+    }
+    .linea > span { min-width: 0; }
+    .linea > span:first-child { word-break: break-word; }
+    .linea > span:last-child { text-align: right; white-space: nowrap; }
+
     .item { margin: 2mm 0; page-break-inside: avoid; }
-    .item-nombre { font-weight: bold; font-size: 12px; }
-    .item-descuento { font-size: 10px; color: #555; }
-    .item-linea { display: flex; justify-content: space-between; font-size: 11px; }
+    .item-nombre { font-weight: bold; font-size: 12px; word-break: break-word; }
+    .item-descuento { font-size: 10px; color: #555; word-break: break-word; }
+
+    .item-linea {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 4px;
+        font-size: 11px;
+    }
+    .item-linea > span { min-width: 0; }
+    .item-linea > span:last-child { text-align: right; white-space: nowrap; }
+
     .item-subtotal { font-weight: bold; }
-    .total-grande { font-size: 18px; font-weight: bold; }
+
+    .total-grande {
+        font-size: clamp(14px, 4.5vw, 18px);
+        font-weight: bold;
+        align-items: center;
+    }
+    .total-grande > span:last-child { white-space: nowrap; }
+
     .subtotal-tachado { text-decoration: line-through; color: #555; }
     .mensaje-final { text-align: center; font-size: 10px; margin-top: 3mm; }
     .impuesto { color: #333; }

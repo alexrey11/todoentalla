@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Menu, Search, ChevronLeft, LogOut, Store, X } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { navSections, type NavItem } from './navConfig';
@@ -15,7 +15,6 @@ interface SidebarProps {
 }
 
 const MAPEO_VISTAS: Record<string, string> = { 'nueva-venta': 'venta' };
-const BACK_STATE_KEY = '__todoentallaNavigation';
 
 export function Sidebar({ activeId, onNavigate, userRol, userName, pdvNombre, onLogout }: SidebarProps) {
   const [collapsed, setCollapsedState] = useState(() => {
@@ -24,62 +23,12 @@ export function Sidebar({ activeId, onNavigate, userRol, userName, pdvNombre, on
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
-  const currentPageRef = useRef(activeId);
-  const initializedHistoryRef = useRef(false);
 
   const toggleCollapsed = () => {
     const next = !collapsed;
     setCollapsedState(next);
     try { localStorage.setItem('cc.sidebar-collapsed', String(next)); } catch { /* storage may be unavailable */ }
   };
-
-  // Track app navigation in the WebView history. Android's system Back button
-  // dispatches popstate; retaining a dashboard sentinel prevents accidental exit.
-  useEffect(() => {
-    const state = window.history.state;
-    if (!initializedHistoryRef.current) {
-      initializedHistoryRef.current = true;
-      currentPageRef.current = activeId;
-      if (state?.[BACK_STATE_KEY] !== true) {
-        window.history.replaceState({ ...(state ?? {}), [BACK_STATE_KEY]: true, page: activeId }, '', window.location.href);
-      }
-      return;
-    }
-    if (currentPageRef.current === activeId) return;
-    currentPageRef.current = activeId;
-    window.history.pushState({ [BACK_STATE_KEY]: true, page: activeId }, '', window.location.href);
-  }, [activeId]);
-
-  useEffect(() => {
-    const handleBack = (event: PopStateEvent) => {
-      // Let the most local UI consume Back first: drawer, then dialog.
-      if (mobileOpen) {
-        setMobileOpen(false);
-        window.history.pushState({ [BACK_STATE_KEY]: true, page: currentPageRef.current }, '', window.location.href);
-        return;
-      }
-      const dialogClose = document.querySelector<HTMLButtonElement>(
-        '[role="dialog"][aria-modal="true"] button[aria-label="Cerrar ventana"]'
-      );
-      if (dialogClose) {
-        dialogClose.click();
-        window.history.pushState({ [BACK_STATE_KEY]: true, page: currentPageRef.current }, '', window.location.href);
-        return;
-      }
-
-      const destination = event.state?.[BACK_STATE_KEY] === true ? event.state.page : 'dashboard';
-      if (!destination || destination === currentPageRef.current) {
-        // At the root screen, keep the WebView alive rather than closing the app.
-        window.history.pushState({ [BACK_STATE_KEY]: true, page: currentPageRef.current }, '', window.location.href);
-        return;
-      }
-      currentPageRef.current = destination;
-      setMobileOpen(false);
-      onNavigate(destination);
-    };
-    window.addEventListener('popstate', handleBack);
-    return () => window.removeEventListener('popstate', handleBack);
-  }, [mobileOpen, onNavigate]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(min-width: 1024px)');
