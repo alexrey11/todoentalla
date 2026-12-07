@@ -189,6 +189,10 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
                 `${prod.cantidadProducida} ${recetaActiva.unidadProducida} · Costo total ${formatCurrency(prod.costoTotalLote)}`
             );
             await recargar();
+
+            // 👇 Avisar a NuevaVenta, Categorias, etc. de que el stock cambió
+            window.dispatchEvent(new Event('productos-cambiados'));
+
             setVista('lista');
         } catch (e: any) {
             toast.error('Error al producir', e?.message);
