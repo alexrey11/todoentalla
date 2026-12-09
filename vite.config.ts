@@ -58,7 +58,7 @@ export default defineConfig(({ mode }) => ({
             '@capacitor/core',
             '@capacitor/filesystem',
             '@capacitor/share',
-            '@capacitor-mlkit/barcode-scanning',
+
           ],
         },
       },

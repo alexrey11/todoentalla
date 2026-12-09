@@ -42,7 +42,8 @@ import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 import { estaCajaCerrada, reabrirCaja, obtenerEstadoCaja } from '@/utils/estadoCaja';
 import { escucharCarrito } from '@/utils/carritoBus';
-import { onScanBluetooth, iniciarEscuchaBluetooth, escanearConUI } from '@/utils/scanner';
+import { onScanBluetooth, iniciarEscuchaBluetooth } from '@/utils/scanner';
+import EscanerCamara from '@/components/EscanerCamara';
 import TicketPreview from '@/components/TicketPreview';
 
 type PasoVenta = 'carrito' | 'pago' | 'confirmacion';
@@ -68,6 +69,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const [clienteId, setClienteId] = useState<number | ''>('');
   const [esFiado, setEsFiado] = useState(false);
   const [notas, setNotas] = useState('');
+  const [mostrarEscaner, setMostrarEscaner] = useState(false);
 
   const [paso, setPaso] = useState<PasoVenta>('carrito');
   const [metodoActivo, setMetodoActivo] = useState<MetodoPago['tipo'] | 'combinado'>('efectivo');
@@ -110,6 +112,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       }
     })();
   }, []);
+
   // Mantener la pantalla despierta mientras se está vendiendo
   useEffect(() => {
     KeepAwake.keepAwake().catch(() => { /* noop si no está soportado */ });
@@ -117,6 +120,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       KeepAwake.allowSleep().catch(() => { /* noop */ });
     };
   }, []);
+
   // ===== CARGA PRODUCTOS POR PDV =====
   useEffect(() => {
     if (!pdvActivo?.id) {
@@ -131,6 +135,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         setProductos(prods.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto));
       });
   }, [pdvActivo?.id]);
+
   // ===== RECARGAR PRODUCTOS CUANDO OTRA PANTALLA CAMBIA EL STOCK =====
   useEffect(() => {
     const reload = () => {
@@ -151,12 +156,14 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   useEffect(() => {
     setCajaCerrada(pdvActivo?.id ? estaCajaCerrada(pdvActivo.id) : false);
   }, [pdvActivo?.id]);
+
   // ===== AVISAR AL APP CUÁNTOS ITEMS HAY EN EL CARRITO =====
   useEffect(() => {
     window.dispatchEvent(
       new CustomEvent('carrito-actualizado', { detail: { count: carrito.length } })
     );
   }, [carrito.length]);
+
   // ===== AL SALIR DE NUEVA VENTA, LIMPIAR EL AVISO =====
   useEffect(() => {
     return () => {
@@ -165,8 +172,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       );
     };
   }, []);
+
   // ===== 🛡️ REVALIDAR CARRITO CUANDO CAMBIAN LOS PRODUCTOS =====
-  // Si un producto pierde stock (por venta paralela o recarga), se quita del carrito
   useEffect(() => {
     setCarrito((prev) => {
       const filtrado = prev.filter((item) => {
@@ -242,9 +249,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const impuesto = Math.round(baseImponible * (impuestoPct / 100));
   const total = baseImponible + impuesto;
 
-  const obtenerTasa = (moneda: string): number =>
-    moneda === 'CUP' ? 1 : (tasas.find((t) => t.moneda === moneda)?.tasa ?? 1);
-
   const efectivoNum = parseFloat(efectivoRecibido) || 0;
   const vuelto = efectivoNum - total;
 
@@ -274,7 +278,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     const precio = precioPara(producto) + (variante?.precioExtra ?? 0);
     const stock = variante ? variante.stockActual : stockTotalProducto(producto);
 
-    // 🛡️ Blindaje: productos NO compuestos requieren stock > 0
     if (!producto.esCompuesto && stock <= 0) {
       sonidos.error();
       toast.error(
@@ -406,9 +409,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     }
   };
 
-  // 🛡️ CLAVE: recarga el producto fresco de Dexie antes de validar
   const handleClickProducto = async (producto: Producto) => {
-    // Recargar desde Dexie para tener stock actualizado
     let prodFresco: Producto | undefined;
     try {
       prodFresco = await db.productos.get(producto.id!);
@@ -421,26 +422,22 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       return;
     }
 
-    // Actualizar en memoria para que la UI refleje el stock real
     setProductos((prev) => {
       const existe = prev.some((p) => p.id === prodFresco!.id);
       if (existe) {
         return prev.map((p) => (p.id === prodFresco!.id ? prodFresco! : p));
       }
-      // Si el producto ya no está en la lista (fue vendido), no agregarlo de nuevo
       return prev;
     });
 
     const stockFresco = stockTotalProducto(prodFresco);
 
-    // 🛡️ Validación con stock fresco
     if (!prodFresco.esCompuesto && !prodFresco.tieneVariantes && stockFresco <= 0) {
       sonidos.error();
       toast.error('Sin stock', `${prodFresco.nombre} no tiene stock disponible`);
       return;
     }
 
-    // Productos con variantes
     if (prodFresco.tieneVariantes && prodFresco.variantes && prodFresco.variantes.length > 0) {
       const conStock = prodFresco.variantes.filter((v) => v.stockActual > 0);
       if (conStock.length === 0) {
@@ -567,7 +564,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
     if (!pdvActivo?.id) return;
 
-    // 🛡️ Buscar con productos frescos de la DB
     try {
       const prodsFrescos = await db.productos
         .where('puntoDeVentaId')
@@ -589,7 +585,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       }
 
       if (producto) {
-        // Actualizar en memoria
         setProductos((prev) => prev.map((p) => (p.id === producto!.id ? producto! : p)));
 
         agregarAlCarrito(producto, variante);
@@ -629,7 +624,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       return;
     }
 
-    // 🛡️ Validación final con stock fresco
     try {
       const productosFrescos = await db.productos
         .where('puntoDeVentaId')
@@ -837,7 +831,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         `$${total.toFixed(2)} CUP${vuelto > 0 ? ` · Vuelto: $${vuelto.toFixed(2)}` : ''}`
       );
 
-      // Recargar productos frescos
       const prods = await db.productos
         .where('puntoDeVentaId')
         .equals(pdvActivo.id)
@@ -1424,16 +1417,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             <Button
               variant="secondary"
               leftIcon={<ScanLine className="w-4 h-4" />}
-              onClick={async () => {
-                try {
-                  const codigo = await escanearConUI();
-                  if (codigo) {
-                    await procesarCodigoEscaneado(codigo);
-                  }
-                } catch (e: any) {
-                  toast.error('Escáner', e?.message ?? 'No se pudo abrir el escáner');
-                }
-              }}
+              onClick={() => setMostrarEscaner(true)}
             >
               Escanear
             </Button>
@@ -1842,7 +1826,16 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         </Modal>
       )}
 
-
+      {/* 👇 ESTE BLOQUE FALTABA: renderiza el escáner de cámara */}
+      {mostrarEscaner && (
+        <EscanerCamara
+          onDetectado={(codigo) => {
+            setMostrarEscaner(false);
+            procesarCodigoEscaneado(codigo);
+          }}
+          onCancelar={() => setMostrarEscaner(false)}
+        />
+      )}
 
       {ventaParaTicket && (
         <TicketPreview
