@@ -77,7 +77,7 @@ textarea {
   -webkit-overflow-scrolling: touch;
 }
 
-.app-main > div {
+.app-main>div {
   min-width: 0;
 }
 
@@ -101,24 +101,54 @@ textarea {
 }
 
 @keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slide-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slide-in-right {
-  from { opacity: 0; transform: translateX(16px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
-.animate-fade-in { animation: fade-in 200ms ease-out forwards; }
-.animate-slide-up { animation: slide-up 250ms ease-out forwards; }
-.animate-slide-in-right { animation: slide-in-right 250ms ease-out forwards; }
-.tabular-nums { font-variant-numeric: tabular-nums; }
+.animate-fade-in {
+  animation: fade-in 200ms ease-out forwards;
+}
+
+.animate-slide-up {
+  animation: slide-up 250ms ease-out forwards;
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 250ms ease-out forwards;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
 
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {
@@ -126,9 +156,12 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
 }
 
-input[type='number'] { -moz-appearance: textfield; }
+input[type='number'] {
+  -moz-appearance: textfield;
+}
 
 @media (max-width: 639px) {
+
   /* Avoid squeezed POS cards on compact phones, while retaining the two-column layout when it fits. */
   .app-main .grid.grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -160,7 +193,10 @@ input[type='number'] { -moz-appearance: textfield; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -170,9 +206,15 @@ input[type='number'] { -moz-appearance: textfield; }
 
 /* Thermal ticket printing */
 @media print {
-  body * { visibility: hidden; }
+  body * {
+    visibility: hidden;
+  }
+
   #ticket-print-area,
-  #ticket-print-area * { visibility: visible; }
+  #ticket-print-area * {
+    visibility: visible;
+  }
+
   #ticket-print-area {
     position: absolute;
     top: 0;
@@ -186,10 +228,37 @@ input[type='number'] { -moz-appearance: textfield; }
     color: black !important;
     box-shadow: none !important;
   }
+
   .modal-content,
   .overflow-y-auto {
     overflow: visible !important;
     max-height: none !important;
   }
-  .no-print { display: none !important; }
+
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Cuando el escáner ML Kit está activo, hacemos el WebView transparente
+   para que la cámara (que se renderiza DETRÁS) sea visible. */
+body.scanner-activo #root,
+body.scanner-activo .app-shell,
+body.scanner-activo main,
+body.scanner-activo .card,
+body.scanner-activo .modal-content {
+  visibility: hidden;
+  background: transparent !important;
+  --background: transparent !important;
+}
+
+body.scanner-activo {
+  background: transparent !important;
+  --ion-background-color: transparent !important;
+}
+
+/* Si tienes un contenedor específico para la UI del escáner,
+   hazlo visible. Si no, puedes omitir esta parte o adaptarla. */
+body.scanner-activo .scanner-ui-container {
+  visibility: visible;
 }
