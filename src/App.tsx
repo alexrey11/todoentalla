@@ -1,63 +1,67 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Construction } from 'lucide-react';
 
-// Capacitor (botón atrás de Android)
+// Capacitor
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
-// Providers y contexto
+// Auto-backup
+import { runAutoBackup } from './utils/autoBackup';
+
+// Providers (eager — se usan en toda la app)
 import { ThemeProvider } from './ThemeContext';
 import { PuntoDeVentaProvider } from './contexts/PuntoDeVentaContext';
 
-// Layout
+// Layout (eager — se renderizan en cada página)
 import { AppShell } from './layout/AppShell';
 import { Sidebar } from './layout/Sidebar';
 import { PageHeader } from './layout/PageHeader';
 
-// Pantallas
-import Login from './pages/Login';
-import { Dashboard } from './pages/Dashboard';
-import { NuevaVenta } from './pages/NuevaVenta';
-import { CierreCaja } from './pages/CierreCaja';
-import { Categorias } from './pages/Categorias';
-import { Clientes } from './pages/Clientes';
-import { HistorialVentas } from './pages/HistorialVentas';
-import { Configuracion } from './pages/Configuracion';
-import { Gastos } from './pages/Gastos';
-import { TasasCambio } from './pages/TasasCambio';
-import { PuntosDeVenta } from './pages/PuntosDeVenta';
-import { Reportes } from './pages/Reportes';
-import { Compras } from './pages/Compras';
-import { MovimientosInventario } from './pages/MovimientosInventario';
-import { Proveedores } from './pages/Proveedores';
-import { Transferencias } from './pages/Transferencias';
-import { Etiquetas } from './pages/Etiquetas';
-import { ConteoFisico } from './pages/ConteoFisico';
-import { Cotizaciones } from './pages/Cotizaciones';
-import { Devoluciones } from './pages/Devoluciones';
-import { Comisiones } from './pages/Comisiones';
-import { Usuarios } from './pages/Usuarios';
-import { FichaCosto } from './pages/FichaCosto';
-import { Seguridad } from './pages/Seguridad';
-import { Ayuda } from './pages/Ayuda';
-import { Mesas } from './pages/Mesas';
-import { KDS } from './pages/KDS';
-import { GestionMesas } from './pages/GestionMesas';
-import Licencias from './pages/Licencias';
-import CentroMigracion from './pages/migracion/CentroMigracion';
+// ==== LAZY: Pantallas ====
+const Login = lazy(() => import('./pages/Login'));
+const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
+const NuevaVenta = lazy(() => import('./pages/NuevaVenta').then(m => ({ default: m.NuevaVenta })));
+const CierreCaja = lazy(() => import('./pages/CierreCaja').then(m => ({ default: m.CierreCaja })));
+const Categorias = lazy(() => import('./pages/Categorias').then(m => ({ default: m.Categorias })));
+const Clientes = lazy(() => import('./pages/Clientes').then(m => ({ default: m.Clientes })));
+const HistorialVentas = lazy(() => import('./pages/HistorialVentas').then(m => ({ default: m.HistorialVentas })));
+const Configuracion = lazy(() => import('./pages/Configuracion').then(m => ({ default: m.Configuracion })));
+const Gastos = lazy(() => import('./pages/Gastos').then(m => ({ default: m.Gastos })));
+const TasasCambio = lazy(() => import('./pages/TasasCambio').then(m => ({ default: m.TasasCambio })));
+const PuntosDeVenta = lazy(() => import('./pages/PuntosDeVenta').then(m => ({ default: m.PuntosDeVenta })));
+const Reportes = lazy(() => import('./pages/Reportes').then(m => ({ default: m.Reportes })));
+const Compras = lazy(() => import('./pages/Compras').then(m => ({ default: m.Compras })));
+const MovimientosInventario = lazy(() => import('./pages/MovimientosInventario').then(m => ({ default: m.MovimientosInventario })));
+const Proveedores = lazy(() => import('./pages/Proveedores').then(m => ({ default: m.Proveedores })));
+const Transferencias = lazy(() => import('./pages/Transferencias').then(m => ({ default: m.Transferencias })));
+const Etiquetas = lazy(() => import('./pages/Etiquetas').then(m => ({ default: m.Etiquetas })));
+const ConteoFisico = lazy(() => import('./pages/ConteoFisico').then(m => ({ default: m.ConteoFisico })));
+const Cotizaciones = lazy(() => import('./pages/Cotizaciones').then(m => ({ default: m.Cotizaciones })));
+const Devoluciones = lazy(() => import('./pages/Devoluciones').then(m => ({ default: m.Devoluciones })));
+const Comisiones = lazy(() => import('./pages/Comisiones').then(m => ({ default: m.Comisiones })));
+const Usuarios = lazy(() => import('./pages/Usuarios').then(m => ({ default: m.Usuarios })));
+const FichaCosto = lazy(() => import('./pages/FichaCosto').then(m => ({ default: m.FichaCosto })));
+const Seguridad = lazy(() => import('./pages/Seguridad').then(m => ({ default: m.Seguridad })));
+const Ayuda = lazy(() => import('./pages/Ayuda').then(m => ({ default: m.Ayuda })));
+const Mesas = lazy(() => import('./pages/Mesas').then(m => ({ default: m.Mesas })));
+const KDS = lazy(() => import('./pages/KDS').then(m => ({ default: m.KDS })));
+const GestionMesas = lazy(() => import('./pages/GestionMesas').then(m => ({ default: m.GestionMesas })));
+const Licencias = lazy(() => import('./pages/Licencias'));
+const CentroMigracion = lazy(() => import('./pages/migracion/CentroMigracion'));
 
-// Heredados
-import WelcomeScreen from './pages/WelcomeScreen';
-import ActivarLicencia from './pages/ActivarLicencia';
-import Kiosco from './pages/Kiosco';
-import ClaraIA from './pages/ClaraIA';
+// ==== LAZY: Heredados ====
+const WelcomeScreen = lazy(() => import('./pages/WelcomeScreen'));
+const ActivarLicencia = lazy(() => import('./pages/ActivarLicencia'));
+const Kiosco = lazy(() => import('./pages/Kiosco'));
+const ClaraIA = lazy(() => import('./pages/ClaraIA'));
+const SistemaLicencia = lazy(() => import('./pages/SistemaLicencia'));
 
-// Componentes compartidos
+// ==== EAGER: compartidos ====
 import { Card, Button, EmptyState } from './components/ui';
 import ToastContainer from './components/ToastContainer';
 import IndicadorAhorro from './components/IndicadorAhorro';
 
-// Hooks y utils
+// ==== Hooks y utils ====
 import { useBateria } from './hooks/useBateria';
 import { modoAhorro } from './utils/modoAhorro';
 import { db } from './db';
@@ -74,9 +78,17 @@ import {
   type Preferencias,
   PREFERENCIAS_DEFAULT,
 } from './utils/preferencias';
-import SistemaLicencia from './pages/SistemaLicencia';
 
 type EstadoApp = 'cargando' | 'bienvenida' | 'activar' | 'login' | 'bloqueado' | 'app';
+
+// Fallback que se muestra mientras carga una página lazy
+function PageLoader() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-500" />
+    </div>
+  );
+}
 
 function App() {
   const [estado, setEstado] = useState<EstadoApp>('cargando');
@@ -91,14 +103,13 @@ function App() {
   const [mostrarLoginKiosco, setMostrarLoginKiosco] = useState(false);
   const [iaAbierta, setIaAbierta] = useState(false);
 
+  // Camino C: saber cuántos items hay en el carrito
+  const [carritoCount, setCarritoCount] = useState(0);
+
   // 🔋 Modo ahorro
   const bateria = useBateria();
   const [ahorroManual, setAhorroManual] = useState(() => {
-    try {
-      return localStorage.getItem('cc.modo-ahorro-manual') === '1';
-    } catch {
-      return false;
-    }
+    try { return localStorage.getItem('cc.modo-ahorro-manual') === '1'; } catch { return false; }
   });
 
   const timeoutRef = useRef<number | null>(null);
@@ -112,10 +123,7 @@ function App() {
         let pdvId: number;
         if (pdvs.length === 0) {
           pdvId = await db.puntosDeVenta.add({
-            nombre: 'Principal',
-            icono: '🏪',
-            activo: true,
-            creadoEn: new Date(),
+            nombre: 'Principal', icono: '🏪', activo: true, creadoEn: new Date(),
           });
         } else {
           pdvId = pdvs[0].id!;
@@ -124,70 +132,56 @@ function App() {
         const cats = await db.categorias.toArray();
         if (cats.length === 0) {
           await db.categorias.add({
-            puntoDeVentaId: pdvId,
-            nombre: 'General',
-            descripcion: 'Categoría por defecto',
-            creadoEn: new Date(),
+            puntoDeVentaId: pdvId, nombre: 'General',
+            descripcion: 'Categoría por defecto', creadoEn: new Date(),
           });
         }
 
         const usuarios = await db.usuarios.toArray();
         if (usuarios.length === 0) {
           await db.usuarios.add({
-            nombre: 'Administrador',
-            pin: '1234',
-            rol: 'admin',
-            creadoEn: new Date(),
-            puntosDeVentaIds: [pdvId],
-            activo: true,
+            nombre: 'Administrador', pin: '1234', rol: 'admin',
+            creadoEn: new Date(), puntosDeVentaIds: [pdvId], activo: true,
           });
         }
       } catch (e) {
         console.error('[seed] Error:', e);
       }
 
-      // 2) Arranque normal
+      // 2) Auto-backup semanal (silencioso, no bloquea)
+      runAutoBackup().catch(() => { /* noop */ });
+
+      // 3) Arranque normal
       const p = await cargarPreferencias();
       setPrefs(p);
       aplicarPreferenciasVisuales(p);
 
       const esPrimera = await esPrimeraInstalacion();
-      if (esPrimera) {
-        setEstado('bienvenida');
-        return;
-      }
+      if (esPrimera) { setEstado('bienvenida'); return; }
 
       const info = await obtenerInfoLicencia();
       setEsMaster(info.esMaster);
       setLicenciaActiva(info.activa);
       setDiasRestantes(info.diasRestantes);
 
-      if (info.activa) {
-        setEstado('login');
-        return;
-      }
+      if (info.activa) { setEstado('login'); return; }
       setEstado(info.activa || info.diasRestantes > 0 ? 'login' : 'bloqueado');
     })();
   }, []);
 
   // ===== APLICAR PREFERENCIAS VISUALES =====
-  useEffect(() => {
-    aplicarPreferenciasVisuales(prefs);
-  }, [prefs]);
+  useEffect(() => { aplicarPreferenciasVisuales(prefs); }, [prefs]);
 
   // ===== ESCUCHAR CAMBIOS DE PREFERENCIAS =====
   useEffect(() => {
-    const handler = (e: any) => {
-      if (e?.detail) setPrefs(e.detail);
-    };
+    const handler = (e: any) => { if (e?.detail) setPrefs(e.detail); };
     window.addEventListener('preferencias-cambiadas', handler);
     return () => window.removeEventListener('preferencias-cambiadas', handler);
   }, []);
 
   // ===== MODO AHORRO =====
   useEffect(() => {
-    const debeAhorrar = ahorroManual || bateria.ahorroPorBateria;
-    modoAhorro.set(debeAhorrar);
+    modoAhorro.set(ahorroManual || bateria.ahorroPorBateria);
   }, [ahorroManual, bateria.ahorroPorBateria]);
 
   useEffect(() => {
@@ -195,9 +189,7 @@ function App() {
       try {
         const saved = localStorage.getItem('cc.modo-ahorro-manual') === '1';
         if (saved !== ahorroManual) setAhorroManual(saved);
-      } catch {
-        /* noop */
-      }
+      } catch { /* noop */ }
     };
     window.addEventListener('storage', handler);
     window.addEventListener('cc-ahorro-cambiado', handler);
@@ -210,11 +202,7 @@ function App() {
   // ===== AUTO-LOGOUT =====
   useEffect(() => {
     if (!usuarioActual || !prefs.autoLogoutMinutos) return;
-
-    const limpiar = () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-
+    const limpiar = () => { if (timeoutRef.current) clearTimeout(timeoutRef.current); };
     const resetear = () => {
       limpiar();
       timeoutRef.current = window.setTimeout(() => {
@@ -225,11 +213,9 @@ function App() {
         setEstado('login');
       }, prefs.autoLogoutMinutos * 60 * 1000);
     };
-
     const eventos = ['mousedown', 'keydown', 'touchstart', 'scroll'];
     eventos.forEach((e) => window.addEventListener(e, resetear));
     resetear();
-
     return () => {
       limpiar();
       eventos.forEach((e) => window.removeEventListener(e, resetear));
@@ -241,15 +227,23 @@ function App() {
     if (!usuarioActual || usuarioActual.rol !== 'vendedor') return;
     if (activePage === 'nueva-venta' || activePage === 'ayuda') return;
     const vistaTraducida = activePage === 'nueva-venta' ? 'venta' : activePage;
-    if (!vendedorPuedeVer(vistaTraducida, prefs)) {
-      setActivePage('nueva-venta');
-    }
+    if (!vendedorPuedeVer(vistaTraducida, prefs)) setActivePage('nueva-venta');
   }, [activePage, usuarioActual, prefs.vistasPermitidasVendedor]);
 
   // ===== CERRAR CLARA SI SE OCULTA =====
   useEffect(() => {
     if (!prefs.mostrarIA && iaAbierta) setIaAbierta(false);
   }, [prefs.mostrarIA, iaAbierta]);
+
+  // ===== Camino C: escuchar cambios del carrito =====
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const count = (e as CustomEvent<{ count: number }>).detail?.count ?? 0;
+      setCarritoCount(count);
+    };
+    window.addEventListener('carrito-actualizado', handler);
+    return () => window.removeEventListener('carrito-actualizado', handler);
+  }, []);
 
   // ===== BOTÓN ATRÁS DE ANDROID =====
   useEffect(() => {
@@ -260,7 +254,7 @@ function App() {
 
     (async () => {
       const h = await CapacitorApp.addListener('backButton', () => {
-        // 1) Si el menú móvil está abierto, cerrarlo primero
+        // 1) Menú móvil abierto → cerrarlo
         const mobileMenu = document.getElementById('mobile-navigation');
         if (mobileMenu) {
           const closeBtn = mobileMenu.querySelector<HTMLButtonElement>('[aria-label="Cerrar menú"]');
@@ -268,44 +262,35 @@ function App() {
           return;
         }
 
-        // 2) Si hay un diálogo modal abierto, cerrarlo
+        // 2) Diálogo modal abierto → cerrarlo
         const dialogClose = document.querySelector<HTMLButtonElement>(
           '[role="dialog"][aria-modal="true"] button[aria-label="Cerrar ventana"]'
         );
-        if (dialogClose) {
-          dialogClose.click();
-          return;
-        }
+        if (dialogClose) { dialogClose.click(); return; }
 
-        // 3) En pantallas previas al login (bienvenida, activar, login, bloqueado) → salir
-        if (estado !== 'app' || !usuarioActual) {
-          CapacitorApp.exitApp();
-          return;
-        }
+        // 3) Pre-login → salir
+        if (estado !== 'app' || !usuarioActual) { CapacitorApp.exitApp(); return; }
 
-        // 4) Si estamos en una vista secundaria → volver a la home del rol
+        // 4) Vista secundaria → volver a home del rol
         const home = usuarioActual.rol === 'vendedor' ? 'nueva-venta' : 'dashboard';
-        if (activePage !== home) {
-          setActivePage(home);
-          return;
+        if (activePage !== home) { setActivePage(home); return; }
+
+        // 5) Ya en home, pero hay carrito con items → confirmar
+        if (carritoCount > 0) {
+          const ok = window.confirm(
+            `Tienes ${carritoCount} producto${carritoCount !== 1 ? 's' : ''} en el carrito. ¿Cerrar la app de todos modos?`
+          );
+          if (!ok) return;
         }
 
-        // 5) Ya estamos en la home → salir de la app
+        // 6) Salir
         CapacitorApp.exitApp();
       });
-
-      if (cancelled) {
-        h.remove();
-      } else {
-        handle = h;
-      }
+      if (cancelled) { h.remove(); } else { handle = h; }
     })();
 
-    return () => {
-      cancelled = true;
-      handle?.remove();
-    };
-  }, [estado, activePage, usuarioActual]);
+    return () => { cancelled = true; handle?.remove(); };
+  }, [estado, activePage, usuarioActual, carritoCount]);
 
   // ===== HELPERS =====
   const refrescarInfoLicencia = async () => {
@@ -321,9 +306,7 @@ function App() {
     setEstado('login');
   };
 
-  const irAActivar = () => {
-    setEstado('activar');
-  };
+  const irAActivar = () => setEstado('activar');
 
   const handleLogin = (usuario: Usuario) => {
     setUsuarioActual(usuario);
@@ -338,11 +321,10 @@ function App() {
     setMostrarLoginKiosco(false);
     setIaAbierta(false);
     setEstado('login');
+    setCarritoCount(0);
   };
 
-  const cambiarVista = (vista: string) => {
-    setActivePage(vista);
-  };
+  const cambiarVista = (vista: string) => setActivePage(vista);
 
   // ===== RENDER POR ESTADO =====
   if (estado === 'cargando') {
@@ -359,10 +341,9 @@ function App() {
   if (estado === 'bienvenida') {
     return (
       <ThemeProvider>
-        <WelcomeScreen
-          onComenzarPrueba={comenzarPrueba}
-          onActivarLicencia={irAActivar}
-        />
+        <Suspense fallback={<PageLoader />}>
+          <WelcomeScreen onComenzarPrueba={comenzarPrueba} onActivarLicencia={irAActivar} />
+        </Suspense>
       </ThemeProvider>
     );
   }
@@ -370,13 +351,9 @@ function App() {
   if (estado === 'activar') {
     return (
       <ThemeProvider>
-        <ActivarLicencia
-          bloqueada={false}
-          onActivar={async () => {
-            await refrescarInfoLicencia();
-            setEstado('login');
-          }}
-        />
+        <Suspense fallback={<PageLoader />}>
+          <ActivarLicencia bloqueada={false} onActivar={async () => { await refrescarInfoLicencia(); setEstado('login'); }} />
+        </Suspense>
       </ThemeProvider>
     );
   }
@@ -384,13 +361,9 @@ function App() {
   if (estado === 'bloqueado') {
     return (
       <ThemeProvider>
-        <ActivarLicencia
-          bloqueada={true}
-          onActivar={async () => {
-            await refrescarInfoLicencia();
-            setEstado('login');
-          }}
-        />
+        <Suspense fallback={<PageLoader />}>
+          <ActivarLicencia bloqueada={true} onActivar={async () => { await refrescarInfoLicencia(); setEstado('login'); }} />
+        </Suspense>
       </ThemeProvider>
     );
   }
@@ -399,21 +372,22 @@ function App() {
     if (prefs.kiosco.activo && !mostrarLoginKiosco) {
       return (
         <ThemeProvider>
-          <Kiosco
-            config={prefs.kiosco}
-            onIniciarSesion={() => setMostrarLoginKiosco(true)}
-          />
+          <Suspense fallback={<PageLoader />}>
+            <Kiosco config={prefs.kiosco} onIniciarSesion={() => setMostrarLoginKiosco(true)} />
+          </Suspense>
         </ThemeProvider>
       );
     }
     return (
       <ThemeProvider>
-        <Login onLogin={handleLogin} />
+        <Suspense fallback={<PageLoader />}>
+          <Login onLogin={handleLogin} />
+        </Suspense>
       </ThemeProvider>
     );
   }
 
-  // ===== ROUTING DE PANTALLAS (DENTRO DEL APP SHELL) =====
+  // ===== ROUTING DE PANTALLAS =====
   const renderPage = () => {
     if (activePage === 'dashboard') return <Dashboard />;
     if (activePage === 'nueva-venta') return <NuevaVenta usuarioActual={usuarioActual} />;
@@ -444,44 +418,22 @@ function App() {
     if (activePage === 'ayuda') return <Ayuda />;
     if (activePage === 'Licencias') return <Licencias usuarioActual={usuarioActual} />;
 
-    // Rutas de Administrador
     if (activePage === 'Sistemalicencias') {
-      return (
-        <SistemaLicencia
-          onActivar={async () => {
-            await refrescarInfoLicencia();
-            setActivePage('dashboard');
-          }}
-        />
-      );
+      return <SistemaLicencia onActivar={async () => { await refrescarInfoLicencia(); setActivePage('dashboard'); }} />;
     }
-
     if (activePage === 'centro-migracion') {
-      return (
-        <CentroMigracion
-          usuarioActual={usuarioActual}
-          onVolver={() => setActivePage('dashboard')}
-        />
-      );
+      return <CentroMigracion usuarioActual={usuarioActual} onVolver={() => setActivePage('dashboard')} />;
     }
 
-    // Placeholder
     return (
       <div className="animate-fade-in">
-        <PageHeader
-          title={pageTitle(activePage)}
-          subtitle="Esta sección se implementará en las próximas fases"
-        />
+        <PageHeader title={pageTitle(activePage)} subtitle="Esta sección se implementará en las próximas fases" />
         <Card className="mt-4">
           <EmptyState
             icon={<Construction className="w-6 h-6" />}
             title="Próximamente"
             description="Esta pantalla se conectará a la lógica real en la siguiente fase del proyecto."
-            action={
-              <Button variant="secondary" onClick={() => setActivePage('dashboard')}>
-                Volver al Dashboard
-              </Button>
-            }
+            action={<Button variant="secondary" onClick={() => setActivePage('dashboard')}>Volver al Dashboard</Button>}
           />
         </Card>
       </div>
@@ -506,30 +458,23 @@ function App() {
           }
           sidebarWidth="w-64"
         >
-          {renderPage()}
+          <Suspense fallback={<PageLoader />}>
+            {renderPage()}
+          </Suspense>
         </AppShell>
 
-        {/* Botón flotante de Clara */}
         {!iaAbierta && prefs.mostrarIA && esAdminOJefe && (
           <button
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              setIaAbierta(true);
-            }}
+            onPointerDown={(e) => { e.stopPropagation(); setIaAbierta(true); }}
             aria-label="Abrir Clara"
             className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 text-2xl text-white shadow-lg transition-colors md:bottom-6 md:right-6"
-          >
-            🤖
-          </button>
+          >🤖</button>
         )}
 
-        {/* Panel de Clara IA */}
         {esAdminOJefe && (
-          <ClaraIA
-            usuarioActual={usuarioActual}
-            abierto={iaAbierta}
-            onCerrar={() => setIaAbierta(false)}
-          />
+          <Suspense fallback={null}>
+            <ClaraIA usuarioActual={usuarioActual} abierto={iaAbierta} onCerrar={() => setIaAbierta(false)} />
+          </Suspense>
         )}
 
         <ToastContainer />
@@ -543,11 +488,7 @@ function App() {
               ahorroManual
                 ? () => {
                   setAhorroManual(false);
-                  try {
-                    localStorage.setItem('cc.modo-ahorro-manual', '0');
-                  } catch {
-                    /* noop */
-                  }
+                  try { localStorage.setItem('cc.modo-ahorro-manual', '0'); } catch { /* noop */ }
                   window.dispatchEvent(new Event('cc-ahorro-cambiado'));
                 }
                 : undefined

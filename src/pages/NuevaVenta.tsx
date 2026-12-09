@@ -24,6 +24,7 @@ import { Card, Button, Badge, Input, Select, Modal } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency, formatCurrencyWithSymbol } from '@/utils/format';
 import { db, stockTotalProducto, permiteFracciones, precioParaCliente } from '@/db';
+import { KeepAwake } from '@capacitor-community/keep-awake';
 import type {
   Producto,
   Venta,
@@ -111,7 +112,13 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       }
     })();
   }, []);
-
+  // Mantener la pantalla despierta mientras se está vendiendo
+  useEffect(() => {
+    KeepAwake.keepAwake().catch(() => { /* noop si no está soportado */ });
+    return () => {
+      KeepAwake.allowSleep().catch(() => { /* noop */ });
+    };
+  }, []);
   // ===== CARGA PRODUCTOS POR PDV =====
   useEffect(() => {
     if (!pdvActivo?.id) {
@@ -146,7 +153,20 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   useEffect(() => {
     setCajaCerrada(pdvActivo?.id ? estaCajaCerrada(pdvActivo.id) : false);
   }, [pdvActivo?.id]);
-
+  // ===== AVISAR AL APP CUÁNTOS ITEMS HAY EN EL CARRITO =====
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('carrito-actualizado', { detail: { count: carrito.length } })
+    );
+  }, [carrito.length]);
+  // ===== AL SALIR DE NUEVA VENTA, LIMPIAR EL AVISO =====
+  useEffect(() => {
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent('carrito-actualizado', { detail: { count: 0 } })
+      );
+    };
+  }, []);
   // ===== 🛡️ REVALIDAR CARRITO CUANDO CAMBIAN LOS PRODUCTOS =====
   // Si un producto pierde stock (por venta paralela o recarga), se quita del carrito
   useEffect(() => {
