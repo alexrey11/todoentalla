@@ -14,12 +14,16 @@ export default function EscanerCamara({ onDetectado, onCancelar }: EscanerCamara
     const procesando = useRef(false);
     const onDetectadoRef = useRef(onDetectado);
 
+    // Mantener la referencia actualizada sin re-ejecutar el useEffect
     useEffect(() => {
         onDetectadoRef.current = onDetectado;
     }, [onDetectado]);
 
     useEffect(() => {
         let activo = true;
+
+        // 👇 Ocultar el menú hamburguesa mientras el escáner está abierto
+        document.body.classList.add('scanner-activo');
 
         const iniciar = async () => {
             try {
@@ -53,13 +57,20 @@ export default function EscanerCamara({ onDetectado, onCancelar }: EscanerCamara
                     (decodedText) => {
                         if (procesando.current) return;
                         procesando.current = true;
+
+                        // Vibración al detectar (si el cel lo soporta)
                         if (navigator.vibrate) navigator.vibrate(60);
+
+                        // Detener el escáner antes de notificar
                         scanner.stop().catch(() => { });
+
+                        // Notificar solo si el componente sigue montado
                         if (activo) onDetectadoRef.current(decodedText);
                     },
-                    () => { /* ignorar errores de frame */ }
+                    () => { /* ignorar errores de frame (normales mientras busca) */ }
                 );
             } catch (e: any) {
+                console.error('[EscanerCamara]', e);
                 if (activo) {
                     setError(e?.message || 'No se pudo abrir la cámara');
                 }
@@ -68,40 +79,68 @@ export default function EscanerCamara({ onDetectado, onCancelar }: EscanerCamara
 
         iniciar();
 
+        // Cleanup al desmontar
         return () => {
             activo = false;
+
             const s = scannerRef.current;
             if (s) {
                 s.stop().catch(() => { });
                 try { s.clear(); } catch { /* noop */ }
             }
+
+            // 👇 Restaurar el menú hamburguesa al cerrar
+            document.body.classList.remove('scanner-activo');
         };
     }, []);
 
     return (
-        <div className="fixed inset-0 z-[9999] flex flex-col bg-black">
+        <div className="scanner-modal fixed inset-0 z-[9999] flex flex-col bg-black">
+            {/* ===== HEADER: botón ✕ arriba a la DERECHA (lejos del hamburguesa) ===== */}
             <div className="relative z-10 flex items-center justify-between p-4 pt-6">
+                {/* Espacio vacío a la izquierda (donde estaría el hamburguesa) */}
+                <div className="w-11" />
+
+                {/* Texto central */}
+                <div className="rounded-full border border-white/20 bg-slate-900/80 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm">
+                    📷 Apunta al código
+                </div>
+
+                {/* Botón cerrar a la DERECHA */}
                 <button
                     onClick={onCancelar}
-                    className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-slate-900/80 text-xl font-black text-white"
+                    className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-slate-900/80 text-xl font-black text-white backdrop-blur-sm transition-colors hover:bg-slate-900 active:scale-95"
                     aria-label="Cancelar"
                 >
                     ✕
                 </button>
-                <div className="rounded-full border border-white/20 bg-slate-900/80 px-4 py-2 text-xs font-bold text-white">
-                    📷 Apunta al código
-                </div>
-                <div className="w-11" />
             </div>
 
+            {/* ===== REGIÓN DEL ESCÁNER (video en directo) ===== */}
             <div className="relative flex-1">
                 <div id={ID_REGION} className="w-full h-full" />
+
+                {/* Marco visual decorativo (esquinas verdes) */}
+                {!error && (
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <div className="relative h-[180px] w-[280px]">
+                            <div className="absolute -top-1 -left-1 h-8 w-8 rounded-tl-lg border-t-4 border-l-4 border-emerald-400" />
+                            <div className="absolute -top-1 -right-1 h-8 w-8 rounded-tr-lg border-t-4 border-r-4 border-emerald-400" />
+                            <div className="absolute -bottom-1 -left-1 h-8 w-8 rounded-bl-lg border-b-4 border-l-4 border-emerald-400" />
+                            <div className="absolute -bottom-1 -right-1 h-8 w-8 rounded-br-lg border-b-4 border-r-4 border-emerald-400" />
+                        </div>
+                    </div>
+                )}
             </div>
 
+            {/* ===== PANEL INFERIOR: instrucciones o error ===== */}
             <div className="relative z-10 bg-slate-900 p-5 pb-8">
                 {error ? (
                     <div className="rounded-xl border border-rose-400/30 bg-rose-500/15 p-3 text-center text-sm font-bold text-rose-200">
                         ⚠️ {error}
+                        <p className="mt-2 text-xs font-normal text-rose-300/80">
+                            Revisa los permisos de cámara en Ajustes de Android
+                        </p>
                     </div>
                 ) : (
                     <>

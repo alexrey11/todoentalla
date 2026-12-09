@@ -263,9 +263,14 @@ body.scanner-activo .scanner-ui-container {
   visibility: visible;
 }
 
-/* Ocultar el menú hamburguesa y otros elementos fijos durante el escaneo */
+/* ===== ESCÁNER ACTIVO: ocultar botones de navegación que se superponen ===== */
 body.scanner-activo button[aria-label="Abrir menú"],
 body.scanner-activo button[aria-label="Cerrar menú"],
 body.scanner-activo #mobile-navigation {
   display: none !important;
+}
+
+/* Subir el escáner por encima de todo (por si acaso) */
+body.scanner-activo .scanner-modal {
+  z-index: 999999 !important;
 }
