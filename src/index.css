@@ -262,3 +262,10 @@ body.scanner-activo {
 body.scanner-activo .scanner-ui-container {
   visibility: visible;
 }
+
+/* Ocultar el menú hamburguesa y otros elementos fijos durante el escaneo */
+body.scanner-activo button[aria-label="Abrir menú"],
+body.scanner-activo button[aria-label="Cerrar menú"],
+body.scanner-activo #mobile-navigation {
+  display: none !important;
+}

@@ -89,6 +89,40 @@ export const FORMATOS_ESCANEO = [
     BarcodeFormat.Codabar,
 ];
 
+/**
+ * Abre la pantalla NATIVA de escaneo de Google Code Scanner.
+ * No depende de WebView, CSS, ni componentes React.
+ * Devuelve el primer código detectado, o null si el usuario cancela.
+ */
+export async function escanearConUI(): Promise<string | null> {
+    if (!Capacitor.isNativePlatform()) {
+        throw new Error('El escáner solo funciona en la app instalada.');
+    }
+
+    const permiso = await pedirPermisoCamara();
+    if (!permiso) {
+        throw new Error('Permiso de cámara denegado. Actívalo en Ajustes.');
+    }
+
+    try {
+        const { available } = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
+        if (!available) {
+            await BarcodeScanner.installGoogleBarcodeScannerModule();
+        }
+    } catch (e) {
+        console.warn('[scanner] Módulo Google Code Scanner no disponible:', e);
+    }
+
+    const result = await BarcodeScanner.scan({
+        formats: FORMATOS_ESCANEO,
+    });
+
+    // TypeScript-safe: barcodes[0] puede ser undefined, rawValue puede ser undefined
+    const barcodes = result?.barcodes ?? [];
+    const primerCodigo = barcodes.find((b) => Boolean(b.rawValue))?.rawValue;
+    return primerCodigo ?? null;
+}
+
 /** Inicia el escaneo en modo overlay (cámara detrás del webview). */
 export async function iniciarEscaneoOverlay(): Promise<() => void> {
     if (!Capacitor.isNativePlatform()) {

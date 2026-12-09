@@ -42,8 +42,7 @@ import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 import { estaCajaCerrada, reabrirCaja, obtenerEstadoCaja } from '@/utils/estadoCaja';
 import { escucharCarrito } from '@/utils/carritoBus';
-import { onScanBluetooth, iniciarEscuchaBluetooth } from '@/utils/scanner';
-import EscanerCamara from '@/components/EscanerCamara';
+import { onScanBluetooth, iniciarEscuchaBluetooth, escanearConUI } from '@/utils/scanner';
 import TicketPreview from '@/components/TicketPreview';
 
 type PasoVenta = 'carrito' | 'pago' | 'confirmacion';
@@ -79,7 +78,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const [modalDescuentoGlobal, setModalDescuentoGlobal] = useState(false);
   const [modalVariantes, setModalVariantes] = useState<Producto | null>(null);
   const [modalCantidad, setModalCantidad] = useState<{ productoId: number; cantidad: string } | null>(null);
-  const [mostrarEscaner, setMostrarEscaner] = useState(false);
   const [ultimoEscaneo, setUltimoEscaneo] = useState<string | null>(null);
 
   const [cajaCerrada, setCajaCerrada] = useState(false);
@@ -1426,7 +1424,16 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             <Button
               variant="secondary"
               leftIcon={<ScanLine className="w-4 h-4" />}
-              onClick={() => setMostrarEscaner(true)}
+              onClick={async () => {
+                try {
+                  const codigo = await escanearConUI();
+                  if (codigo) {
+                    await procesarCodigoEscaneado(codigo);
+                  }
+                } catch (e: any) {
+                  toast.error('Escáner', e?.message ?? 'No se pudo abrir el escáner');
+                }
+              }}
             >
               Escanear
             </Button>
@@ -1835,15 +1842,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         </Modal>
       )}
 
-      {mostrarEscaner && (
-        <EscanerCamara
-          onDetectado={(codigo) => {
-            setMostrarEscaner(false);
-            procesarCodigoEscaneado(codigo);
-          }}
-          onCancelar={() => setMostrarEscaner(false)}
-        />
-      )}
+
 
       {ventaParaTicket && (
         <TicketPreview
