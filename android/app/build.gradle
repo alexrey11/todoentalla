@@ -6,6 +6,12 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+// 👇 Lee BUILD_NUMBER del entorno (lo pone GitHub Actions).
+//    Si no existe (build local), usa 1 como fallback.
+def buildNumber = System.getenv("BUILD_NUMBER")
+def appVersionCode = buildNumber ? buildNumber.toInteger() : 1
+def appVersionName = buildNumber ? "1.0.${buildNumber}" : "1.0"
+
 android {
     namespace = "com.alexrey.todoentalla"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -13,8 +19,8 @@ android {
         applicationId "com.alexrey.todoentalla"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
