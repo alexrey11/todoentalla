@@ -240,23 +240,6 @@ input[type='number'] {
   }
 }
 
-/* Cuando el escáner ML Kit está activo, hacemos el WebView transparente
-   para que la cámara (que se renderiza DETRÁS) sea visible. */
-body.scanner-activo #root,
-body.scanner-activo .app-shell,
-body.scanner-activo main,
-body.scanner-activo .card,
-body.scanner-activo .modal-content {
-  visibility: hidden;
-  background: transparent !important;
-  --background: transparent !important;
-}
-
-body.scanner-activo {
-  background: transparent !important;
-  --ion-background-color: transparent !important;
-}
-
 /* Si tienes un contenedor específico para la UI del escáner,
    hazlo visible. Si no, puedes omitir esta parte o adaptarla. */
 body.scanner-activo .scanner-ui-container {
@@ -268,9 +251,4 @@ body.scanner-activo button[aria-label="Abrir menú"],
 body.scanner-activo button[aria-label="Cerrar menú"],
 body.scanner-activo #mobile-navigation {
   display: none !important;
-}
-
-/* Subir el escáner por encima de todo (por si acaso) */
-body.scanner-activo .scanner-modal {
-  z-index: 999999 !important;
 }
