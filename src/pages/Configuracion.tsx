@@ -40,6 +40,7 @@ import { PageHeader } from '@/layout/PageHeader';
 import { db } from '@/db';
 import type { Usuario } from '@/db';
 import { activarLicencia, obtenerInfoLicencia } from '@/utils/trialUtils';
+import { Filesystem, Directory } from '@capacitor/filesystem';
 import { useBateria } from '@/hooks/useBateria';
 import {
   cargarPreferencias,
@@ -444,6 +445,31 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
 
   const borrarDatosNegocio = async () => {
     try {
+      // 1) Borrar backups automáticos y de app-state para que la próxima
+      //    actualización NO restaure datos que el usuario quiso borrar.
+      try {
+        await Filesystem.rmdir({
+          path: 'backups',
+          directory: Directory.Data,
+          recursive: true,
+        }).catch(() => { /* no existía */ });
+
+        await Filesystem.rmdir({
+          path: 'backups',
+          directory: Directory.Documents,
+          recursive: true,
+        }).catch(() => { /* no existía */ });
+      } catch (e) {
+        console.warn('[borrar-datos] No se pudieron limpiar backups:', e);
+      }
+
+      // 2) Resetear el contador de auto-backup para que, cuando el usuario
+      //    vuelva a crear datos, se genere un backup fresco pronto.
+      try {
+        localStorage.removeItem('cc.last-auto-backup');
+      } catch { /* noop */ }
+
+      // 3) Borrar datos de la DB
       await db.categorias.clear();
       await db.productos.clear();
       await db.ventas.clear();
@@ -454,16 +480,19 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       await db.devoluciones.clear();
       await db.compras.clear();
       await db.gastos.clear();
+
+      // 4) Registrar el evento en el log
       await registrarLog('datos_borrados', 'Datos de negocio borrados', {
-        usuarioId: usuarioActual.id, usuarioNombre: usuarioActual.nombre,
+        usuarioId: usuarioActual.id,
+        usuarioNombre: usuarioActual.nombre,
       });
-      alert('✅ Datos de negocio borrados. Recargando…');
+
+      alert('✅ Datos de negocio borrados (incluidos backups). Recargando…');
       window.location.reload();
     } catch (e: any) {
       alert(`❌ Error: ${e?.message}`);
     }
   };
-
   const resetPrefs = async () => {
     if (!confirmarResetPrefs) { setConfirmarResetPrefs(true); return; }
     const def = await resetearPreferencias();

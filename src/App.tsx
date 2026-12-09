@@ -5,8 +5,11 @@ import { Construction } from 'lucide-react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
-// Auto-backup
+// Utils de arranque
 import { runAutoBackup } from './utils/autoBackup';
+import { updateAppStateOnBoot } from './utils/appState';
+import { restaurarUltimoBackup } from './utils/restoreBackup';
+import { toast } from './utils/toast';
 
 // Providers (eager — se usan en toda la app)
 import { ThemeProvider } from './ThemeContext';
@@ -17,7 +20,7 @@ import { AppShell } from './layout/AppShell';
 import { Sidebar } from './layout/Sidebar';
 import { PageHeader } from './layout/PageHeader';
 
-// ==== LAZY: Pantallas ====
+// ============ LAZY: Pantallas ============
 const Login = lazy(() => import('./pages/Login'));
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
 const NuevaVenta = lazy(() => import('./pages/NuevaVenta').then(m => ({ default: m.NuevaVenta })));
@@ -49,19 +52,19 @@ const GestionMesas = lazy(() => import('./pages/GestionMesas').then(m => ({ defa
 const Licencias = lazy(() => import('./pages/Licencias'));
 const CentroMigracion = lazy(() => import('./pages/migracion/CentroMigracion'));
 
-// ==== LAZY: Heredados ====
+// ============ LAZY: Heredados ============
 const WelcomeScreen = lazy(() => import('./pages/WelcomeScreen'));
 const ActivarLicencia = lazy(() => import('./pages/ActivarLicencia'));
 const Kiosco = lazy(() => import('./pages/Kiosco'));
 const ClaraIA = lazy(() => import('./pages/ClaraIA'));
 const SistemaLicencia = lazy(() => import('./pages/SistemaLicencia'));
 
-// ==== EAGER: compartidos ====
+// ============ EAGER: compartidos ============
 import { Card, Button, EmptyState } from './components/ui';
 import ToastContainer from './components/ToastContainer';
 import IndicadorAhorro from './components/IndicadorAhorro';
 
-// ==== Hooks y utils ====
+// ============ Hooks y utils ============
 import { useBateria } from './hooks/useBateria';
 import { modoAhorro } from './utils/modoAhorro';
 import { db } from './db';
@@ -81,7 +84,7 @@ import {
 
 type EstadoApp = 'cargando' | 'bienvenida' | 'activar' | 'login' | 'bloqueado' | 'app';
 
-// Fallback que se muestra mientras carga una página lazy
+// Fallback mientras carga un chunk lazy
 function PageLoader() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
@@ -103,7 +106,7 @@ function App() {
   const [mostrarLoginKiosco, setMostrarLoginKiosco] = useState(false);
   const [iaAbierta, setIaAbierta] = useState(false);
 
-  // Camino C: saber cuántos items hay en el carrito
+  // Camino C: cuántos items hay en el carrito (para confirmar al cerrar)
   const [carritoCount, setCarritoCount] = useState(0);
 
   // 🔋 Modo ahorro
@@ -117,7 +120,38 @@ function App() {
   // ===== ARRANQUE =====
   useEffect(() => {
     (async () => {
-      // 1) Seed inicial
+      // 0) ¿Es una actualización? ¿Hay que restaurar backup?
+      let restoreInfo: { ok: boolean; archivo?: string; error?: string } | null = null;
+      try {
+        const state = await updateAppStateOnBoot();
+
+        // Contar datos "reales" (productos, ventas, clientes) que el seed NO crea.
+        const totalProductos = await db.productos.count();
+        const totalVentas = await db.ventas.count();
+        const totalClientes = await db.clientes.count();
+        const baseDeDatosVacia = totalProductos === 0 && totalVentas === 0 && totalClientes === 0;
+
+        // Restauramos si:
+        //  - Es un update conocido con DB vacía (state.isUpdate && vacía)
+        //  - O es el primer arranque tras actualizar a esta versión (sin estado
+        //    previo) y la DB está vacía (podría ser update desde versión antigua)
+        const debeIntentarRestaurar =
+          baseDeDatosVacia && (state.isUpdate || !state.hadPreviousState);
+
+        if (debeIntentarRestaurar) {
+          console.warn('[update] Base de datos vacía tras arranque. Buscando backup...');
+          restoreInfo = await restaurarUltimoBackup();
+          if (restoreInfo.ok) {
+            console.log('[update] Backup restaurado:', restoreInfo.archivo);
+          } else {
+            console.warn('[update] No se pudo restaurar:', restoreInfo.error);
+          }
+        }
+      } catch (e) {
+        console.warn('[update] Error en verificación:', e);
+      }
+
+      // 1) Seed inicial (solo actuará si la DB sigue vacía tras el intento de restauración)
       try {
         let pdvs = await db.puntosDeVenta.toArray();
         let pdvId: number;
@@ -128,7 +162,6 @@ function App() {
         } else {
           pdvId = pdvs[0].id!;
         }
-
         const cats = await db.categorias.toArray();
         if (cats.length === 0) {
           await db.categorias.add({
@@ -136,7 +169,6 @@ function App() {
             descripcion: 'Categoría por defecto', creadoEn: new Date(),
           });
         }
-
         const usuarios = await db.usuarios.toArray();
         if (usuarios.length === 0) {
           await db.usuarios.add({
@@ -148,7 +180,7 @@ function App() {
         console.error('[seed] Error:', e);
       }
 
-      // 2) Auto-backup semanal (silencioso, no bloquea)
+      // 2) Auto-backup semanal (silencioso)
       runAutoBackup().catch(() => { /* noop */ });
 
       // 3) Arranque normal
@@ -157,20 +189,44 @@ function App() {
       aplicarPreferenciasVisuales(p);
 
       const esPrimera = await esPrimeraInstalacion();
-      if (esPrimera) { setEstado('bienvenida'); return; }
+      if (esPrimera) {
+        setEstado('bienvenida');
+      } else {
+        const info = await obtenerInfoLicencia();
+        setEsMaster(info.esMaster);
+        setLicenciaActiva(info.activa);
+        setDiasRestantes(info.diasRestantes);
 
-      const info = await obtenerInfoLicencia();
-      setEsMaster(info.esMaster);
-      setLicenciaActiva(info.activa);
-      setDiasRestantes(info.diasRestantes);
+        if (info.activa) {
+          setEstado('login');
+        } else {
+          setEstado(info.activa || info.diasRestantes > 0 ? 'login' : 'bloqueado');
+        }
+      }
 
-      if (info.activa) { setEstado('login'); return; }
-      setEstado(info.activa || info.diasRestantes > 0 ? 'login' : 'bloqueado');
+      // 4) Avisar al usuario si hubo restauración (delay para que monte ToastContainer)
+      if (restoreInfo) {
+        setTimeout(() => {
+          if (restoreInfo!.ok) {
+            toast.ok(
+              'Datos restaurados',
+              `Se recuperó el backup "${restoreInfo!.archivo}"`
+            );
+          } else {
+            toast.warn(
+              'No se pudo restaurar',
+              restoreInfo!.error ?? 'Importa tu backup manualmente desde Configuración'
+            );
+          }
+        }, 1500);
+      }
     })();
   }, []);
 
   // ===== APLICAR PREFERENCIAS VISUALES =====
-  useEffect(() => { aplicarPreferenciasVisuales(prefs); }, [prefs]);
+  useEffect(() => {
+    aplicarPreferenciasVisuales(prefs);
+  }, [prefs]);
 
   // ===== ESCUCHAR CAMBIOS DE PREFERENCIAS =====
   useEffect(() => {
@@ -202,7 +258,9 @@ function App() {
   // ===== AUTO-LOGOUT =====
   useEffect(() => {
     if (!usuarioActual || !prefs.autoLogoutMinutos) return;
+
     const limpiar = () => { if (timeoutRef.current) clearTimeout(timeoutRef.current); };
+
     const resetear = () => {
       limpiar();
       timeoutRef.current = window.setTimeout(() => {
@@ -213,9 +271,11 @@ function App() {
         setEstado('login');
       }, prefs.autoLogoutMinutos * 60 * 1000);
     };
+
     const eventos = ['mousedown', 'keydown', 'touchstart', 'scroll'];
     eventos.forEach((e) => window.addEventListener(e, resetear));
     resetear();
+
     return () => {
       limpiar();
       eventos.forEach((e) => window.removeEventListener(e, resetear));
@@ -227,7 +287,9 @@ function App() {
     if (!usuarioActual || usuarioActual.rol !== 'vendedor') return;
     if (activePage === 'nueva-venta' || activePage === 'ayuda') return;
     const vistaTraducida = activePage === 'nueva-venta' ? 'venta' : activePage;
-    if (!vendedorPuedeVer(vistaTraducida, prefs)) setActivePage('nueva-venta');
+    if (!vendedorPuedeVer(vistaTraducida, prefs)) {
+      setActivePage('nueva-venta');
+    }
   }, [activePage, usuarioActual, prefs.vistasPermitidasVendedor]);
 
   // ===== CERRAR CLARA SI SE OCULTA =====
@@ -266,14 +328,23 @@ function App() {
         const dialogClose = document.querySelector<HTMLButtonElement>(
           '[role="dialog"][aria-modal="true"] button[aria-label="Cerrar ventana"]'
         );
-        if (dialogClose) { dialogClose.click(); return; }
+        if (dialogClose) {
+          dialogClose.click();
+          return;
+        }
 
         // 3) Pre-login → salir
-        if (estado !== 'app' || !usuarioActual) { CapacitorApp.exitApp(); return; }
+        if (estado !== 'app' || !usuarioActual) {
+          CapacitorApp.exitApp();
+          return;
+        }
 
         // 4) Vista secundaria → volver a home del rol
         const home = usuarioActual.rol === 'vendedor' ? 'nueva-venta' : 'dashboard';
-        if (activePage !== home) { setActivePage(home); return; }
+        if (activePage !== home) {
+          setActivePage(home);
+          return;
+        }
 
         // 5) Ya en home, pero hay carrito con items → confirmar
         if (carritoCount > 0) {
@@ -286,10 +357,18 @@ function App() {
         // 6) Salir
         CapacitorApp.exitApp();
       });
-      if (cancelled) { h.remove(); } else { handle = h; }
+
+      if (cancelled) {
+        h.remove();
+      } else {
+        handle = h;
+      }
     })();
 
-    return () => { cancelled = true; handle?.remove(); };
+    return () => {
+      cancelled = true;
+      handle?.remove();
+    };
   }, [estado, activePage, usuarioActual, carritoCount]);
 
   // ===== HELPERS =====
@@ -306,7 +385,9 @@ function App() {
     setEstado('login');
   };
 
-  const irAActivar = () => setEstado('activar');
+  const irAActivar = () => {
+    setEstado('activar');
+  };
 
   const handleLogin = (usuario: Usuario) => {
     setUsuarioActual(usuario);
@@ -324,7 +405,9 @@ function App() {
     setCarritoCount(0);
   };
 
-  const cambiarVista = (vista: string) => setActivePage(vista);
+  const cambiarVista = (vista: string) => {
+    setActivePage(vista);
+  };
 
   // ===== RENDER POR ESTADO =====
   if (estado === 'cargando') {
@@ -342,8 +425,12 @@ function App() {
     return (
       <ThemeProvider>
         <Suspense fallback={<PageLoader />}>
-          <WelcomeScreen onComenzarPrueba={comenzarPrueba} onActivarLicencia={irAActivar} />
+          <WelcomeScreen
+            onComenzarPrueba={comenzarPrueba}
+            onActivarLicencia={irAActivar}
+          />
         </Suspense>
+        <ToastContainer />
       </ThemeProvider>
     );
   }
@@ -352,8 +439,15 @@ function App() {
     return (
       <ThemeProvider>
         <Suspense fallback={<PageLoader />}>
-          <ActivarLicencia bloqueada={false} onActivar={async () => { await refrescarInfoLicencia(); setEstado('login'); }} />
+          <ActivarLicencia
+            bloqueada={false}
+            onActivar={async () => {
+              await refrescarInfoLicencia();
+              setEstado('login');
+            }}
+          />
         </Suspense>
+        <ToastContainer />
       </ThemeProvider>
     );
   }
@@ -362,8 +456,15 @@ function App() {
     return (
       <ThemeProvider>
         <Suspense fallback={<PageLoader />}>
-          <ActivarLicencia bloqueada={true} onActivar={async () => { await refrescarInfoLicencia(); setEstado('login'); }} />
+          <ActivarLicencia
+            bloqueada={true}
+            onActivar={async () => {
+              await refrescarInfoLicencia();
+              setEstado('login');
+            }}
+          />
         </Suspense>
+        <ToastContainer />
       </ThemeProvider>
     );
   }
@@ -373,8 +474,12 @@ function App() {
       return (
         <ThemeProvider>
           <Suspense fallback={<PageLoader />}>
-            <Kiosco config={prefs.kiosco} onIniciarSesion={() => setMostrarLoginKiosco(true)} />
+            <Kiosco
+              config={prefs.kiosco}
+              onIniciarSesion={() => setMostrarLoginKiosco(true)}
+            />
           </Suspense>
+          <ToastContainer />
         </ThemeProvider>
       );
     }
@@ -383,11 +488,12 @@ function App() {
         <Suspense fallback={<PageLoader />}>
           <Login onLogin={handleLogin} />
         </Suspense>
+        <ToastContainer />
       </ThemeProvider>
     );
   }
 
-  // ===== ROUTING DE PANTALLAS =====
+  // ===== ROUTING DE PANTALLAS (DENTRO DEL APP SHELL) =====
   const renderPage = () => {
     if (activePage === 'dashboard') return <Dashboard />;
     if (activePage === 'nueva-venta') return <NuevaVenta usuarioActual={usuarioActual} />;
@@ -418,22 +524,44 @@ function App() {
     if (activePage === 'ayuda') return <Ayuda />;
     if (activePage === 'Licencias') return <Licencias usuarioActual={usuarioActual} />;
 
+    // Rutas de Administrador
     if (activePage === 'Sistemalicencias') {
-      return <SistemaLicencia onActivar={async () => { await refrescarInfoLicencia(); setActivePage('dashboard'); }} />;
-    }
-    if (activePage === 'centro-migracion') {
-      return <CentroMigracion usuarioActual={usuarioActual} onVolver={() => setActivePage('dashboard')} />;
+      return (
+        <SistemaLicencia
+          onActivar={async () => {
+            await refrescarInfoLicencia();
+            setActivePage('dashboard');
+          }}
+        />
+      );
     }
 
+    if (activePage === 'centro-migracion') {
+      return (
+        <CentroMigracion
+          usuarioActual={usuarioActual}
+          onVolver={() => setActivePage('dashboard')}
+        />
+      );
+    }
+
+    // Placeholder
     return (
       <div className="animate-fade-in">
-        <PageHeader title={pageTitle(activePage)} subtitle="Esta sección se implementará en las próximas fases" />
+        <PageHeader
+          title={pageTitle(activePage)}
+          subtitle="Esta sección se implementará en las próximas fases"
+        />
         <Card className="mt-4">
           <EmptyState
             icon={<Construction className="w-6 h-6" />}
             title="Próximamente"
             description="Esta pantalla se conectará a la lógica real en la siguiente fase del proyecto."
-            action={<Button variant="secondary" onClick={() => setActivePage('dashboard')}>Volver al Dashboard</Button>}
+            action={
+              <Button variant="secondary" onClick={() => setActivePage('dashboard')}>
+                Volver al Dashboard
+              </Button>
+            }
           />
         </Card>
       </div>
@@ -463,17 +591,28 @@ function App() {
           </Suspense>
         </AppShell>
 
+        {/* Botón flotante de Clara */}
         {!iaAbierta && prefs.mostrarIA && esAdminOJefe && (
           <button
-            onPointerDown={(e) => { e.stopPropagation(); setIaAbierta(true); }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              setIaAbierta(true);
+            }}
             aria-label="Abrir Clara"
             className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 text-2xl text-white shadow-lg transition-colors md:bottom-6 md:right-6"
-          >🤖</button>
+          >
+            🤖
+          </button>
         )}
 
+        {/* Panel de Clara IA */}
         {esAdminOJefe && (
           <Suspense fallback={null}>
-            <ClaraIA usuarioActual={usuarioActual} abierto={iaAbierta} onCerrar={() => setIaAbierta(false)} />
+            <ClaraIA
+              usuarioActual={usuarioActual}
+              abierto={iaAbierta}
+              onCerrar={() => setIaAbierta(false)}
+            />
           </Suspense>
         )}
 
@@ -488,7 +627,11 @@ function App() {
               ahorroManual
                 ? () => {
                   setAhorroManual(false);
-                  try { localStorage.setItem('cc.modo-ahorro-manual', '0'); } catch { /* noop */ }
+                  try {
+                    localStorage.setItem('cc.modo-ahorro-manual', '0');
+                  } catch {
+                    /* noop */
+                  }
                   window.dispatchEvent(new Event('cc-ahorro-cambiado'));
                 }
                 : undefined
