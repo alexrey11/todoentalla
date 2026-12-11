@@ -18,6 +18,7 @@ import {
   ArrowLeft,
   Percent,
   Weight,
+  ChevronUp,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Select, Modal } from '@/components/ui';
@@ -70,6 +71,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const [esFiado, setEsFiado] = useState(false);
   const [notas, setNotas] = useState('');
   const [mostrarEscaner, setMostrarEscaner] = useState(false);
+  const [cartSheetOpen, setCartSheetOpen] = useState(false);
 
   const [paso, setPaso] = useState<PasoVenta>('carrito');
   const [metodoActivo, setMetodoActivo] = useState<MetodoPago['tipo'] | 'combinado'>('efectivo');
@@ -164,6 +166,11 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     );
   }, [carrito.length]);
 
+  // ===== CERRAR EL SHEET SI EL CARRITO QUEDA VACÍO =====
+  useEffect(() => {
+    if (carrito.length === 0 && cartSheetOpen) setCartSheetOpen(false);
+  }, [carrito.length, cartSheetOpen]);
+
   // ===== AL SALIR DE NUEVA VENTA, LIMPIAR EL AVISO =====
   useEffect(() => {
     return () => {
@@ -248,6 +255,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const impuestoPct = pdvActivo?.impuestoPorcentaje ?? 0;
   const impuesto = Math.round(baseImponible * (impuestoPct / 100));
   const total = baseImponible + impuesto;
+  const totalItems = carrito.reduce((s, i) => s + i.cantidad, 0);
 
   const efectivoNum = parseFloat(efectivoRecibido) || 0;
   const vuelto = efectivoNum - total;
@@ -555,6 +563,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     setEfectivoRecibido('');
     setPagoCombinado({ efectivo: '', tarjeta: '', transferencia: '' });
     setNotas('');
+    setCartSheetOpen(false);
   };
 
   // ===== ESCÁNER =====
@@ -604,6 +613,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   // ===== PAGO =====
   const iniciarPago = () => {
+    setCartSheetOpen(false);
     setPaso('pago');
     setMetodoActivo('efectivo');
     setEfectivoRecibido('');
@@ -1371,6 +1381,177 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   }
 
   // ===== RENDER: CARRITO / POS =====
+
+  // Lista de items del carrito (reutilizable: desktop sidebar + mobile sheet)
+  const renderCartItems = (compact: boolean) => {
+    if (carrito.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center py-12 text-center px-4">
+          <ShoppingCart className="w-8 h-8 text-slate-600 mb-3" />
+          <p className="text-sm font-medium text-slate-100">Carrito vacío</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Toca un producto para agregarlo
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className={cn('divide-y divide-white/5', compact && 'pb-2')}>
+        {carrito.map((item) => (
+          <div
+            key={`${item.productoId}-${item.varianteId ?? 'base'}`}
+            className={cn('animate-fade-in', compact ? 'px-4 py-3' : 'p-3')}
+          >
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-slate-100 leading-snug truncate">
+                  {item.productoNombre}
+                </p>
+                {item.varianteNombre && (
+                  <p className="text-xs text-blue-400">👕 {item.varianteNombre}</p>
+                )}
+                <p className="text-xs text-slate-500 tabular-nums">
+                  {formatCurrency(item.precioUnitario)} c/u
+                </p>
+              </div>
+              <button
+                onClick={() => eliminarItem(item)}
+                className="text-slate-500 hover:text-red-400 transition-colors shrink-0 p-1 -m-1"
+                aria-label={`Eliminar ${item.productoNombre}`}
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => cambiarCantidad(item, -1)}
+                  className="w-8 h-8 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center text-slate-300 transition-colors"
+                  aria-label="Restar cantidad"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                {item.permiteFracciones ? (
+                  <button
+                    onClick={() =>
+                      setModalCantidad({
+                        productoId: item.productoId,
+                        cantidad: String(item.cantidad),
+                      })
+                    }
+                    className="w-12 text-center text-sm font-medium text-white tabular-nums flex items-center gap-0.5 justify-center h-8"
+                  >
+                    <Weight className="w-3 h-3 text-slate-500" />
+                    {item.cantidad}
+                  </button>
+                ) : (
+                  <span className="w-9 text-center text-sm font-medium text-white tabular-nums">
+                    {item.cantidad}
+                  </span>
+                )}
+                <button
+                  onClick={() => cambiarCantidad(item, 1)}
+                  className="w-8 h-8 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center text-slate-300 transition-colors"
+                  aria-label="Sumar cantidad"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setModalDescuentoItem(item.productoId)}
+                  className="text-slate-500 hover:text-emerald-400 transition-colors p-1"
+                  title="Descuento"
+                  aria-label="Descuento"
+                >
+                  <Percent className="w-4 h-4" />
+                </button>
+                <div className="text-right min-w-[60px]">
+                  <p className="text-sm font-semibold text-white tabular-nums">
+                    {formatCurrency(item.subtotal)}
+                  </p>
+                  {(item.descuentoPorcentaje ?? 0) > 0 && (
+                    <p className="text-xs text-red-400">-{item.descuentoPorcentaje}%</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  // Footer del carrito (totales + acción pagar)
+  const renderCartFooter = () => (
+    <div className="border-t border-white/10 p-3 shrink-0 space-y-3">
+      <div>
+        <label className="text-xs text-slate-400 mb-1.5 block">Cliente (opcional)</label>
+        <Select
+          value={String(clienteId)}
+          onChange={(e) => setClienteId(e.target.value ? Number(e.target.value) : '')}
+        >
+          <option value="">Sin cliente</option>
+          {clientes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+              {c.saldoPendiente > 0
+                ? ` (Debe ${formatCurrency(c.saldoPendiente)})`
+                : ''}
+              {(c.preciosEspeciales?.length ?? 0) > 0 ? ' 💎' : ''}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      <div className="space-y-1.5 pt-2 border-t border-white/10">
+        <div className="flex justify-between text-xs">
+          <span className="text-slate-400">Subtotal</span>
+          <span className="text-slate-100 tabular-nums">{formatCurrency(subtotal)}</span>
+        </div>
+        {descuentoGlobal > 0 && (
+          <div className="flex justify-between text-xs">
+            <span className="text-slate-400">Descuento</span>
+            <span className="text-red-400 tabular-nums">
+              -{formatCurrency(descuentoGlobal)}
+            </span>
+          </div>
+        )}
+        {impuesto > 0 && (
+          <div className="flex justify-between text-xs">
+            <span className="text-slate-400">Impuesto ({impuestoPct}%)</span>
+            <span className="text-slate-100 tabular-nums">{formatCurrency(impuesto)}</span>
+          </div>
+        )}
+        <div className="flex justify-between pt-2 border-t border-white/10">
+          <span className="text-sm font-semibold text-white">Total</span>
+          <span className="text-xl font-semibold text-white tabular-nums">
+            {formatCurrency(total)}
+          </span>
+        </div>
+      </div>
+
+      <button
+        onClick={() => setModalDescuentoGlobal(true)}
+        className="w-full text-xs text-slate-400 hover:text-emerald-400 transition-colors text-center py-1"
+      >
+        {descuentoGlobal > 0
+          ? `Cambiar descuento (-${formatCurrency(descuentoGlobal)})`
+          : 'Aplicar descuento global'}
+      </button>
+
+      <Button
+        fullWidth
+        size="lg"
+        onClick={iniciarPago}
+        leftIcon={<CreditCard className="w-5 h-5" />}
+      >
+        Ir a pagar
+      </Button>
+    </div>
+  );
+
   return (
     <div className="animate-fade-in">
       <PageHeader
@@ -1403,7 +1584,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4 pb-28 lg:pb-0">
         <div className="lg:col-span-2 space-y-4 min-w-0">
           <div className="flex items-center gap-2">
             <div className="flex-1 min-w-0">
@@ -1465,7 +1646,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                     'text-left bg-slate-900 border rounded-xl p-3 transition-colors duration-150',
                     sinStock
                       ? 'border-white/5 opacity-40 cursor-not-allowed'
-                      : 'border-white/10 hover:border-white/20 cursor-pointer'
+                      : 'border-white/10 hover:border-white/20 cursor-pointer active:bg-slate-800/80'
                   )}
                 >
                   <div className="flex items-start justify-between mb-2">
@@ -1512,7 +1693,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           )}
         </div>
 
-        <div className="lg:sticky lg:top-4 lg:self-start min-w-0">
+        {/* Carrito desktop (sidebar) */}
+        <div className="hidden lg:block lg:sticky lg:top-4 lg:self-start min-w-0">
           <Card padding="sm" className="flex flex-col max-h-[calc(100vh-120px)]">
             <div className="flex items-center justify-between p-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
@@ -1522,183 +1704,113 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               </div>
               {carrito.length > 0 && (
                 <span className="text-xs text-slate-500 tabular-nums">
-                  {carrito.reduce((s, i) => s + i.cantidad, 0)} items
+                  {totalItems} items
                 </span>
               )}
             </div>
-
             <div className="flex-1 overflow-y-auto min-h-[200px]">
-              {carrito.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center px-4">
-                  <ShoppingCart className="w-8 h-8 text-slate-600 mb-3" />
-                  <p className="text-sm font-medium text-slate-100">Carrito vacío</p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Toca un producto para agregarlo
-                  </p>
-                </div>
-              ) : (
-                <div className="divide-y divide-white/5">
-                  {carrito.map((item) => (
-                    <div
-                      key={`${item.productoId}-${item.varianteId ?? 'base'}`}
-                      className="p-3 animate-fade-in"
-                    >
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-slate-100 leading-snug truncate">
-                            {item.productoNombre}
-                          </p>
-                          {item.varianteNombre && (
-                            <p className="text-xs text-blue-400">👕 {item.varianteNombre}</p>
-                          )}
-                          <p className="text-xs text-slate-500 tabular-nums">
-                            {formatCurrency(item.precioUnitario)} c/u
-                          </p>
-                        </div>
-                        <button
-                          onClick={() => eliminarItem(item)}
-                          className="text-slate-500 hover:text-red-400 transition-colors shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => cambiarCantidad(item, -1)}
-                            className="w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center text-slate-300 transition-colors"
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-                          {item.permiteFracciones ? (
-                            <button
-                              onClick={() =>
-                                setModalCantidad({
-                                  productoId: item.productoId,
-                                  cantidad: String(item.cantidad),
-                                })
-                              }
-                              className="w-10 text-center text-sm font-medium text-white tabular-nums flex items-center gap-0.5 justify-center"
-                            >
-                              <Weight className="w-3 h-3 text-slate-500" />
-                              {item.cantidad}
-                            </button>
-                          ) : (
-                            <span className="w-8 text-center text-sm font-medium text-white tabular-nums">
-                              {item.cantidad}
-                            </span>
-                          )}
-                          <button
-                            onClick={() => cambiarCantidad(item, 1)}
-                            className="w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center text-slate-300 transition-colors"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => setModalDescuentoItem(item.productoId)}
-                            className="text-slate-500 hover:text-emerald-400 transition-colors"
-                            title="Descuento"
-                          >
-                            <Percent className="w-4 h-4" />
-                          </button>
-                          <div className="text-right">
-                            <p className="text-sm font-semibold text-white tabular-nums">
-                              {formatCurrency(item.subtotal)}
-                            </p>
-                            {(item.descuentoPorcentaje ?? 0) > 0 && (
-                              <p className="text-xs text-red-400">
-                                -{item.descuentoPorcentaje}%
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {renderCartItems(false)}
             </div>
-
-            {carrito.length > 0 && (
-              <div className="border-t border-white/10 p-3 shrink-0 space-y-3">
-                <div>
-                  <label className="text-xs text-slate-400 mb-1.5 block">
-                    Cliente (opcional)
-                  </label>
-                  <Select
-                    value={String(clienteId)}
-                    onChange={(e) =>
-                      setClienteId(e.target.value ? Number(e.target.value) : '')
-                    }
-                  >
-                    <option value="">Sin cliente</option>
-                    {clientes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.nombre}
-                        {c.saldoPendiente > 0
-                          ? ` (Debe ${formatCurrency(c.saldoPendiente)})`
-                          : ''}
-                        {(c.preciosEspeciales?.length ?? 0) > 0 ? ' 💎' : ''}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5 pt-2 border-t border-white/10">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Subtotal</span>
-                    <span className="text-slate-100 tabular-nums">
-                      {formatCurrency(subtotal)}
-                    </span>
-                  </div>
-                  {descuentoGlobal > 0 && (
-                    <div className="flex justify-between text-xs">
-                      <span className="text-slate-400">Descuento</span>
-                      <span className="text-red-400 tabular-nums">
-                        -{formatCurrency(descuentoGlobal)}
-                      </span>
-                    </div>
-                  )}
-                  {impuesto > 0 && (
-                    <div className="flex justify-between text-xs">
-                      <span className="text-slate-400">Impuesto ({impuestoPct}%)</span>
-                      <span className="text-slate-100 tabular-nums">
-                        {formatCurrency(impuesto)}
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex justify-between pt-2 border-t border-white/10">
-                    <span className="text-sm font-semibold text-white">Total</span>
-                    <span className="text-xl font-semibold text-white tabular-nums">
-                      {formatCurrency(total)}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => setModalDescuentoGlobal(true)}
-                  className="w-full text-xs text-slate-400 hover:text-emerald-400 transition-colors text-center py-1"
-                >
-                  {descuentoGlobal > 0
-                    ? `Cambiar descuento (-${formatCurrency(descuentoGlobal)})`
-                    : 'Aplicar descuento global'}
-                </button>
-
-                <Button
-                  fullWidth
-                  size="lg"
-                  onClick={iniciarPago}
-                  leftIcon={<CreditCard className="w-5 h-5" />}
-                >
-                  Ir a pagar
-                </Button>
-              </div>
-            )}
+            {carrito.length > 0 && renderCartFooter()}
           </Card>
         </div>
       </div>
+
+      {/* ===== STICKY BAR MÓVIL (total + pagar, siempre visible) ===== */}
+      {carrito.length > 0 && !cartSheetOpen && (
+        <div
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 backdrop-blur-sm shadow-2xl lg:hidden animate-slide-up"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        >
+          <div className="flex items-center gap-2 p-3 max-w-2xl mx-auto">
+            <button
+              onClick={() => setCartSheetOpen(true)}
+              className="flex flex-1 items-center gap-3 min-w-0 text-left rounded-lg -m-1 p-1 transition-colors hover:bg-white/5"
+              aria-label="Ver detalle del carrito"
+            >
+              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-blue-600">
+                <ShoppingCart className="w-5 h-5 text-white" />
+                <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                  {totalItems}
+                </span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-slate-400 flex items-center gap-1">
+                  Ver carrito <ChevronUp className="w-3 h-3" />
+                </p>
+                <p className="text-lg font-semibold text-white tabular-nums leading-tight">
+                  {formatCurrency(total)}
+                </p>
+              </div>
+            </button>
+            <Button
+              size="lg"
+              onClick={iniciarPago}
+              leftIcon={<CreditCard className="w-5 h-5" />}
+              className="shrink-0"
+            >
+              Pagar
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ===== BOTTOM SHEET MÓVIL (lista completa del carrito) ===== */}
+      {cartSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Carrito de venta"
+        >
+          {/* Backdrop */}
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/70 cursor-default animate-fade-in"
+            onClick={() => setCartSheetOpen(false)}
+            aria-label="Cerrar carrito"
+          />
+          {/* Panel */}
+          <div className="absolute inset-x-0 bottom-0 flex max-h-[90dvh] flex-col rounded-t-2xl border-t border-white/10 bg-slate-900 shadow-2xl animate-slide-up">
+            {/* Handle */}
+            <div className="flex justify-center pt-3 pb-1 shrink-0">
+              <div className="h-1 w-10 rounded-full bg-slate-700" />
+            </div>
+            {/* Header */}
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 shrink-0">
+              <div className="flex items-center gap-2">
+                <ShoppingCart className="w-5 h-5 text-slate-300" />
+                <h3 className="text-base font-semibold text-white">
+                  Carrito
+                  <span className="ml-2 text-sm font-normal text-slate-400">
+                    ({totalItems} {totalItems === 1 ? 'item' : 'items'})
+                  </span>
+                </h3>
+              </div>
+              <button
+                onClick={() => setCartSheetOpen(false)}
+                className="flex h-10 w-10 items-center justify-center rounded-md text-slate-400 transition-colors hover:text-white"
+                aria-label="Cerrar ventana"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {/* Lista con scroll interno */}
+            <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
+              {renderCartItems(true)}
+            </div>
+            {/* Footer fijo */}
+            {carrito.length > 0 && (
+              <div
+                className="shrink-0"
+                style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+              >
+                {renderCartFooter()}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {modalVariantes && (
         <Modal
@@ -1826,7 +1938,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         </Modal>
       )}
 
-      {/* 👇 ESTE BLOQUE FALTABA: renderiza el escáner de cámara */}
       {mostrarEscaner && (
         <EscanerCamara
           onDetectado={(codigo) => {

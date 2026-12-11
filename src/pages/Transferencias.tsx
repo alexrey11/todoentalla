@@ -14,7 +14,6 @@ import { Card, Button, Badge, Input, Select, EmptyState } from '@/components/ui'
 import { PageHeader } from '@/layout/PageHeader';
 import { db, stockTotalProducto } from '@/db';
 import type { Producto, PuntoDeVenta, MovimientoInventario, Usuario } from '@/db';
-import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 
@@ -23,7 +22,8 @@ interface TransferenciasProps {
 }
 
 export function Transferencias({ usuarioActual }: TransferenciasProps) {
-  const { pdvList } = usePDV();
+  // ✅ PDVs locales (frescos de la DB) en vez del contexto
+  const [pdvList, setPdvList] = useState<PuntoDeVenta[]>([]);
 
   const [productos, setProductos] = useState<Producto[]>([]);
   const [movimientos, setMovimientos] = useState<MovimientoInventario[]>([]);
@@ -43,12 +43,16 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
   // ===== CARGA =====
   const recargar = async () => {
     try {
-      const [prods, movs] = await Promise.all([
+      const [prods, movs, pdvs] = await Promise.all([
         db.productos.toArray(),
-        db.movimientosInventario.where('tipo').startsWith('transferencia').toArray()
+        db.movimientosInventario.where('tipo').startsWith('transferencia').toArray(),
+        db.puntosDeVenta.toArray(), // 👈 PDVs frescos
       ]);
       setProductos(prods);
-      setMovimientos(movs.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()));
+      setMovimientos(
+        movs.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
+      );
+      setPdvList(pdvs);
     } catch (e) {
       console.error('[transferencias] Error:', e);
       toast.error('Error al cargar datos');
@@ -58,12 +62,19 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
   useEffect(() => {
     setCargando(true);
     recargar().finally(() => setCargando(false));
+
+    // 👇 Refrescar cuando otro componente crea/edita/borra un PDV
+    const reload = () => recargar();
+    window.addEventListener('pdvs-cambiados', reload);
+    return () => window.removeEventListener('pdvs-cambiados', reload);
   }, []);
 
   // ===== PRODUCTOS DEL ORIGEN =====
   const productosOrigen = useMemo(() => {
     if (!form.pdvOrigenId) return [];
-    return productos.filter(p => p.puntoDeVentaId === Number(form.pdvOrigenId) && !p.esCompuesto);
+    return productos.filter(
+      (p) => p.puntoDeVentaId === Number(form.pdvOrigenId) && !p.esCompuesto
+    );
   }, [productos, form.pdvOrigenId]);
 
   const productoSeleccionado = useMemo(
@@ -78,7 +89,8 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
     form.pdvOrigenId &&
     form.pdvDestinoId &&
     form.pdvOrigenId !== form.pdvDestinoId &&
-    (!productoSeleccionado || parseInt(form.cantidad, 10) <= stockTotalProducto(productoSeleccionado));
+    (!productoSeleccionado ||
+      parseInt(form.cantidad, 10) <= stockTotalProducto(productoSeleccionado));
 
   // ===== TRANSFERIR =====
   const crearTransferencia = async () => {
@@ -87,80 +99,150 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
     const cantidad = parseInt(form.cantidad, 10);
     const origenId = Number(form.pdvOrigenId);
     const destinoId = Number(form.pdvDestinoId);
-    const origenNombre = pdvList.find(p => p.id === origenId)?.nombre || 'Origen';
-    const destinoNombre = pdvList.find(p => p.id === destinoId)?.nombre || 'Destino';
+    const origenNombre = pdvList.find((p) => p.id === origenId)?.nombre || 'Origen';
+    const destinoNombre = pdvList.find((p) => p.id === destinoId)?.nombre || 'Destino';
 
     setProcesando(true);
     try {
-      await db.transaction('rw', db.productos, db.movimientosInventario, async () => {
-        // 1. Restar stock en origen
-        const stockAnteriorOrigen = productoSeleccionado.stockActual;
-        const stockNuevoOrigen = stockAnteriorOrigen - cantidad;
-        await db.productos.update(productoSeleccionado.id!, { stockActual: stockNuevoOrigen });
-
-        // Registrar movimiento de salida
-        await db.movimientosInventario.add({
-          productoId: productoSeleccionado.id!,
-          productoNombre: productoSeleccionado.nombre,
-          tipo: 'transferencia_salida',
-          cantidad: -cantidad,
-          motivo: `Transferencia a ${destinoNombre}`,
-          fecha: new Date(),
-          realizadoPor: usuarioActual.nombre,
-          stockAnterior: stockAnteriorOrigen,
-          stockNuevo: stockNuevoOrigen,
-          puntoDeVentaId: origenId,
-          pdvRelacionadoId: destinoId,
-          pdvRelacionadoNombre: destinoNombre
-        });
-
-        // 2. Buscar o crear producto en destino
-        let prodDestino = await db.productos
-          .where({ puntoDeVentaId: destinoId, nombre: productoSeleccionado.nombre })
-          .first();
-
-        if (!prodDestino) {
-          // Clonar producto
-          const { id, ...rest } = productoSeleccionado;
-          const nuevoId = await db.productos.add({
-            ...rest,
-            puntoDeVentaId: destinoId,
-            stockActual: cantidad,
-            fechaCreacion: new Date(),
+      await db.transaction(
+        'rw',
+        db.productos,
+        db.movimientosInventario,
+        db.categorias, // 👈 incluir categorías en la transacción
+        async () => {
+          // 1. Restar stock en origen
+          const stockAnteriorOrigen = productoSeleccionado.stockActual;
+          const stockNuevoOrigen = stockAnteriorOrigen - cantidad;
+          await db.productos.update(productoSeleccionado.id!, {
+            stockActual: stockNuevoOrigen,
           });
-          prodDestino = { ...productoSeleccionado, id: nuevoId, puntoDeVentaId: destinoId, stockActual: cantidad };
-        } else {
-          // Sumar stock al existente
-          const stockAnteriorDestino = prodDestino.stockActual;
-          const stockNuevoDestino = stockAnteriorDestino + cantidad;
-          await db.productos.update(prodDestino.id!, { stockActual: stockNuevoDestino });
-          prodDestino = { ...prodDestino, stockActual: stockNuevoDestino };
-        }
 
-        // Registrar movimiento de entrada
-        await db.movimientosInventario.add({
-          productoId: prodDestino.id!,
-          productoNombre: prodDestino.nombre,
-          tipo: 'transferencia_entrada',
-          cantidad: cantidad,
-          motivo: `Transferencia desde ${origenNombre}`,
-          fecha: new Date(),
-          realizadoPor: usuarioActual.nombre,
-          stockAnterior: prodDestino.stockActual - cantidad,
-          stockNuevo: prodDestino.stockActual,
-          puntoDeVentaId: destinoId,
-          pdvRelacionadoId: origenId,
-          pdvRelacionadoNombre: origenNombre
-        });
-      });
+          // Registrar movimiento de salida
+          await db.movimientosInventario.add({
+            productoId: productoSeleccionado.id!,
+            productoNombre: productoSeleccionado.nombre,
+            tipo: 'transferencia_salida',
+            cantidad: -cantidad,
+            motivo: `Transferencia a ${destinoNombre}`,
+            fecha: new Date(),
+            realizadoPor: usuarioActual.nombre,
+            stockAnterior: stockAnteriorOrigen,
+            stockNuevo: stockNuevoOrigen,
+            puntoDeVentaId: origenId,
+            pdvRelacionadoId: destinoId,
+            pdvRelacionadoNombre: destinoNombre,
+          });
+
+          // 2. Buscar o crear la categoría equivalente en el DESTINO
+          let categoriaIdDestino: number | undefined = productoSeleccionado.categoriaId;
+          try {
+            const categoriaOrigen = productoSeleccionado.categoriaId
+              ? await db.categorias.get(productoSeleccionado.categoriaId)
+              : null;
+
+            if (categoriaOrigen) {
+              // Buscar categoría con el mismo nombre en el destino
+              const catDestino = await db.categorias
+                .where('puntoDeVentaId')
+                .equals(destinoId)
+                .filter((c) => c.nombre.toLowerCase() === categoriaOrigen.nombre.toLowerCase())
+                .first();
+
+              if (catDestino) {
+                categoriaIdDestino = catDestino.id;
+              } else {
+                // Crear la categoría en el destino con los mismos datos
+                categoriaIdDestino = await db.categorias.add({
+                  puntoDeVentaId: destinoId,
+                  nombre: categoriaOrigen.nombre,
+                  descripcion: categoriaOrigen.descripcion,
+                  creadoEn: new Date(),
+                });
+              }
+            } else {
+              // Sin categoría origen → usar/crear "General" en el destino
+              const generalDestino = await db.categorias
+                .where('puntoDeVentaId')
+                .equals(destinoId)
+                .filter((c) => c.nombre.toLowerCase() === 'general')
+                .first();
+
+              if (generalDestino) {
+                categoriaIdDestino = generalDestino.id;
+              } else {
+                categoriaIdDestino = await db.categorias.add({
+                  puntoDeVentaId: destinoId,
+                  nombre: 'General',
+                  descripcion: 'Categoría por defecto',
+                  creadoEn: new Date(),
+                });
+              }
+            }
+          } catch (err) {
+            console.warn('[transferencias] No se pudo mapear categoría:', err);
+          }
+
+          // 3. Buscar o crear producto en destino
+          let prodDestino = await db.productos
+            .where({ puntoDeVentaId: destinoId, nombre: productoSeleccionado.nombre })
+            .first();
+
+          if (!prodDestino) {
+            // Clonar producto con la categoría del destino
+            const { id, ...rest } = productoSeleccionado;
+            const nuevoId = await db.productos.add({
+              ...rest,
+              puntoDeVentaId: destinoId,
+              categoriaId: categoriaIdDestino ?? productoSeleccionado.categoriaId,
+              stockActual: cantidad,
+              fechaCreacion: new Date(),
+            });
+            prodDestino = {
+              ...productoSeleccionado,
+              id: nuevoId,
+              puntoDeVentaId: destinoId,
+              categoriaId: categoriaIdDestino ?? productoSeleccionado.categoriaId,
+              stockActual: cantidad,
+            };
+          } else {
+            // Ya existe → sumar stock (categoría la dejamos como está en destino)
+            const stockAnteriorDestino = prodDestino.stockActual;
+            const stockNuevoDestino = stockAnteriorDestino + cantidad;
+            await db.productos.update(prodDestino.id!, {
+              stockActual: stockNuevoDestino,
+            });
+            prodDestino = { ...prodDestino, stockActual: stockNuevoDestino };
+          }
+
+          // Registrar movimiento de entrada
+          await db.movimientosInventario.add({
+            productoId: prodDestino.id!,
+            productoNombre: prodDestino.nombre,
+            tipo: 'transferencia_entrada',
+            cantidad: cantidad,
+            motivo: `Transferencia desde ${origenNombre}`,
+            fecha: new Date(),
+            realizadoPor: usuarioActual.nombre,
+            stockAnterior: prodDestino.stockActual - cantidad,
+            stockNuevo: prodDestino.stockActual,
+            puntoDeVentaId: destinoId,
+            pdvRelacionadoId: origenId,
+            pdvRelacionadoNombre: origenNombre,
+          });
+        }
+      );
 
       await registrarLog('transferencia_creada', `Transf: ${productoSeleccionado.nombre}`, {
         usuarioId: usuarioActual.id,
         usuarioNombre: usuarioActual.nombre,
-        detalles: `${cantidad} u. de ${origenNombre} a ${destinoNombre}`
+        detalles: `${cantidad} u. de ${origenNombre} a ${destinoNombre}`,
       });
 
-      toast.ok('Transferencia realizada', 'Stock actualizado correctamente');
+      // Avisar al resto de la app que productos Y categorías cambiaron
+      window.dispatchEvent(new Event('productos-cambiados'));
+      window.dispatchEvent(new Event('pdvs-cambiados'));
+
+      toast.ok('Transferencia realizada', 'Stock y categoría actualizados correctamente');
       setForm({ productoId: '', cantidad: '', pdvOrigenId: '', pdvDestinoId: '' });
       await recargar();
     } catch (e: any) {
@@ -172,24 +254,23 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
   };
 
   // ===== FILTROS Y AGRUPACIÓN =====
-  // Agrupamos los movimientos de salida/entrada que corresponden a la misma transferencia
-  // En una app real esto se haría con un ID de transferencia, aquí lo aproximamos por fecha y producto.
   const transferenciasAgrupadas = useMemo(() => {
-    const salidas = movimientos.filter(m => m.tipo === 'transferencia_salida');
+    const salidas = movimientos.filter((m) => m.tipo === 'transferencia_salida');
 
-    return salidas.map(salida => {
-      // Buscar la entrada correspondiente (mismo motivo, misma fecha aprox)
-      const entrada = movimientos.find(m =>
-        m.tipo === 'transferencia_entrada' &&
-        m.productoNombre === salida.productoNombre &&
-        Math.abs(new Date(m.fecha).getTime() - new Date(salida.fecha).getTime()) < 5000 // 5 seg
+    return salidas.map((salida) => {
+      const entrada = movimientos.find(
+        (m) =>
+          m.tipo === 'transferencia_entrada' &&
+          m.productoNombre === salida.productoNombre &&
+          Math.abs(new Date(m.fecha).getTime() - new Date(salida.fecha).getTime()) < 5000
       );
 
       return {
         id: salida.id,
         productoNombre: salida.productoNombre,
         cantidad: Math.abs(salida.cantidad),
-        pdvOrigenNombre: salida.puntoDeVentaId === salida.puntoDeVentaId ? (pdvList.find(p => p.id === salida.puntoDeVentaId)?.nombre || 'Origen') : 'Origen',
+        pdvOrigenNombre:
+          pdvList.find((p) => p.id === salida.puntoDeVentaId)?.nombre || 'Origen',
         pdvDestinoNombre: salida.pdvRelacionadoNombre || 'Destino',
         fecha: salida.fecha,
         estado: entrada ? 'completada' : 'pendiente',
@@ -217,7 +298,11 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
   if (cargando) {
     return (
       <div className="animate-fade-in">
-        <PageHeader title="Transferencias" subtitle="Cargando…" icon={<ArrowRightLeft className="w-5 h-5" />} />
+        <PageHeader
+          title="Transferencias"
+          subtitle="Cargando…"
+          icon={<ArrowRightLeft className="w-5 h-5" />}
+        />
         <Card className="mt-4 flex items-center justify-center py-12">
           <div className="w-8 h-8 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-500" />
         </Card>
@@ -246,11 +331,16 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                 <label className="text-xs text-slate-400 mb-1.5 block">Origen *</label>
                 <Select
                   value={form.pdvOrigenId}
-                  onChange={(e) => setForm({ ...form, pdvOrigenId: e.target.value, productoId: '' })}
+                  onChange={(e) =>
+                    setForm({ ...form, pdvOrigenId: e.target.value, productoId: '' })
+                  }
                 >
                   <option value="">Seleccionar origen</option>
                   {pdvList.map((p) => (
-                    <option key={p.id} value={p.id}>{p.nombre}</option>
+                    <option key={p.id} value={p.id}>
+                      {p.icono || '🏪'} {p.nombre}
+                      {!p.activo ? ' (inactivo)' : ''}
+                    </option>
                   ))}
                 </Select>
               </div>
@@ -268,6 +358,11 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                     </option>
                   ))}
                 </Select>
+                {form.pdvOrigenId && productosOrigen.length === 0 && (
+                  <p className="text-xs text-amber-400 mt-1.5">
+                    Este PDV no tiene productos disponibles para transferir
+                  </p>
+                )}
               </div>
               <div>
                 <label className="text-xs text-slate-400 mb-1.5 block">Cantidad *</label>
@@ -278,8 +373,17 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                   placeholder="0"
                   className="tabular-nums"
                   min="1"
-                  max={productoSeleccionado ? stockTotalProducto(productoSeleccionado) : undefined}
+                  max={
+                    productoSeleccionado
+                      ? stockTotalProducto(productoSeleccionado)
+                      : undefined
+                  }
                 />
+                {productoSeleccionado && (
+                  <p className="text-xs text-slate-500 mt-1">
+                    Disponible: {stockTotalProducto(productoSeleccionado)}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="text-xs text-slate-400 mb-1.5 block">Destino *</label>
@@ -290,11 +394,16 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                 >
                   <option value="">Seleccionar destino</option>
                   {pdvList.map((p) => (
-                    <option key={p.id} value={p.id}>{p.nombre}</option>
+                    <option key={p.id} value={p.id}>
+                      {p.icono || '🏪'} {p.nombre}
+                      {!p.activo ? ' (inactivo)' : ''}
+                    </option>
                   ))}
                 </Select>
                 {form.pdvDestinoId && form.pdvDestinoId === form.pdvOrigenId && (
-                  <p className="text-xs text-red-400 mt-1.5">El destino debe ser distinto al origen</p>
+                  <p className="text-xs text-red-400 mt-1.5">
+                    El destino debe ser distinto al origen
+                  </p>
                 )}
               </div>
               <Button
@@ -330,12 +439,17 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
             {transferenciasFiltradas.length > 0 ? (
               <div className="space-y-2">
                 {transferenciasFiltradas.map((t) => (
-                  <div key={t.id} className="flex items-center gap-3 p-3 rounded-lg border border-white/5 hover:border-white/10 hover:bg-white/5 transition-colors duration-150">
+                  <div
+                    key={t.id}
+                    className="flex items-center gap-3 p-3 rounded-lg border border-white/5 hover:border-white/10 hover:bg-white/5 transition-colors duration-150"
+                  >
                     <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center shrink-0">
                       <Package className="w-4 h-4 text-slate-400" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-slate-100 truncate">{t.productoNombre}</p>
+                      <p className="text-sm font-medium text-slate-100 truncate">
+                        {t.productoNombre}
+                      </p>
                       <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
                         <span className="truncate">{t.pdvOrigenNombre}</span>
                         <ArrowRight className="w-3 h-3 shrink-0" />
@@ -343,11 +457,18 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className="text-sm font-semibold text-white tabular-nums">{t.cantidad} u</span>
-                      <Badge variant={t.estado === 'completada' ? 'success' : 'warning'} dot>{t.estado}</Badge>
+                      <span className="text-sm font-semibold text-white tabular-nums">
+                        {t.cantidad} u
+                      </span>
+                      <Badge variant={t.estado === 'completada' ? 'success' : 'warning'} dot>
+                        {t.estado}
+                      </Badge>
                     </div>
                     <span className="text-xs text-slate-500 whitespace-nowrap shrink-0 hidden sm:block">
-                      {new Date(t.fecha).toLocaleDateString('es', { day: '2-digit', month: 'short' })}
+                      {new Date(t.fecha).toLocaleDateString('es', {
+                        day: '2-digit',
+                        month: 'short',
+                      })}
                     </span>
                   </div>
                 ))}

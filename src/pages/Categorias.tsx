@@ -26,6 +26,7 @@ import { formatCurrency } from '@/utils/format';
 import { db, stockTotalProducto } from '@/db';
 import type { Categoria, Producto } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
+import imageCompression from 'browser-image-compression';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 
@@ -86,6 +87,97 @@ export function Categorias() {
       toast.error('Error al cargar datos');
     }
   };
+  // ===== AUTO-REPARAR PRODUCTOS HUÉRFANOS (transferidos sin categoría en destino) =====
+  useEffect(() => {
+    if (!pdvActivo?.id) return;
+    if (cargando) return;
+    if (categorias.length === 0 && productos.length === 0) return;
+
+    const reparar = async () => {
+      const catsDelPdv = categorias.filter((c) => c.puntoDeVentaId === pdvActivo.id);
+      const catIdsValidos = new Set(catsDelPdv.map((c) => c.id));
+
+      const huerfanos = productos.filter(
+        (p) => p.categoriaId && !catIdsValidos.has(p.categoriaId)
+      );
+
+      // También: productos sin categoriaId
+      const sinCategoria = productos.filter((p) => !p.categoriaId);
+
+      if (huerfanos.length === 0 && sinCategoria.length === 0) return;
+
+      console.log(
+        `[categorias] Reparando ${huerfanos.length} huérfanos y ${sinCategoria.length} sin categoría en PDV ${pdvActivo.id}`
+      );
+
+      const todasCats = await db.categorias.toArray();
+      let generalId: number | undefined = catsDelPdv.find(
+        (c) => c.nombre.toLowerCase() === 'general'
+      )?.id;
+
+      const asegurarGeneral = async (): Promise<number> => {
+        if (generalId) return generalId;
+        generalId = await db.categorias.add({
+          puntoDeVentaId: pdvActivo.id!,
+          nombre: 'General',
+          descripcion: 'Categoría por defecto',
+          creadoEn: new Date(),
+        });
+        return generalId;
+      };
+
+      let reparados = 0;
+      let creadas = 0;
+
+      // 1. Productos huérfanos (categoriaId apunta a otro PDV)
+      for (const prod of huerfanos) {
+        const catOriginal = todasCats.find((c) => c.id === prod.categoriaId);
+        let catDestinoId: number | undefined;
+
+        if (catOriginal) {
+          // Buscar categoría con mismo nombre en el PDV del producto
+          const catDestino = catsDelPdv.find(
+            (c) => c.nombre.toLowerCase() === catOriginal.nombre.toLowerCase()
+          );
+          if (catDestino) {
+            catDestinoId = catDestino.id;
+          } else {
+            // Crear la categoría en el PDV del producto
+            catDestinoId = await db.categorias.add({
+              puntoDeVentaId: pdvActivo.id!,
+              nombre: catOriginal.nombre,
+              descripcion: catOriginal.descripcion,
+              creadoEn: new Date(),
+            });
+            creadas++;
+          }
+        } else {
+          // La categoría ya no existe en ningún PDV → usar General
+          catDestinoId = await asegurarGeneral();
+        }
+
+        if (catDestinoId) {
+          await db.productos.update(prod.id!, { categoriaId: catDestinoId });
+          reparados++;
+        }
+      }
+
+      // 2. Productos sin categoría
+      for (const prod of sinCategoria) {
+        const gid = await asegurarGeneral();
+        await db.productos.update(prod.id!, { categoriaId: gid });
+        reparados++;
+      }
+
+      if (reparados > 0) {
+        console.log(`[categorias] ✅ ${reparados} productos reparados, ${creadas} categorías creadas`);
+        await recargar();
+      }
+    };
+
+    reparar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdvActivo?.id, cargando, categorias.length, productos.length]);
 
   useEffect(() => {
     setCargando(true);
@@ -341,32 +433,49 @@ export function Categorias() {
       toast.error('Error al eliminar', e?.message);
     }
   };
-
-  const handleImagenChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleImagenChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget; // ← capturar ANTES del async
+    const file = input.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Imagen muy grande', 'Máximo 2 MB');
-      if (e.target) e.target.value = '';
-      return;
-    }
+
+    // Validar solo tipo, NO tamaño
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       toast.error('Formato no válido', 'Usa JPG, PNG o WEBP');
-      if (e.target) e.target.value = '';
+      input.value = '';
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setProdForm((prev) => ({ ...prev, imagen: reader.result as string }));
-    };
-    reader.readAsDataURL(file);
+
+    try {
+      // Comprimir: máx 1200px, calidad 0.8, objetivo ~300KB
+      const comprimida = await imageCompression(file, {
+        maxWidthOrHeight: 1200,
+        initialQuality: 0.8,
+        maxSizeMB: 0.3,
+        useWebWorker: true,
+      });
+
+      // Convertir a base64
+      const reader = new FileReader();
+      reader.onload = () => {
+        setProdForm((prev) => ({ ...prev, imagen: reader.result as string }));
+      };
+      reader.onerror = () => {
+        toast.error('Error al leer imagen');
+      };
+      reader.readAsDataURL(comprimida);
+    } catch (err: any) {
+      toast.error('Error al procesar imagen', err?.message ?? 'Intenta con otra foto');
+    } finally {
+      input.value = ''; // ← limpiar SIEMPRE, con la referencia capturada
+    }
   };
 
   const quitarImagen = () => {
     setProdForm((prev) => ({ ...prev, imagen: undefined }));
-    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
-
   // ===== RENDER: SIN PDV =====
   if (!pdvActivo) {
     return (
