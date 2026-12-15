@@ -25,6 +25,7 @@
     "browser-image-compression": "^2.0.2",
     "chart.js": "^4.6.1",
     "dexie": "^4.4.7",
+    "heic2any": "^0.0.4",
     "html5-qrcode": "^2.3.9",
     "jsbarcode": "^3.12.3",
     "jspdf": "^4.2.1",
