@@ -33,6 +33,14 @@ interface DevolucionesProps {
   usuarioActual: Usuario;
 }
 
+/** Genera un resumen legible de los productos de una venta */
+function resumenVenta(v: Venta): string {
+  if (!v.items || v.items.length === 0) return 'Sin productos';
+  const visibles = v.items.slice(0, 2).map((it) => `${it.cantidad}x ${it.productoNombre}`);
+  const resto = v.items.length - visibles.length;
+  return visibles.join(', ') + (resto > 0 ? ` +${resto} más` : '');
+}
+
 export function Devoluciones({ usuarioActual }: DevolucionesProps) {
   const { pdvActivo, modoTodos } = usePDV();
 
@@ -62,7 +70,6 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
         db.ventas.toArray(),
       ]);
       setDevoluciones(devs.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()));
-      // Solo ventas completadas que NO hayan sido devueltas
       setVentas(vts.filter(v => v.estado === 'completada'));
     } catch (e) {
       console.error('[devoluciones] Error:', e);
@@ -83,11 +90,13 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
 
   const ventasDisponibles = useMemo(() => {
     const ventasConDevolucion = new Set(devoluciones.map((d) => d.ventaId));
-    return ventas.filter(
-      (v) =>
-        (!pdvActivo || v.puntoDeVentaId === pdvActivo.id) &&
-        !ventasConDevolucion.has(v.id!)
-    );
+    return ventas
+      .filter(
+        (v) =>
+          (!pdvActivo || v.puntoDeVentaId === pdvActivo.id) &&
+          !ventasConDevolucion.has(v.id!)
+      )
+      .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
   }, [ventas, devoluciones, pdvActivo]);
 
   const ventaSeleccionada = useMemo(
@@ -148,7 +157,6 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
     setGuardando(true);
     try {
       await db.transaction('rw', db.devoluciones, db.productos, db.clientes, db.ventas, db.movimientosInventario, async () => {
-        // 1. Registrar la devolución
         await db.devoluciones.add({
           ventaId: ventaSeleccionada.id!,
           productoId: itemSeleccionado.productoId,
@@ -161,7 +169,6 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
           puntoDeVentaId: pdvActivo.id!
         });
 
-        // 2. Devolver el stock
         const prod = await db.productos.get(itemSeleccionado.productoId);
         if (prod) {
           const stockNuevo = prod.stockActual + cantidad;
@@ -180,7 +187,6 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
           });
         }
 
-        // 3. Si era fiado, restar de la deuda
         if (ventaSeleccionada.esFiado && ventaSeleccionada.clienteId) {
           const cli = await db.clientes.get(ventaSeleccionada.clienteId);
           if (cli) {
@@ -196,6 +202,8 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
         usuarioNombre: usuarioActual.nombre,
         detalles: `${cantidad} u. - ${form.motivo}`,
       });
+
+      window.dispatchEvent(new Event('productos-cambiados'));
 
       toast.ok('Devolución registrada', 'Stock y saldo actualizados');
       await recargar();
@@ -358,21 +366,32 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
         <div className="space-y-4">
           <div>
             <label className="text-xs text-slate-400 mb-1.5 block">Venta</label>
-            <Select value={form.ventaId} onChange={(e) => setForm({ ...form, ventaId: e.target.value, itemIndex: '', cantidad: '' })}>
-              <option value="">Seleccionar venta...</option>
+            <Select
+              value={form.ventaId}
+              onChange={(e) => setForm({ ...form, ventaId: e.target.value, itemIndex: '', cantidad: '' })}
+            >
+              <option value="">Seleccionar venta…</option>
               {ventasDisponibles.map((v) => (
                 <option key={v.id} value={v.id}>
-                  #{v.id} — {new Date(v.fecha).toLocaleDateString('es')} — {formatCurrency(v.total)} CUP
+                  #{v.id} · {resumenVenta(v)} · {formatCurrency(v.total)} — {new Date(v.fecha).toLocaleDateString('es')}
                 </option>
               ))}
             </Select>
+            {ventasDisponibles.length === 0 && (
+              <p className="text-xs text-slate-500 mt-1.5">
+                No hay ventas disponibles para devolver (todas ya fueron devueltas o no hay ventas en este PDV).
+              </p>
+            )}
           </div>
 
           {ventaSeleccionada && ventaSeleccionada.items && (
             <div>
               <label className="text-xs text-slate-400 mb-1.5 block">Producto</label>
-              <Select value={form.itemIndex} onChange={(e) => setForm({ ...form, itemIndex: e.target.value, cantidad: '' })}>
-                <option value="">Seleccionar producto...</option>
+              <Select
+                value={form.itemIndex}
+                onChange={(e) => setForm({ ...form, itemIndex: e.target.value, cantidad: '' })}
+              >
+                <option value="">Seleccionar producto…</option>
                 {ventaSeleccionada.items.map((item, idx) => (
                   <option key={idx} value={String(idx)}>
                     {item.productoNombre} — {item.cantidad} u — {formatCurrency(item.precioUnitario)} CUP/u
@@ -387,13 +406,25 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-slate-400 mb-1.5 block">Cantidad a devolver</label>
-                  <Input type="number" value={form.cantidad} onChange={(e) => setForm({ ...form, cantidad: e.target.value })} placeholder="0" min="1" max={itemSeleccionado.cantidad} className="tabular-nums" autoFocus />
+                  <Input
+                    type="number"
+                    value={form.cantidad}
+                    onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
+                    placeholder="0"
+                    min="1"
+                    max={itemSeleccionado.cantidad}
+                    className="tabular-nums"
+                    autoFocus
+                  />
                   <p className="text-xs text-slate-500 mt-1.5">Máximo: {itemSeleccionado.cantidad} u.</p>
                 </div>
                 <div>
                   <label className="text-xs text-slate-400 mb-1.5 block">Motivo</label>
-                  <Select value={form.motivo} onChange={(e) => setForm({ ...form, motivo: e.target.value })}>
-                    <option value="">Seleccionar motivo...</option>
+                  <Select
+                    value={form.motivo}
+                    onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+                  >
+                    <option value="">Seleccionar motivo…</option>
                     {motivosDevolucion.map((m) => <option key={m} value={m}>{m}</option>)}
                   </Select>
                 </div>

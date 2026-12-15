@@ -19,6 +19,8 @@ import { PuntoDeVentaProvider } from './contexts/PuntoDeVentaContext';
 import { AppShell } from './layout/AppShell';
 import { Sidebar } from './layout/Sidebar';
 import { PageHeader } from './layout/PageHeader';
+import { NotificationProvider } from './contexts/NotificationContext';
+import { recargarUnidadesCache } from './db';
 
 // ============ LAZY: Pantallas ============
 const Login = lazy(() => import('./pages/Login'));
@@ -150,7 +152,7 @@ function App() {
       } catch (e) {
         console.warn('[update] Error en verificación:', e);
       }
-
+      await recargarUnidadesCache();
       // 1) Seed inicial (solo actuará si la DB sigue vacía tras el intento de restauración)
       try {
         let pdvs = await db.puntosDeVenta.toArray();
@@ -222,7 +224,12 @@ function App() {
       }
     })();
   }, []);
-
+  // Recargar unidades globales
+  useEffect(() => {
+    const reload = () => recargarUnidadesCache();
+    window.addEventListener('unidades-cambiadas', reload);
+    return () => window.removeEventListener('unidades-cambiadas', reload);
+  }, []);
   // ===== APLICAR PREFERENCIAS VISUALES =====
   useEffect(() => {
     aplicarPreferenciasVisuales(prefs);
@@ -424,13 +431,15 @@ function App() {
   if (estado === 'bienvenida') {
     return (
       <ThemeProvider>
-        <Suspense fallback={<PageLoader />}>
-          <WelcomeScreen
-            onComenzarPrueba={comenzarPrueba}
-            onActivarLicencia={irAActivar}
-          />
-        </Suspense>
-        <ToastContainer />
+        <NotificationProvider>
+          <Suspense fallback={<PageLoader />}>
+            <WelcomeScreen
+              onComenzarPrueba={comenzarPrueba}
+              onActivarLicencia={irAActivar}
+            />
+          </Suspense>
+          <ToastContainer />
+        </NotificationProvider>
       </ThemeProvider>
     );
   }
@@ -438,16 +447,18 @@ function App() {
   if (estado === 'activar') {
     return (
       <ThemeProvider>
-        <Suspense fallback={<PageLoader />}>
-          <ActivarLicencia
-            bloqueada={false}
-            onActivar={async () => {
-              await refrescarInfoLicencia();
-              setEstado('login');
-            }}
-          />
-        </Suspense>
-        <ToastContainer />
+        <NotificationProvider>
+          <Suspense fallback={<PageLoader />}>
+            <ActivarLicencia
+              bloqueada={false}
+              onActivar={async () => {
+                await refrescarInfoLicencia();
+                setEstado('login');
+              }}
+            />
+          </Suspense>
+          <ToastContainer />
+        </NotificationProvider>
       </ThemeProvider>
     );
   }
@@ -455,16 +466,18 @@ function App() {
   if (estado === 'bloqueado') {
     return (
       <ThemeProvider>
-        <Suspense fallback={<PageLoader />}>
-          <ActivarLicencia
-            bloqueada={true}
-            onActivar={async () => {
-              await refrescarInfoLicencia();
-              setEstado('login');
-            }}
-          />
-        </Suspense>
-        <ToastContainer />
+        <NotificationProvider>
+          <Suspense fallback={<PageLoader />}>
+            <ActivarLicencia
+              bloqueada={true}
+              onActivar={async () => {
+                await refrescarInfoLicencia();
+                setEstado('login');
+              }}
+            />
+          </Suspense>
+          <ToastContainer />
+        </NotificationProvider>
       </ThemeProvider>
     );
   }
@@ -473,22 +486,26 @@ function App() {
     if (prefs.kiosco.activo && !mostrarLoginKiosco) {
       return (
         <ThemeProvider>
-          <Suspense fallback={<PageLoader />}>
-            <Kiosco
-              config={prefs.kiosco}
-              onIniciarSesion={() => setMostrarLoginKiosco(true)}
-            />
-          </Suspense>
-          <ToastContainer />
+          <NotificationProvider>
+            <Suspense fallback={<PageLoader />}>
+              <Kiosco
+                config={prefs.kiosco}
+                onIniciarSesion={() => setMostrarLoginKiosco(true)}
+              />
+            </Suspense>
+            <ToastContainer />
+          </NotificationProvider>
         </ThemeProvider>
       );
     }
     return (
       <ThemeProvider>
-        <Suspense fallback={<PageLoader />}>
-          <Login onLogin={handleLogin} />
-        </Suspense>
-        <ToastContainer />
+        <NotificationProvider>
+          <Suspense fallback={<PageLoader />}>
+            <Login onLogin={handleLogin} />
+          </Suspense>
+          <ToastContainer />
+        </NotificationProvider>
       </ThemeProvider>
     );
   }

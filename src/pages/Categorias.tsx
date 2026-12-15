@@ -23,14 +23,14 @@ import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
-import { db, stockTotalProducto } from '@/db';
-import type { Categoria, Producto } from '@/db';
+import { db, permiteFracciones, stockTotalProducto } from '@/db';
+import type { Categoria, Producto, UnidadMedida } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import imageCompression from 'browser-image-compression';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
-
-type UnidadMedida = 'unidad' | 'kg' | 'lb' | 'litro' | 'docena' | 'metro';
+import { limpiarGeneralSiVacia } from '@/utils/limpiarGeneral';
+import { recargarUnidadesCache } from '@/db';
 
 export function Categorias() {
   const { pdvActivo } = usePDV();
@@ -55,13 +55,16 @@ export function Categorias() {
   const [editProdId, setEditProdId] = useState<number | null>(null);
   const [deleteProdId, setDeleteProdId] = useState<number | null>(null);
   const [guardandoProd, setGuardandoProd] = useState(false);
+  const [unidadesActivas, setUnidadesActivas] = useState<UnidadMedida[]>([]);
+
+  // 👇 unidadMedida ahora es string (abreviatura), NO UnidadMedida
   const [prodForm, setProdForm] = useState({
     nombre: '',
     precioCompra: '',
     precioVenta: '',
     stockActual: '',
     stockMinimo: '',
-    unidadMedida: 'unidad' as UnidadMedida,
+    unidadMedida: 'unidad',
     codigoBarras: '',
     fechaVencimiento: '',
     imagen: '' as string | undefined,
@@ -87,7 +90,8 @@ export function Categorias() {
       toast.error('Error al cargar datos');
     }
   };
-  // ===== AUTO-REPARAR PRODUCTOS HUÉRFANOS (transferidos sin categoría en destino) =====
+
+  // ===== AUTO-REPARAR PRODUCTOS HUÉRFANOS =====
   useEffect(() => {
     if (!pdvActivo?.id) return;
     if (cargando) return;
@@ -100,8 +104,6 @@ export function Categorias() {
       const huerfanos = productos.filter(
         (p) => p.categoriaId && !catIdsValidos.has(p.categoriaId)
       );
-
-      // También: productos sin categoriaId
       const sinCategoria = productos.filter((p) => !p.categoriaId);
 
       if (huerfanos.length === 0 && sinCategoria.length === 0) return;
@@ -129,20 +131,17 @@ export function Categorias() {
       let reparados = 0;
       let creadas = 0;
 
-      // 1. Productos huérfanos (categoriaId apunta a otro PDV)
       for (const prod of huerfanos) {
         const catOriginal = todasCats.find((c) => c.id === prod.categoriaId);
         let catDestinoId: number | undefined;
 
         if (catOriginal) {
-          // Buscar categoría con mismo nombre en el PDV del producto
           const catDestino = catsDelPdv.find(
             (c) => c.nombre.toLowerCase() === catOriginal.nombre.toLowerCase()
           );
           if (catDestino) {
             catDestinoId = catDestino.id;
           } else {
-            // Crear la categoría en el PDV del producto
             catDestinoId = await db.categorias.add({
               puntoDeVentaId: pdvActivo.id!,
               nombre: catOriginal.nombre,
@@ -152,7 +151,6 @@ export function Categorias() {
             creadas++;
           }
         } else {
-          // La categoría ya no existe en ningún PDV → usar General
           catDestinoId = await asegurarGeneral();
         }
 
@@ -162,7 +160,6 @@ export function Categorias() {
         }
       }
 
-      // 2. Productos sin categoría
       for (const prod of sinCategoria) {
         const gid = await asegurarGeneral();
         await db.productos.update(prod.id!, { categoriaId: gid });
@@ -179,10 +176,23 @@ export function Categorias() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pdvActivo?.id, cargando, categorias.length, productos.length]);
 
+  // ===== CARGAR UNIDADES DE MEDIDA =====
+  useEffect(() => {
+    const cargar = async () => {
+      const todas = await recargarUnidadesCache();
+      setUnidadesActivas(todas.filter((u) => u.activa));
+    };
+    cargar();
+    const reload = () => cargar();
+    window.addEventListener('unidades-cambiadas', reload);
+    return () => window.removeEventListener('unidades-cambiadas', reload);
+  }, []);
+
   useEffect(() => {
     setCargando(true);
     recargar().finally(() => setCargando(false));
   }, [pdvActivo?.id]);
+
   useEffect(() => {
     const reload = () => recargar();
     window.addEventListener('productos-cambiados', reload);
@@ -190,7 +200,6 @@ export function Categorias() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pdvActivo?.id]);
 
-  // Cuando se recargan productos, si una categoría activa ya no existe, volver al grid
   useEffect(() => {
     if (categoriaActiva && vista === 'productos') {
       const existe = categorias.find((c) => c.id === categoriaActiva.id);
@@ -266,7 +275,16 @@ export function Categorias() {
         });
         toast.ok('Categoría creada', form.nombre);
       }
+
       await recargar();
+
+      if (!editId) {
+        const borrada = await limpiarGeneralSiVacia(pdvActivo.id);
+        if (borrada) {
+          await recargar();
+        }
+      }
+
       setModalOpen(false);
     } catch (e: any) {
       console.error('[categorias] Error guardando:', e);
@@ -282,7 +300,6 @@ export function Categorias() {
       const prods = productosDeCategoria(deleteCatId);
       const cat = categorias.find((c) => c.id === deleteCatId);
 
-      // Eliminar productos asociados
       if (prods.length > 0) {
         await Promise.all(prods.map((p) => db.productos.delete(p.id!)));
       }
@@ -296,7 +313,6 @@ export function Categorias() {
         prods.length > 0 ? `${prods.length} producto${prods.length !== 1 ? 's' : ''} también` : undefined
       );
 
-      // Si era la categoría activa, volver al grid
       if (categoriaActiva?.id === deleteCatId) {
         setVista('grid');
         setCategoriaActiva(null);
@@ -335,7 +351,7 @@ export function Categorias() {
       precioVenta: String(prod.precioVenta ?? 0),
       stockActual: String(prod.stockActual ?? 0),
       stockMinimo: String(prod.stockMinimo ?? 0),
-      unidadMedida: ((prod.unidadMedida ?? 'unidad') as UnidadMedida),
+      unidadMedida: prod.unidadMedida ?? 'unidad',
       codigoBarras: prod.codigoBarras ?? '',
       fechaVencimiento: prod.fechaVencimiento
         ? new Date(prod.fechaVencimiento).toISOString().split('T')[0]
@@ -345,8 +361,7 @@ export function Categorias() {
     setModalProdOpen(true);
   };
 
-  const permiteDecimales = (u: UnidadMedida) =>
-    ['kg', 'lb', 'litro', 'metro'].includes(u);
+  const permiteDecimales = (u: string) => permiteFracciones(u);
 
   const guardarProd = async () => {
     if (!prodForm.nombre.trim() || !categoriaActiva || !pdvActivo?.id) return;
@@ -383,8 +398,6 @@ export function Categorias() {
         });
         toast.ok('Producto actualizado', prodForm.nombre);
       } else {
-        // 👇 Los compuestos/ingredientes se manejan ahora en Ficha de Costo.
-        // No enviamos esCompuesto ni componentes al crear producto.
         await db.productos.add({
           puntoDeVentaId: pdvActivo.id,
           categoriaId: categoriaActiva.id!,
@@ -433,12 +446,12 @@ export function Categorias() {
       toast.error('Error al eliminar', e?.message);
     }
   };
+
   const handleImagenChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const input = e.currentTarget; // ← capturar ANTES del async
+    const input = e.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
 
-    // Validar solo tipo, NO tamaño
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       toast.error('Formato no válido', 'Usa JPG, PNG o WEBP');
       input.value = '';
@@ -446,7 +459,6 @@ export function Categorias() {
     }
 
     try {
-      // Comprimir: máx 1200px, calidad 0.8, objetivo ~300KB
       const comprimida = await imageCompression(file, {
         maxWidthOrHeight: 1200,
         initialQuality: 0.8,
@@ -454,7 +466,6 @@ export function Categorias() {
         useWebWorker: true,
       });
 
-      // Convertir a base64
       const reader = new FileReader();
       reader.onload = () => {
         setProdForm((prev) => ({ ...prev, imagen: reader.result as string }));
@@ -466,7 +477,7 @@ export function Categorias() {
     } catch (err: any) {
       toast.error('Error al procesar imagen', err?.message ?? 'Intenta con otra foto');
     } finally {
-      input.value = ''; // ← limpiar SIEMPRE, con la referencia capturada
+      input.value = '';
     }
   };
 
@@ -476,6 +487,7 @@ export function Categorias() {
       fileInputRef.current.value = '';
     }
   };
+
   // ===== RENDER: SIN PDV =====
   if (!pdvActivo) {
     return (
@@ -762,7 +774,7 @@ export function Categorias() {
                   >
                     <ImageIcon className="w-8 h-8" />
                     <span className="text-xs">Subir imagen</span>
-                    <span className="text-xs text-slate-600">JPG, PNG (max 2MB)</span>
+                    <span className="text-xs text-slate-600">JPG, PNG</span>
                   </button>
                 )}
                 <input
@@ -867,19 +879,16 @@ export function Categorias() {
                   </label>
                   <Select
                     value={prodForm.unidadMedida}
-                    onChange={(e) =>
-                      setProdForm({
-                        ...prodForm,
-                        unidadMedida: e.target.value as UnidadMedida,
-                      })
-                    }
+                    onChange={(e) => setProdForm({ ...prodForm, unidadMedida: e.target.value })}
                   >
-                    <option value="unidad">Unidad</option>
-                    <option value="kg">Kilogramo (kg)</option>
-                    <option value="lb">Libra (lb)</option>
-                    <option value="litro">Litro</option>
-                    <option value="docena">Docena</option>
-                    <option value="metro">Metro</option>
+                    {unidadesActivas.map((u) => (
+                      <option key={u.id} value={u.abreviatura}>
+                        {u.nombre} ({u.abreviatura})
+                      </option>
+                    ))}
+                    {prodForm.unidadMedida && !unidadesActivas.some((u) => u.abreviatura === prodForm.unidadMedida) && (
+                      <option value={prodForm.unidadMedida}>{prodForm.unidadMedida} (inactiva)</option>
+                    )}
                   </Select>
                 </div>
                 <div>

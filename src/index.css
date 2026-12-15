@@ -180,7 +180,7 @@ input[type='number'] {
     min-width: 36rem;
   }
 
-  .app-main :where([class*='max-w-']) {
+  .app-main :where([class*='max-w-']):not(.absolute):not(.fixed) {
     max-width: 100%;
   }
 }

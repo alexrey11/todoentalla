@@ -16,7 +16,6 @@ import {
   Save,
   AlertTriangle,
   Bell,
-
   Zap,
   Lock,
   Clock,
@@ -32,16 +31,19 @@ import {
   Crown,
   Hourglass,
   Info,
+  Ruler,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Select, Modal } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
+import { usePDV } from '@/contexts/PuntoDeVentaContext';
 
 import { db } from '@/db';
 import type { Usuario } from '@/db';
 import { activarLicencia, obtenerInfoLicencia } from '@/utils/trialUtils';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { useBateria } from '@/hooks/useBateria';
+import { GestionUnidades } from '@/components/config/GestionUnidades.tsx';
 import {
   cargarPreferencias,
   guardarPreferencias,
@@ -50,7 +52,6 @@ import {
   PREFERENCIAS_DEFAULT,
   VISTAS_OPCIONALES_VENDEDOR,
   type Preferencias,
-
   type FormatoFecha,
   type FormatoHora,
   type PinLongitud,
@@ -70,6 +71,7 @@ type Seccion =
   | 'kiosco'
   | 'permisos'
   | 'menu'
+  | 'unidades'
   | 'backup';
 
 interface ConfiguracionProps {
@@ -77,8 +79,6 @@ interface ConfiguracionProps {
 }
 
 const TIPOS_IMAGEN = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'];
-
-
 
 const FORMATOS_FECHA: { id: FormatoFecha; label: string }[] = [
   { id: 'DD/MM/YYYY', label: 'DD/MM/YYYY' },
@@ -168,6 +168,7 @@ function formatearCodigo(raw: string): string {
 }
 
 export function Configuracion({ usuarioActual }: ConfiguracionProps) {
+  const { pdvActivo } = usePDV();
   const [seccion, setSeccion] = useState<Seccion>('tema');
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
   const [cargando, setCargando] = useState(true);
@@ -376,16 +377,98 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
   const importarBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setImportando(true); setMsgBackup(null);
+    setImportando(true);
+    setMsgBackup(null);
 
     try {
       const text = await file.text();
       let datos: any;
-      try { datos = JSON.parse(text); } catch {
-        setMsgBackup({ tipo: 'error', texto: 'El archivo no es un backup válido.' });
-        setImportando(false); if (e.target) e.target.value = ''; return;
+      try {
+        datos = JSON.parse(text);
+      } catch {
+        setMsgBackup({ tipo: 'error', texto: 'El archivo no es un JSON válido.' });
+        setImportando(false);
+        if (e.target) e.target.value = '';
+        return;
       }
 
+      // ============ 🔍 DETECTAR FORMATO ============
+      const productosArray = Array.isArray(datos.productos) ? datos.productos : [];
+      const esFormatoProductos =
+        productosArray.length > 0 &&
+        typeof productosArray[0]?.categoria === 'string' &&
+        productosArray[0]?.categoriaId === undefined;
+
+      // ============ FORMATO A: Importar productos ============
+      if (esFormatoProductos) {
+        if (!pdvActivo?.id) {
+          setMsgBackup({
+            tipo: 'error',
+            texto: 'Selecciona un punto de venta antes de importar productos.',
+          });
+          setImportando(false);
+          if (e.target) e.target.value = '';
+          return;
+        }
+
+        const { validarJSON, ejecutarImportacion } = await import('@/utils/importarJSON');
+
+        const validacion = await validarJSON(datos, pdvActivo.id);
+
+        if (validacion.errorGeneral) {
+          setMsgBackup({
+            tipo: 'error',
+            texto: `Error en el JSON: ${validacion.errorGeneral}`,
+          });
+          setImportando(false);
+          if (e.target) e.target.value = '';
+          return;
+        }
+
+        if (validacion.totalError > 0) {
+          setMsgBackup({
+            tipo: 'error',
+            texto: `Hay ${validacion.totalError} fila(s) con errores. Corrige el archivo antes de importar.`,
+          });
+          setImportando(false);
+          if (e.target) e.target.value = '';
+          return;
+        }
+
+        const res = await ejecutarImportacion(validacion, pdvActivo.id, {
+          crearCategoriasFaltantes: true,
+          saltarDuplicadosCodigo: true,
+          saltarDuplicadosNombre: true,
+        });
+
+        window.dispatchEvent(new Event('productos-cambiados'));
+        window.dispatchEvent(new Event('pdvs-cambiados'));
+
+        await registrarLog('backup_importado', 'Productos importados desde JSON', {
+          usuarioId: usuarioActual.id,
+          usuarioNombre: usuarioActual.nombre,
+          detalles: `${res.productosImportados} productos, ${res.categoriasCreadas} categorías nuevas`,
+        });
+
+        setMsgBackup({
+          tipo: 'ok',
+          texto:
+            `✅ Importación completa: ${res.productosImportados} productos nuevos` +
+            (res.categoriasCreadas > 0 ? `, ${res.categoriasCreadas} categorías creadas` : '') +
+            (res.productosSaltados > 0 ? `, ${res.productosSaltados} omitidos (duplicados)` : '') +
+            '.',
+        });
+
+        if (res.productosImportados > 0) {
+          setTimeout(() => window.location.reload(), 2500);
+        }
+
+        setImportando(false);
+        if (e.target) e.target.value = '';
+        return;
+      }
+
+      // ============ FORMATO B: Backup completo ============
       const tieneDatos =
         Array.isArray(datos.categorias) ||
         Array.isArray(datos.productos) ||
@@ -394,8 +477,13 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
         Array.isArray(datos.puntosDeVenta);
 
       if (!tieneDatos) {
-        setMsgBackup({ tipo: 'error', texto: 'El archivo no contiene datos de TodoenTalla.' });
-        setImportando(false); if (e.target) e.target.value = ''; return;
+        setMsgBackup({
+          tipo: 'error',
+          texto: 'El archivo no contiene datos reconocibles.',
+        });
+        setImportando(false);
+        if (e.target) e.target.value = '';
+        return;
       }
 
       const ok = confirm(
@@ -403,25 +491,33 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
         'No se borrará nada. Solo se añadirán registros nuevos y se ajustará el stock según las ventas/compras del backup.\n\n' +
         '¿Continuar?'
       );
-      if (!ok) { setImportando(false); if (e.target) e.target.value = ''; return; }
+      if (!ok) {
+        setImportando(false);
+        if (e.target) e.target.value = '';
+        return;
+      }
 
       const report = await mergeBackup(datos);
 
       const partesNuevas: string[] = [];
       Object.entries(report.nuevos).forEach(([k, v]) => partesNuevas.push(`+${v} ${k}`));
       const resumenNuevos = partesNuevas.length > 0 ? partesNuevas.join(', ') : 'nada nuevo';
-      const resumenStock = report.stockAjustado > 0
-        ? ` Stock ajustado en ${report.stockAjustado} producto${report.stockAjustado !== 1 ? 's' : ''}.`
-        : '';
-      const avisoSinMatch = report.stockSinMatch.length > 0
-        ? ` ⚠️ Sin coincidencia local: ${report.stockSinMatch.slice(0, 5).join(', ')}${report.stockSinMatch.length > 5 ? '…' : ''}.`
-        : '';
-      const avisoPDV = report.pdvRemapeados > 0
-        ? ` (${report.pdvRemapeados} PDV remapeados por nombre)`
-        : '';
+      const resumenStock =
+        report.stockAjustado > 0
+          ? ` Stock ajustado en ${report.stockAjustado} producto${report.stockAjustado !== 1 ? 's' : ''}.`
+          : '';
+      const avisoSinMatch =
+        report.stockSinMatch.length > 0
+          ? ` ⚠️ Sin coincidencia local: ${report.stockSinMatch.slice(0, 5).join(', ')}${report.stockSinMatch.length > 5 ? '…' : ''}.`
+          : '';
+      const avisoPDV =
+        report.pdvRemapeados > 0
+          ? ` (${report.pdvRemapeados} PDV remapeados por nombre)`
+          : '';
 
       await registrarLog('backup_importado', 'Backup fusionado', {
-        usuarioId: usuarioActual.id, usuarioNombre: usuarioActual.nombre,
+        usuarioId: usuarioActual.id,
+        usuarioNombre: usuarioActual.nombre,
       });
 
       const huboErrores = report.errores.length > 0;
@@ -433,9 +529,12 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       });
 
       if (report.totalNuevos > 0) {
+        window.dispatchEvent(new Event('productos-cambiados'));
+        window.dispatchEvent(new Event('pdvs-cambiados'));
         setTimeout(() => window.location.reload(), 3000);
       }
     } catch (err: any) {
+      console.error('[importar] Error:', err);
       setMsgBackup({ tipo: 'error', texto: `Error al importar: ${err?.message}` });
     } finally {
       setImportando(false);
@@ -445,8 +544,6 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
 
   const borrarDatosNegocio = async () => {
     try {
-      // 1) Borrar backups automáticos y de app-state para que la próxima
-      //    actualización NO restaure datos que el usuario quiso borrar.
       try {
         await Filesystem.rmdir({
           path: 'backups',
@@ -463,13 +560,10 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
         console.warn('[borrar-datos] No se pudieron limpiar backups:', e);
       }
 
-      // 2) Resetear el contador de auto-backup para que, cuando el usuario
-      //    vuelva a crear datos, se genere un backup fresco pronto.
       try {
         localStorage.removeItem('cc.last-auto-backup');
       } catch { /* noop */ }
 
-      // 3) Borrar datos de la DB
       await db.categorias.clear();
       await db.productos.clear();
       await db.ventas.clear();
@@ -481,7 +575,6 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       await db.compras.clear();
       await db.gastos.clear();
 
-      // 4) Registrar el evento en el log
       await registrarLog('datos_borrados', 'Datos de negocio borrados', {
         usuarioId: usuarioActual.id,
         usuarioNombre: usuarioActual.nombre,
@@ -493,6 +586,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       alert(`❌ Error: ${e?.message}`);
     }
   };
+
   const resetPrefs = async () => {
     if (!confirmarResetPrefs) { setConfirmarResetPrefs(true); return; }
     const def = await resetearPreferencias();
@@ -538,6 +632,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       base.push(
         { id: 'permisos', label: 'Permisos', icon: <Eye className="w-4 h-4" /> },
         { id: 'menu', label: 'Menú', icon: <Menu className="w-4 h-4" /> },
+        { id: 'unidades', label: 'Unidades', icon: <Ruler className="w-4 h-4" /> },
       );
     }
     base.push({ id: 'backup', label: 'Backup', icon: <Database className="w-4 h-4" /> });
@@ -558,10 +653,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
     );
   }
 
-  // Items del menú para la sección "Menu oculto"
   const todosLosItems = navSections.flatMap((sec) => sec.items);
 
-  // Estado de licencia
   const estadoLic = (() => {
     if (esMaster) return {
       icon: <Crown className="w-6 h-6" />,
@@ -679,7 +772,6 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
               <h3 className="text-sm font-semibold text-white mb-1">Tema visual</h3>
               <p className="text-xs text-slate-500 mb-4">Personaliza la apariencia de la interfaz</p>
               <div className="space-y-1">
-
                 <ConfigRow icon={<Zap className="w-4 h-4" />} label="Modo compacto" description="Reduce el espaciado entre elementos">
                   <Toggle value={prefs.modoCompacto} onChange={() => togglePref('modoCompacto')} />
                 </ConfigRow>
@@ -690,7 +782,6 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                   <Toggle value={prefs.mostrarIA} onChange={() => togglePref('mostrarIA')} />
                 </ConfigRow>
 
-                {/* Modo ahorro */}
                 <ConfigRow
                   icon={<Battery className="w-4 h-4" />}
                   label="Modo ahorro"
@@ -916,7 +1007,6 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                         />
                       </div>
 
-                      {/* Logo */}
                       <div>
                         <label className="text-xs font-medium text-slate-400 mb-1.5 block">Logo del kiosco</label>
                         {prefs.kiosco.logoUrl ? (
@@ -989,7 +1079,6 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                         )}
                       </div>
 
-                      {/* Color tema */}
                       <div>
                         <label className="text-xs font-medium text-slate-400 mb-1.5 block">Color de tema</label>
                         <div className="flex flex-wrap items-center gap-2">
@@ -1129,6 +1218,11 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                 </p>
               </div>
             </Card>
+          )}
+
+          {/* ===== UNIDADES DE MEDIDA ===== 👈 NUEVO BLOQUE */}
+          {seccion === 'unidades' && esAdminOJefe && (
+            <GestionUnidades />
           )}
 
           {/* ===== BACKUP ===== */}

@@ -4,6 +4,7 @@
 
 import { db } from '../db';
 import type { Producto } from '../db';
+import { limpiarGeneralSiVacia } from './limpiarGeneral';
 
 // ============ TIPOS ============
 export interface ProductoImport {
@@ -366,7 +367,7 @@ export async function ejecutarImportacion(
         await db.productos.bulkAdd(aInsertar);
         res.productosImportados = aInsertar.length;
     }
-
+    await limpiarGeneralSiVacia(pdvId);
     return res;
 }
 

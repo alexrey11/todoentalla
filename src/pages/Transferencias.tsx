@@ -16,6 +16,7 @@ import { db, stockTotalProducto } from '@/db';
 import type { Producto, PuntoDeVenta, MovimientoInventario, Usuario } from '@/db';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
+import { limpiarGeneralSiVacia } from '@/utils/limpiarGeneral';
 
 interface TransferenciasProps {
   usuarioActual: Usuario;
@@ -158,9 +159,11 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                   descripcion: categoriaOrigen.descripcion,
                   creadoEn: new Date(),
                 });
+                await limpiarGeneralSiVacia(destinoId);
               }
             } else {
               // Sin categoría origen → usar/crear "General" en el destino
+              // (ya no creamos "General"; si no hay categorías reales, usamos la primera que exista)
               const generalDestino = await db.categorias
                 .where('puntoDeVentaId')
                 .equals(destinoId)
