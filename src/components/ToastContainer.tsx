@@ -50,7 +50,7 @@ export default function ToastContainer() {
     return (
         <>
             <style>{CSS}</style>
-            <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[200] flex flex-col items-end gap-2 px-4 md:bottom-6 md:px-6">
+            <div className="pointer-events-none fixed inset-x-0 z-[200] flex flex-col items-end gap-2 px-4 md:px-6 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]">
                 {items.map(t => {
                     const c = COLOR[t.type];
                     return (

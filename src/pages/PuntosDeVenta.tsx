@@ -11,12 +11,14 @@ import {
   Check,
   Layers,
   AlertTriangle,
+  Star,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { Card, Button, Badge, Input, Modal, EmptyState } from '@/components/ui';
+import { Card, Button, Badge, Input, Modal, EmptyState, Select } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { db } from '@/db';
 import type { PuntoDeVenta, Usuario } from '@/db';
+import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 
@@ -25,6 +27,9 @@ interface PuntosDeVentaProps {
 }
 
 export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
+  // ✅ Nombres reales de tu contexto
+  const { pdvActivo, modoTodos, cambiarPDV, activarModoTodos, recargarPDV } = usePDV();
+
   const [puntos, setPuntos] = useState<PuntoDeVenta[]>([]);
   const [categorias, setCategorias] = useState<any[]>([]);
   const [productos, setProductos] = useState<any[]>([]);
@@ -56,6 +61,8 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       setPuntos(pdvs);
       setCategorias(cats);
       setProductos(prods);
+      // 👇 Avisar a Transferencias, Sidebar, etc.
+      window.dispatchEvent(new Event('pdvs-cambiados'));
     } catch (e) {
       console.error('[pdv] Error:', e);
       toast.error('Error al cargar datos');
@@ -65,6 +72,13 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
   useEffect(() => {
     setCargando(true);
     recargar().finally(() => setCargando(false));
+  }, []);
+
+  // Refrescar si otro componente crea/edita/borra un PDV
+  useEffect(() => {
+    const reload = () => { recargar(); };
+    window.addEventListener('pdvs-cambiados', reload);
+    return () => window.removeEventListener('pdvs-cambiados', reload);
   }, []);
 
   // ===== HANDLERS =====
@@ -122,6 +136,8 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       }
 
       await recargar();
+      // 👇 Refrescar el contexto global (Sidebar, Transferencias, etc.)
+      await recargarPDV();
       setModalOpen(false);
     } catch (e: any) {
       toast.error('Error al guardar', e?.message);
@@ -136,7 +152,6 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       const pdv = puntos.find(p => p.id === deleteId);
       if (!pdv) return;
 
-      // Bloquear si tiene ventas asociadas
       const ventas = await db.ventas.where('puntoDeVentaId').equals(deleteId).count();
       if (ventas > 0) {
         toast.error('No se puede eliminar', `Este PDV tiene ${ventas} ventas registradas.`);
@@ -151,6 +166,7 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       });
       toast.ok('PDV eliminado');
       await recargar();
+      await recargarPDV();
       setDeleteId(null);
     } catch (e: any) {
       toast.error('Error al eliminar', e?.message);
@@ -162,9 +178,24 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       await db.puntosDeVenta.update(pdv.id!, { activo: !pdv.activo });
       toast.ok(!pdv.activo ? 'PDV activado' : 'PDV desactivado', pdv.nombre);
       await recargar();
+      await recargarPDV();
     } catch (e: any) {
       toast.error('Error al cambiar estado', e?.message);
     }
+  };
+
+  // ✅ Activar como PDV actual usando el contexto real
+  const activarComoActual = (pdv: PuntoDeVenta) => {
+    if (!pdv.activo) {
+      toast.warn('PDV inactivo', 'Actívalo antes de usarlo como actual');
+      return;
+    }
+    if (!modoTodos && pdvActivo?.id === pdv.id) {
+      toast.info('Ya es el PDV actual');
+      return;
+    }
+    cambiarPDV(pdv);
+    toast.ok('PDV activo', `Ahora operas en: ${pdv.nombre}`);
   };
 
   const getProductosCount = (pdvId: number) =>
@@ -281,6 +312,10 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
   }
 
   // ===== VISTA INDIVIDUAL =====
+  const puedeVerTodos = usuarioActual.rol === 'admin' || usuarioActual.rol === 'jefe';
+  const mostrarSelector = puntos.length > 1;
+  const valorSelector = modoTodos ? '__todos__' : String(pdvActivo?.id ?? '');
+
   return (
     <div className="animate-fade-in">
       <PageHeader
@@ -304,75 +339,148 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
         }
       />
 
+      {/* Selector rápido de PDV activo */}
+      {mostrarSelector && (
+        <Card className="mt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex items-center gap-2 shrink-0">
+              <Star className="w-4 h-4 text-amber-400" />
+              <span className="text-sm font-medium text-slate-200">PDV actual:</span>
+            </div>
+            <Select
+              value={valorSelector}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === '__todos__') {
+                  activarModoTodos();
+                  toast.ok('Modo "Todos"', 'Verás datos de todos los PDVs');
+                  return;
+                }
+                const pdv = puntos.find((p) => p.id === Number(v));
+                if (pdv) activarComoActual(pdv);
+              }}
+              className="flex-1"
+            >
+              {!puntos.some((p) => p.id === pdvActivo?.id) && !modoTodos && (
+                <option value="">Seleccionar PDV…</option>
+              )}
+              {puntos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.icono || '🏪'} {p.nombre}
+                  {!p.activo ? ' (inactivo)' : ''}
+                </option>
+              ))}
+              {puedeVerTodos && (
+                <option value="__todos__">📊 Todos los PDVs</option>
+              )}
+            </Select>
+          </div>
+        </Card>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-        {puntos.map((pdv) => (
-          <Card key={pdv.id} hoverable className="flex flex-col">
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-11 h-11 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-2xl">
-                {pdv.icono || '🏪'}
+        {puntos.map((pdv) => {
+          const esActual = !modoTodos && pdvActivo?.id === pdv.id;
+          return (
+            <Card
+              key={pdv.id}
+              hoverable
+              className={cn('flex flex-col', esActual && 'ring-2 ring-blue-500/50')}
+            >
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-11 h-11 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-2xl">
+                  {pdv.icono || '🏪'}
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <Badge variant={pdv.activo ? 'success' : 'danger'} dot>
+                    {pdv.activo ? 'Activo' : 'Inactivo'}
+                  </Badge>
+                  {esActual && (
+                    <Badge variant="info">
+                      <Star className="w-3 h-3 mr-1" />
+                      Actual
+                    </Badge>
+                  )}
+                </div>
               </div>
-              <Badge variant={pdv.activo ? 'success' : 'danger'} dot>
-                {pdv.activo ? 'Activo' : 'Inactivo'}
-              </Badge>
-            </div>
 
-            <h3 className="text-base font-semibold text-white mb-1">{pdv.nombre}</h3>
+              <h3 className="text-base font-semibold text-white mb-1">{pdv.nombre}</h3>
 
-            <div className="space-y-1.5 text-sm text-slate-400 flex-1">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-slate-500 shrink-0" />
-                <span className="truncate">{pdv.direccion || 'Sin dirección'}</span>
+              <div className="space-y-1.5 text-sm text-slate-400 flex-1">
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-slate-500 shrink-0" />
+                  <span className="truncate">{pdv.direccion || 'Sin dirección'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-slate-500 shrink-0" />
+                  <span>{pdv.telefono || 'Sin teléfono'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Percent className="w-4 h-4 text-slate-500 shrink-0" />
+                  <span>Impuesto: {pdv.impuestoPorcentaje || 0}%</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-slate-500 shrink-0" />
-                <span>{pdv.telefono || 'Sin teléfono'}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Percent className="w-4 h-4 text-slate-500 shrink-0" />
-                <span>Impuesto: {pdv.impuestoPorcentaje || 0}%</span>
-              </div>
-            </div>
 
-            <div className="flex items-center gap-4 mt-4 pt-4 border-t border-white/10">
-              <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                <Package className="w-3.5 h-3.5" />
-                <span>{getProductosCount(pdv.id!)} productos</span>
+              <div className="flex items-center gap-4 mt-4 pt-4 border-t border-white/10">
+                <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                  <Package className="w-3.5 h-3.5" />
+                  <span>{getProductosCount(pdv.id!)} productos</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>{getCategoriasCount(pdv.id!)} categorías</span>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                <Layers className="w-3.5 h-3.5" />
-                <span>{getCategoriasCount(pdv.id!)} categorías</span>
-              </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2 mt-4">
-              <Button
-                variant="secondary"
-                size="sm"
-                fullWidth
-                leftIcon={<Pencil className="w-3.5 h-3.5" />}
-                onClick={() => abrirEditar(pdv)}
-              >
-                Editar
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => toggleActivo(pdv)}
-                className={cn(pdv.activo ? 'text-emerald-400' : 'text-slate-400')}
-              >
-                {pdv.activo ? 'Desactivar' : 'Activar'}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setDeleteId(pdv.id!)}
-                className="text-slate-500 hover:text-red-400"
-              >
-                <Trash2 className="w-4 h-4" />
-              </Button>
-            </div>
-          </Card>
-        ))}
+              {/* Activar como PDV actual */}
+              {!esActual && pdv.activo && (
+                <Button
+                  size="sm"
+                  fullWidth
+                  className="mt-3"
+                  leftIcon={<Star className="w-3.5 h-3.5" />}
+                  onClick={() => activarComoActual(pdv)}
+                >
+                  Activar como PDV actual
+                </Button>
+              )}
+              {esActual && (
+                <div className="mt-3 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-xs font-medium text-blue-300">
+                  <Check className="w-3.5 h-3.5" />
+                  Estás operando en este PDV
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 mt-3">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  fullWidth
+                  leftIcon={<Pencil className="w-3.5 h-3.5" />}
+                  onClick={() => abrirEditar(pdv)}
+                >
+                  Editar
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => toggleActivo(pdv)}
+                  className={cn(pdv.activo ? 'text-emerald-400' : 'text-slate-400')}
+                >
+                  {pdv.activo ? 'Desactivar' : 'Activar'}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDeleteId(pdv.id!)}
+                  className="text-slate-500 hover:text-red-400"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            </Card>
+          );
+        })}
       </div>
 
       {puntos.length === 0 && (

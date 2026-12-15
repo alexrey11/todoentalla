@@ -23,6 +23,7 @@ import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 import { generarPDFCotizacion } from '@/utils/cotizacionPDF';
+import { guardarPDF } from '@/utils/guardarPDF';
 
 type EstadoCotizacion = 'pendiente' | 'aceptada' | 'rechazada' | 'vencida' | 'convertida';
 
@@ -53,6 +54,7 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
   const [convertId, setConvertId] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [generandoPDFId, setGenerandoPDFId] = useState<number | null>(null);
 
   const [clienteNombre, setClienteNombre] = useState('');
   const [items, setItems] = useState<ItemCarrito[]>([]);
@@ -146,7 +148,7 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
       await db.cotizaciones.add({
         numero,
         fecha: new Date(),
-        validaHasta: new Date(Date.now() + 15 * 86400000), // 15 días
+        validaHasta: new Date(Date.now() + 15 * 86400000),
         clienteNombre: clienteNombre.trim(),
         items,
         subtotal: totalNuevo,
@@ -174,7 +176,10 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
     }
   };
 
+  // 👇 Ahora usa guardarPDF (funciona en cel y web)
   const descargarPDF = async (cot: Cotizacion) => {
+    if (generandoPDFId !== null) return;
+    setGenerandoPDFId(cot.id!);
     try {
       const pdfBytes = await generarPDFCotizacion(cot, {
         nombreNegocio: cot.puntoDeVentaNombre,
@@ -182,22 +187,24 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
         direccionNegocio: pdvActivo?.direccion,
       });
 
-      // Forzamos el tipo 'any' aquí para evitar el error de TS con Uint8Array
-      const blob = new Blob([pdfBytes as any], { type: 'application/pdf' });
+      const nombreArchivo = `${cot.numero.replace(/[^\w\-]+/g, '_')}_${cot.clienteNombre.replace(/[^\w\-]+/g, '_')}.pdf`;
 
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${cot.numero}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const res = await guardarPDF({
+        nombreArchivo,
+        contenido: pdfBytes as unknown as Uint8Array,
+        titulo: `Cotización ${cot.numero}`,
+      });
 
-      toast.ok('PDF descargado');
+      if (res.ok) {
+        toast.ok('PDF guardado', res.mensaje);
+      } else {
+        toast.error('Error al guardar PDF', res.error || res.mensaje);
+      }
     } catch (e: any) {
       console.error(e);
       toast.error('Error al generar PDF', e?.message);
+    } finally {
+      setGenerandoPDFId(null);
     }
   };
 
@@ -207,7 +214,6 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
       const cot = await db.cotizaciones.get(convertId);
       if (!cot) return;
 
-      // Guardamos en localStorage para que NuevaVenta lo cargue
       localStorage.setItem('cc.cotizacion-pendiente', JSON.stringify({
         numero: cot.numero,
         items: cot.items,
@@ -294,6 +300,7 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
           <div className="divide-y divide-white/5">
             {cotizacionesFiltradas.map((cot) => {
               const estCfg = estadoConfig[cot.estado as EstadoCotizacion];
+              const generando = generandoPDFId === cot.id;
               return (
                 <div key={cot.id} className="flex flex-col sm:flex-row sm:items-center gap-3 py-3 px-3 hover:bg-white/5 transition-colors">
                   <div className="flex-1 min-w-0">
@@ -309,8 +316,15 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
                   </div>
                   <span className="text-sm font-semibold text-white tabular-nums shrink-0">{formatCurrency(cot.total)}</span>
                   <div className="flex items-center gap-1 shrink-0">
-                    <Button variant="ghost" size="sm" leftIcon={<Download className="w-3.5 h-3.5" />} onClick={() => descargarPDF(cot)}>
-                      PDF
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<Download className="w-3.5 h-3.5" />}
+                      onClick={() => descargarPDF(cot)}
+                      loading={generando}
+                      disabled={generandoPDFId !== null}
+                    >
+                      {generando ? 'Generando…' : 'PDF'}
                     </Button>
                     {cot.estado !== 'convertida' && (
                       <Button variant="ghost" size="sm" leftIcon={<ShoppingCart className="w-3.5 h-3.5" />} onClick={() => setConvertId(cot.id!)} className="text-blue-400 hover:text-blue-300">

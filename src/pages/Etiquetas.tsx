@@ -16,6 +16,7 @@ import { formatCurrency } from '@/utils/format';
 import { db, stockTotalProducto } from '@/db';
 import type { Producto } from '@/db';
 import { toast } from '@/utils/toast';
+import { guardarPDF } from '@/utils/guardarPDF';
 
 type TamanoEtiqueta = 'small' | 'medium' | 'large';
 
@@ -55,7 +56,6 @@ export function Etiquetas() {
 
   useEffect(() => {
     db.productos.toArray().then((prods) => {
-      // Filtrar solo los que no son compuestos (opcional, pero recomendado para etiquetas)
       const filtrados = prods.filter((p) => !p.esCompuesto);
       setProductos(filtrados);
       if (filtrados.length > 0) {
@@ -86,19 +86,16 @@ export function Etiquetas() {
     setGenerando(true);
 
     try {
-      // Importaciones dinámicas para no sobrecargar el bundle inicial
       const { jsPDF } = await import('jspdf');
       const { generarBarcodeDataURL, detectarFormato } = await import('@/utils/barcode');
 
       const { mmW, mmH } = tamano;
-      // Crear un PDF con el tamaño exacto de la etiqueta
       const doc = new jsPDF({
         orientation: mmW > mmH ? 'landscape' : 'portrait',
         unit: 'mm',
         format: [mmW, mmH],
       });
 
-      // Si el producto tiene código de barras, generamos la imagen de una vez
       let barcodeData: string | null = null;
       if (config.incluirCodigoBarras && producto.codigoBarras) {
         barcodeData = generarBarcodeDataURL(producto.codigoBarras, {
@@ -144,17 +141,34 @@ export function Etiquetas() {
 
         if (barcodeData) {
           const barcodeH = config.tamano === 'small' ? 8 : config.tamano === 'medium' ? 12 : 16;
-          const barcodeY = Math.max(y + 2, mmH - barcodeH - 2); // Pegado al fondo
+          const barcodeY = Math.max(y + 2, mmH - barcodeH - 2);
           const barcodeW = contentW;
           doc.addImage(barcodeData, 'PNG', marginX, barcodeY, barcodeW, barcodeH);
         }
       }
 
-      doc.save(`etiquetas_${producto.nombre.replace(/\s+/g, '_')}.pdf`);
-      toast.ok('PDF generado', 'Revisa tus descargas');
+      // 👇 Ahora usamos guardarPDF (Filesystem + Share en cel, descarga en web)
+      const base64 = doc.output('datauristring').split(',')[1];
+      const nombreArchivo = `etiquetas_${producto.nombre.replace(/[^\w\-]+/g, '_')}_${cantidadNum}u.pdf`;
+
+      const res = await guardarPDF({
+        nombreArchivo,
+        contenido: base64,
+        base64: true,
+        titulo: `Etiquetas — ${producto.nombre}`,
+      });
+
+      if (res.ok) {
+        toast.ok('PDF guardado', res.mensaje);
+      } else {
+        toast.error('Error al guardar PDF', res.error || res.mensaje);
+      }
     } catch (e: any) {
       console.error('[etiquetas] Error al generar PDF:', e);
-      toast.error('Error al generar PDF', e?.message || 'Asegúrate de que el producto tenga código de barras');
+      toast.error(
+        'Error al generar PDF',
+        e?.message || 'Asegúrate de que el producto tenga código de barras'
+      );
     } finally {
       setGenerando(false);
     }

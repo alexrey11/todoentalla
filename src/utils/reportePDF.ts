@@ -9,6 +9,12 @@ export interface FilaReporte {
     valor: string;
 }
 
+export interface SeccionReporte {
+    titulo: string;
+    filas: FilaReporte[];
+    nota?: string;
+}
+
 export interface TablaReporte {
     headers: string[];
     rows: string[][];
@@ -26,7 +32,10 @@ export interface DatosReportePDF {
     periodo: string;
     generadoPor: string;
 
-    filas: FilaReporte[];
+    /** Filas planas (compatibilidad con reportes antiguos como inventario/fiados) */
+    filas?: FilaReporte[];
+    /** Nuevo: filas agrupadas por sección con título y nota */
+    secciones?: SeccionReporte[];
     tabla?: TablaReporte;
     notas?: string;
 
@@ -123,15 +132,83 @@ export async function generarReportePDF(datos: DatosReportePDF): Promise<Blob> {
     doc.line(MARGIN, y, PAGE_W - MARGIN, y);
     y += 8;
 
-    // ── RESUMEN ──
-    if (datos.filas.length > 0) {
+    // ── RESUMEN (secciones agrupadas o filas planas) ──
+    const tieneSecciones = Array.isArray(datos.secciones) && datos.secciones.length > 0;
+    const tieneFilas = Array.isArray(datos.filas) && datos.filas.length > 0;
+
+    if (tieneSecciones) {
+        for (const seccion of datos.secciones!) {
+            if (y > PAGE_H - 60) {
+                doc.addPage();
+                y = 25;
+            }
+
+            // Título de sección
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.setTextColor(30, 41, 59);
+            doc.text(seccion.titulo, MARGIN, y);
+            y += 4;
+
+            // Línea divisoria fina
+            doc.setDrawColor(203, 213, 225);
+            doc.setLineWidth(0.3);
+            doc.line(MARGIN, y, PAGE_W - MARGIN, y);
+            y += 5;
+
+            // Filas de la sección con zebra
+            if (seccion.filas.length > 0) {
+                const altoFila = 8;
+                seccion.filas.forEach((fila, i) => {
+                    if (y > PAGE_H - 50) {
+                        doc.addPage();
+                        y = 25;
+                    }
+
+                    if (i % 2 === 1) {
+                        doc.setFillColor(241, 245, 249);
+                        doc.rect(MARGIN, y - 4.5, CONTENT_W, altoFila, 'F');
+                    }
+
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(9.5);
+                    doc.setTextColor(71, 85, 105);
+                    doc.text(fila.etiqueta, MARGIN + 3, y);
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(15, 23, 42);
+                    doc.text(fila.valor, PAGE_W - MARGIN - 3, y, { align: 'right' });
+                    y += altoFila;
+                });
+            }
+
+            // Nota de la sección (opcional)
+            if (seccion.nota) {
+                doc.setFont('helvetica', 'italic');
+                doc.setFontSize(8);
+                doc.setTextColor(100, 116, 139);
+                const lineas = doc.splitTextToSize(seccion.nota, CONTENT_W - 6);
+                lineas.forEach((linea: string) => {
+                    if (y > PAGE_H - 40) {
+                        doc.addPage();
+                        y = 25;
+                    }
+                    doc.text(linea, MARGIN + 3, y);
+                    y += 4;
+                });
+            }
+
+            y += 5;
+        }
+    } else if (tieneFilas) {
+        // Fallback: filas planas (compatibilidad con inventario/fiados)
         doc.setFillColor(248, 250, 252);
         const altoFila = 9;
-        const altoBloque = datos.filas.length * altoFila + 6;
+        const altoBloque = datos.filas!.length * altoFila + 6;
         doc.roundedRect(MARGIN, y - 3, CONTENT_W, altoBloque, 2, 2, 'F');
         y += 3;
 
-        datos.filas.forEach((fila, i) => {
+        datos.filas!.forEach((fila, i) => {
             if (i % 2 === 1) {
                 doc.setFillColor(241, 245, 249);
                 doc.rect(MARGIN + 2, y - 4, CONTENT_W - 4, altoFila, 'F');
@@ -156,6 +233,11 @@ export async function generarReportePDF(datos: DatosReportePDF): Promise<Blob> {
         const anchosFinales = anchos && anchos.length === cols
             ? anchos.map(a => (a / 100) * CONTENT_W)
             : Array(cols).fill(CONTENT_W / cols);
+
+        if (y > PAGE_H - 60) {
+            doc.addPage();
+            y = 25;
+        }
 
         doc.setFillColor(30, 41, 59);
         doc.rect(MARGIN, y - 5, CONTENT_W, 8, 'F');
@@ -203,7 +285,10 @@ export async function generarReportePDF(datos: DatosReportePDF): Promise<Blob> {
 
     // ── NOTAS ──
     if (datos.notas) {
-        if (y > PAGE_H - 70) { doc.addPage(); y = 25; }
+        if (y > PAGE_H - 70) {
+            doc.addPage();
+            y = 25;
+        }
         doc.setFillColor(254, 252, 232);
         doc.setDrawColor(250, 204, 21);
         doc.setLineWidth(0.3);
@@ -364,22 +449,95 @@ export async function reporteCierreCaja(
         ? datos.efectivoReal - datos.efectivoEsperado
         : undefined;
 
-    const filas: FilaReporte[] = [
-        { etiqueta: 'Total vendido', valor: `$${datos.totalVentas.toFixed(2)}` },
-        { etiqueta: 'Cantidad de ventas', valor: String(datos.cantidadVentas) },
-        { etiqueta: 'Ticket promedio', valor: `$${(datos.totalVentas / Math.max(datos.cantidadVentas, 1)).toFixed(2)}` },
-        { etiqueta: 'Gastos del día', valor: `$${datos.gastos.toFixed(2)}` },
-        { etiqueta: 'Efectivo esperado', valor: `$${datos.efectivoEsperado.toFixed(2)}` },
-    ];
+    const efectivoVentas = datos.desglosePorMetodo
+        .find(d => d.metodo.toLowerCase().includes('efectivo'))?.monto ?? 0;
 
-    if (datos.efectivoReal !== undefined) {
-        filas.push({ etiqueta: 'Efectivo contado', valor: `$${datos.efectivoReal.toFixed(2)}` });
-        if (diferencia !== undefined) {
-            filas.push({
-                etiqueta: 'Diferencia',
-                valor: `${diferencia >= 0 ? '+' : ''}$${diferencia.toFixed(2)}${diferencia === 0 ? ' OK' : ' !'}`,
-            });
-        }
+    const totalDesglose = datos.desglosePorMetodo.reduce((s, d) => s + d.monto, 0);
+    const ticketPromedio = datos.totalVentas / Math.max(datos.cantidadVentas, 1);
+
+    // ===== Sección 1: Ventas del día =====
+    const seccionVentas: SeccionReporte = {
+        titulo: '1. Ventas del día',
+        filas: [
+            { etiqueta: 'Total vendido', valor: `$${datos.totalVentas.toFixed(2)}` },
+            { etiqueta: 'Cantidad de ventas', valor: String(datos.cantidadVentas) },
+            { etiqueta: 'Ticket promedio', valor: `$${ticketPromedio.toFixed(2)}` },
+        ],
+    };
+
+    // ===== Sección 2: Desglose por método de pago =====
+    const seccionMetodos: SeccionReporte = {
+        titulo: '2. Desglose por método de pago',
+        filas: [
+            ...datos.desglosePorMetodo.map(d => ({
+                etiqueta: d.metodo,
+                valor: `$${d.monto.toFixed(2)}`,
+            })),
+            { etiqueta: 'Total cobrado', valor: `$${totalDesglose.toFixed(2)}` },
+        ],
+    };
+
+    // ===== Sección 3: Movimientos de efectivo =====
+    const filasEfectivo: FilaReporte[] = [];
+    if (efectivoVentas > 0) {
+        filasEfectivo.push({
+            etiqueta: 'Efectivo cobrado en ventas',
+            valor: `$${efectivoVentas.toFixed(2)}`,
+        });
+    }
+    if (datos.gastos > 0) {
+        filasEfectivo.push({
+            etiqueta: 'Gastos del día',
+            valor: `-$${datos.gastos.toFixed(2)}`,
+        });
+    }
+    filasEfectivo.push({
+        etiqueta: 'Efectivo que debe haber en caja',
+        valor: `$${datos.efectivoEsperado.toFixed(2)}`,
+    });
+
+    const cuadra = Math.abs((efectivoVentas - datos.gastos) - datos.efectivoEsperado) < 0.01;
+    const notaEfectivo = cuadra
+        ? 'El efectivo esperado = efectivo cobrado en ventas − gastos del día.'
+        : 'El efectivo esperado puede incluir ajustes adicionales (fondo inicial, retiros, cambios). Verifica con el administrador.';
+
+    const seccionEfectivo: SeccionReporte = {
+        titulo: '3. Movimientos de efectivo',
+        filas: filasEfectivo,
+        nota: notaEfectivo,
+    };
+
+    // ===== Sección 4: Arqueo físico (solo si se registró efectivoReal) =====
+    const secciones: SeccionReporte[] = [seccionVentas, seccionMetodos, seccionEfectivo];
+
+    if (datos.efectivoReal !== undefined && diferencia !== undefined) {
+        const esCuadrado = Math.abs(diferencia) < 0.01;
+        const estado = esCuadrado
+            ? 'Cuadrado (sin diferencia)'
+            : diferencia > 0
+                ? 'SOBRANTE'
+                : 'FALTANTE';
+
+        const filasArqueo: FilaReporte[] = [
+            { etiqueta: 'Efectivo contado físicamente', valor: `$${datos.efectivoReal.toFixed(2)}` },
+            {
+                etiqueta: 'Diferencia (contado − esperado)',
+                valor: `${diferencia >= 0 ? '+' : ''}$${diferencia.toFixed(2)}`,
+            },
+            { etiqueta: 'Resultado del arqueo', valor: estado },
+        ];
+
+        const notaArqueo = esCuadrado
+            ? undefined
+            : diferencia > 0
+                ? 'Sobró efectivo respecto al esperado. Revisa si faltó registrar algún gasto o si hubo propinas.'
+                : 'Faltó efectivo respecto al esperado. Revisa ventas en efectivo, gastos y cambios entregados.';
+
+        secciones.push({
+            titulo: '4. Arqueo físico de caja',
+            filas: filasArqueo,
+            nota: notaArqueo,
+        });
     }
 
     return generarReportePDF({
@@ -391,12 +549,7 @@ export async function reporteCierreCaja(
         subtitulo: `Cierre del ${datos.fecha}`,
         periodo: datos.fecha,
         generadoPor: ctx.usuarioNombre,
-        filas,
-        tabla: {
-            headers: ['Método de pago', 'Monto'],
-            anchos: [70, 30],
-            rows: datos.desglosePorMetodo.map(d => [d.metodo, `$${d.monto.toFixed(2)}`]),
-        },
+        secciones,
         firmaIzquierda: 'Firma del cajero',
         firmaDerecha: 'Firma del supervisor',
         nombreArchivo: `cierre_${new Date().toISOString().split('T')[0]}.pdf`,

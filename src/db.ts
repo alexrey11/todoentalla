@@ -154,6 +154,7 @@ export interface ItemCarrito {
     componentes?: ItemComponente[];
     varianteId?: string;
     varianteNombre?: string;
+    imagen?: string;
 }
 
 export interface Venta {
@@ -456,6 +457,19 @@ export interface EstacionKDS {
     nombre: string;
     tipo: 'cocina' | 'barra' | 'postres' | 'parrilla' | 'frio' | 'otro';
 }
+export interface UnidadMedida {
+    id?: number;
+    nombre: string;              // "Kilogramo"
+    abreviatura: string;         // "kg"
+    tipo: 'peso' | 'volumen' | 'longitud' | 'unidad' | 'otro';
+    permiteFracciones: boolean;  // ¿acepta decimales en stock?
+    factorBase?: number;         // opcional: 1 kg = 1000 g → factorBase 1000
+    unidadBase?: string;         // 'g', 'ml', 'cm'…
+    activa: boolean;
+    esSistema: boolean;          // no se puede borrar, solo desactivar
+    orden: number;               // orden en el dropdown
+    creadoEn: Date;
+}
 // ===== CLASE DE BASE DE DATOS =====
 
 export class CuentaClaraDB extends Dexie {
@@ -469,6 +483,7 @@ export class CuentaClaraDB extends Dexie {
     tasasCambio!: Table<TasaCambio, number>;
     devoluciones!: Table<Devolucion, number>;
     movimientosInventario!: Table<MovimientoInventario, number>;
+    unidadesMedida!: Table<UnidadMedida, number>;
     config!: Table<ConfigEntry, string>;
     logsSeguridad!: Table<LogSeguridad, number>;
     puntosDeVenta!: Table<PuntoDeVenta, number>;
@@ -691,6 +706,63 @@ export class CuentaClaraDB extends Dexie {
             mesas: '++id, puntoDeVentaId, zonaId, numero, estado, activa',
             pedidosMesa: '++id, mesaId, puntoDeVentaId, estado, abiertoEn',
         });
+        // v21: nomenclador de unidades de medida
+        this.version(21).stores({
+            categorias: '++id, nombre, puntoDeVentaId',
+            productos: '++id, categoriaId, nombre, stockActual, codigoBarras, puntoDeVentaId',
+            ventas: '++id, fecha, vendedorId, estado, clienteId, puntoDeVentaId',
+            usuarios: '++id, nombre, pin, rol',
+            cierres: '++id, fecha, realizadoPor, puntoDeVentaId',
+            licencias: '++id, codigo, cliente, estado',
+            clientes: '++id, nombre, telefono, saldoPendiente',
+            tasasCambio: '++id, moneda',
+            devoluciones: '++id, ventaId, productoId, fecha, puntoDeVentaId',
+            movimientosInventario: '++id, productoId, tipo, fecha, puntoDeVentaId',
+            config: 'key',
+            logsSeguridad: '++id, tipo, fecha, usuarioNombre',
+            puntosDeVenta: '++id, nombre, activo',
+            gastos: '++id, fecha, categoria, puntoDeVentaId',
+            proveedores: '++id, nombre',
+            compras: '++id, fecha, proveedorId, puntoDeVentaId',
+            cotizaciones: '++id, numero, fecha, clienteId, estado, puntoDeVentaId',
+            proyectosMigracion: '++id, nombreCliente, estado, fechaModificacion',
+            mesas: '++id, puntoDeVentaId, zonaId, numero, estado, activa',
+            pedidosMesa: '++id, mesaId, puntoDeVentaId, estado, abiertoEn',
+            pagosFiados: '++id, clienteId, fecha, puntoDeVentaId',
+            recetas: '++id, puntoDeVentaId, productoFinalId',
+            recetaIngredientes: '++id, recetaId, productoId',
+            producciones: '++id, recetaId, puntoDeVentaId, fecha',
+            zonas: '++id, puntoDeVentaId, nombre',
+            estacionesKDS: '++id, puntoDeVentaId, nombre, tipo',
+            unidadesMedida: '++id, nombre, abreviatura, tipo, activa',
+        }).upgrade(async (tx) => {
+            const unidadesIniciales: Omit<UnidadMedida, 'id'>[] = [
+                // Unidades contables (no fraccionables)
+                { nombre: 'Unidad', abreviatura: 'u', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 1, creadoEn: new Date() },
+                { nombre: 'Pieza', abreviatura: 'pz', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 2, creadoEn: new Date() },
+                { nombre: 'Docena', abreviatura: 'doc', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 3, creadoEn: new Date() },
+                { nombre: 'Paquete', abreviatura: 'paq', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 4, creadoEn: new Date() },
+                { nombre: 'Caja', abreviatura: 'cja', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 5, creadoEn: new Date() },
+                { nombre: 'Saco', abreviatura: 'sco', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 6, creadoEn: new Date() },
+                // Peso (fraccionables)
+                { nombre: 'Kilogramo', abreviatura: 'kg', tipo: 'peso', permiteFracciones: true, factorBase: 1000, unidadBase: 'g', activa: true, esSistema: true, orden: 10, creadoEn: new Date() },
+                { nombre: 'Gramo', abreviatura: 'g', tipo: 'peso', permiteFracciones: true, factorBase: 1, unidadBase: 'g', activa: true, esSistema: true, orden: 11, creadoEn: new Date() },
+                { nombre: 'Libra', abreviatura: 'lb', tipo: 'peso', permiteFracciones: true, factorBase: 453.592, unidadBase: 'g', activa: true, esSistema: true, orden: 12, creadoEn: new Date() },
+                { nombre: 'Onza', abreviatura: 'oz', tipo: 'peso', permiteFracciones: true, factorBase: 28.3495, unidadBase: 'g', activa: true, esSistema: true, orden: 13, creadoEn: new Date() },
+                // Volumen (fraccionables)
+                { nombre: 'Litro', abreviatura: 'L', tipo: 'volumen', permiteFracciones: true, factorBase: 1000, unidadBase: 'ml', activa: true, esSistema: true, orden: 20, creadoEn: new Date() },
+                { nombre: 'Mililitro', abreviatura: 'ml', tipo: 'volumen', permiteFracciones: true, factorBase: 1, unidadBase: 'ml', activa: true, esSistema: true, orden: 21, creadoEn: new Date() },
+                // Longitud (fraccionables)
+                { nombre: 'Metro', abreviatura: 'm', tipo: 'longitud', permiteFracciones: true, factorBase: 100, unidadBase: 'cm', activa: true, esSistema: true, orden: 30, creadoEn: new Date() },
+                { nombre: 'Centímetro', abreviatura: 'cm', tipo: 'longitud', permiteFracciones: true, factorBase: 1, unidadBase: 'cm', activa: true, esSistema: true, orden: 31, creadoEn: new Date() },
+                // Otros (para negocios específicos)
+                { nombre: 'Mazo', abreviatura: 'mz', tipo: 'otro', permiteFracciones: false, activa: true, esSistema: true, orden: 40, creadoEn: new Date() },
+            ];
+            await tx.table('unidadesMedida').bulkAdd(unidadesIniciales);
+        });
+        this.version(22).stores({
+            unidadesMedida: '++id, nombre, abreviatura, tipo, activa, orden',
+        });
 
     }
 }
@@ -709,6 +781,7 @@ export interface ProductoMigracion {
     fechaVencimiento?: string;
     lote?: string;
     numeroSerie?: string;
+    imagen?: string;
 }
 
 export interface ProyectoMigracion {
@@ -750,12 +823,37 @@ export const tieneAccesoAPDV = (usuario: Usuario, pdvId: number): boolean => {
     return usuario.puntosDeVentaIds?.includes(pdvId) ?? false;
 };
 
+// ===== CACHÉ DE UNIDADES (para uso sincrónico) =====
+let _cacheUnidades: UnidadMedida[] = [];
+let _unidadesLoaded = false;
+
+export function getUnidadesCache(): UnidadMedida[] {
+    return _cacheUnidades;
+}
+
+export async function recargarUnidadesCache(): Promise<UnidadMedida[]> {
+    _cacheUnidades = await db.unidadesMedida.orderBy('orden').toArray();
+    _unidadesLoaded = true;
+    return _cacheUnidades;
+}
+
+/**
+ * ¿La unidad permite fracciones (decimales)?
+ * Consulta el catálogo en caché; si no encuentra, cae a la heurística antigua.
+ */
 export const permiteFracciones = (unidad: string | undefined): boolean => {
     if (!unidad) return false;
+    if (_unidadesLoaded) {
+        const found = _cacheUnidades.find(
+            u => u.abreviatura.toLowerCase() === unidad.toLowerCase()
+                || u.nombre.toLowerCase() === unidad.toLowerCase()
+        );
+        if (found) return found.permiteFracciones;
+    }
+    // Fallback: heurística clásica
     const u = unidad.toLowerCase();
     return ['kg', 'kilo', 'kilogramo', 'g', 'gramo', 'lb', 'libra', 'litro', 'l', 'ml', 'metro', 'm', 'cm', 'onza', 'oz'].some(x => u.includes(x));
 };
-
 export const generarIdVariante = (): string => {
     return `v-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
 };

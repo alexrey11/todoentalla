@@ -1,17 +1,25 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-    ChefHat, Plus, Trash2, Calculator, ArrowLeft,
-    Package, DollarSign, Truck, Check,
+    ChefHat,
+    Plus,
+    Trash2,
+    Calculator,
+    ArrowLeft,
+    Package,
+    DollarSign,
+    Truck,
+    Check,
 } from 'lucide-react';
 import { Card, Button, Input, Select, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
-import { db, type Producto, type Receta, type CostoAdicional } from '@/db';
+import { db, type Producto, type Receta, type CostoAdicional, type UnidadMedida, recargarUnidadesCache } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { formatCurrency } from '@/utils/format';
 import { producirReceta, costoIngrediente } from '@/utils/recetas';
 
-type UnidadReceta = 'g' | 'kg' | 'lb' | 'ml' | 'l' | 'unidad' | 'docena';
+// Ahora la unidad es un string (abreviatura del catálogo dinámico)
+type UnidadReceta = string;
 
 interface IngredienteForm {
     productoId: number;
@@ -31,6 +39,9 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
     const [cargando, setCargando] = useState(true);
     const [vista, setVista] = useState<'lista' | 'editor'>('lista');
 
+    // 👇 Estado para las unidades del catálogo
+    const [unidadesReceta, setUnidadesReceta] = useState<UnidadMedida[]>([]);
+
     // Editor
     const [recetaActiva, setRecetaActiva] = useState<Receta | null>(null);
     const [ingredientes, setIngredientes] = useState<IngredienteForm[]>([]);
@@ -38,7 +49,19 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
     const [guardando, setGuardando] = useState(false);
     const [produciendo, setProduciendo] = useState(false);
 
-    // ===== CARGA =====
+    // ===== CARGA DE UNIDADES (useEffect a nivel del componente) =====
+    useEffect(() => {
+        const cargar = async () => {
+            const todas = await recargarUnidadesCache();
+            setUnidadesReceta(todas.filter(u => u.activa));
+        };
+        cargar();
+        const reload = () => cargar();
+        window.addEventListener('unidades-cambiadas', reload);
+        return () => window.removeEventListener('unidades-cambiadas', reload);
+    }, []);
+
+    // ===== CARGA DE RECETAS Y PRODUCTOS =====
     const recargar = async () => {
         if (!pdvActivo?.id) return;
         const [recs, prods] = await Promise.all([
@@ -190,7 +213,7 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
             );
             await recargar();
 
-            // 👇 Avisar a NuevaVenta, Categorias, etc. de que el stock cambió
+            // 👇 Avisar al resto de la app que el stock cambió
             window.dispatchEvent(new Event('productos-cambiados'));
 
             setVista('lista');
@@ -203,9 +226,11 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
 
     // ===== HELPERS DE FORM =====
     const agregarIngrediente = () => {
+        // Unidad por defecto: primera del catálogo si existe, si no "unidad"
+        const unidadDefault = unidadesReceta[0]?.abreviatura ?? 'unidad';
         setIngredientes([
             ...ingredientes,
-            { productoId: 0, cantidad: '', unidadMedida: 'g', mermaPorcentaje: '0' },
+            { productoId: 0, cantidad: '', unidadMedida: unidadDefault, mermaPorcentaje: '0' },
         ]);
     };
 
@@ -389,23 +414,29 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
                                             />
                                         </div>
                                         <div className="col-span-2">
+                                            {/* 👇 SELECT DINÁMICO DE UNIDADES */}
                                             <Select
                                                 value={ing.unidadMedida}
                                                 onChange={(e) =>
                                                     actualizarIngrediente(
                                                         idx,
                                                         'unidadMedida',
-                                                        e.target.value as UnidadReceta
+                                                        e.target.value
                                                     )
                                                 }
                                             >
-                                                <option value="g">g</option>
-                                                <option value="kg">kg</option>
-                                                <option value="lb">lb</option>
-                                                <option value="ml">ml</option>
-                                                <option value="l">L</option>
-                                                <option value="unidad">unidad</option>
-                                                <option value="docena">docena</option>
+                                                {unidadesReceta.map((u) => (
+                                                    <option key={u.id} value={u.abreviatura}>
+                                                        {u.abreviatura}
+                                                    </option>
+                                                ))}
+                                                {/* Si la unidad guardada ya no está en el catálogo (desactivada), mostrarla igual */}
+                                                {ing.unidadMedida &&
+                                                    !unidadesReceta.some((u) => u.abreviatura === ing.unidadMedida) && (
+                                                        <option value={ing.unidadMedida}>
+                                                            {ing.unidadMedida}
+                                                        </option>
+                                                    )}
                                             </Select>
                                         </div>
                                         <div className="col-span-1">

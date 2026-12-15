@@ -11,14 +11,17 @@ import {
   PackagePlus,
   RotateCcw,
   Store,
+  Plus,
+  Check,
 } from 'lucide-react';
 import { PageHeader } from '@/layout/PageHeader';
-import { Card, Badge, Input, Select, EmptyState } from '@/components/ui';
+import { Card, Badge, Input, Select, EmptyState, Button, Modal } from '@/components/ui';
 import { cn } from '@/utils/cn';
-import { db } from '@/db';
-import type { MovimientoInventario } from '@/db';
+import { db, stockTotalProducto } from '@/db';
+import type { MovimientoInventario, Producto } from '@/db';
 type TipoMovimiento = MovimientoInventario['tipo'];
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
+import { toast } from '@/utils/toast';
 
 type BadgeVariant = 'default' | 'success' | 'danger' | 'warning' | 'info';
 
@@ -48,7 +51,17 @@ const filtroOpciones: { value: string; label: string }[] = [
   { value: 'conteo', label: 'Conteos' },
 ];
 
-export function MovimientosInventario() {
+// Tipos donde la cantidad ingresada SUMA stock
+const TIPOS_ENTRADA: TipoMovimiento[] = ['entrada', 'compra', 'devolucion', 'transferencia_entrada'];
+// Tipos donde la cantidad ingresada FIJA el stock final (ajuste / conteo físico)
+const TIPOS_AJUSTE: TipoMovimiento[] = ['ajuste', 'conteo'];
+
+interface MovimientosInventarioProps {
+  /** Nombre del usuario que registra. Si no se pasa, se usa "Sistema". */
+  usuarioNombre?: string;
+}
+
+export function MovimientosInventario({ usuarioNombre = 'Sistema' }: MovimientosInventarioProps) {
   const { pdvActivo, modoTodos } = usePDV();
 
   const [movimientos, setMovimientos] = useState<MovimientoInventario[]>([]);
@@ -56,18 +69,37 @@ export function MovimientosInventario() {
   const [search, setSearch] = useState('');
   const [tipoFiltro, setTipoFiltro] = useState('todos');
 
+  // Modal nuevo movimiento
+  const [modalOpen, setModalOpen] = useState(false);
+  const [productos, setProductos] = useState<Producto[]>([]);
+  const [guardando, setGuardando] = useState(false);
+  const [form, setForm] = useState<{
+    productoId: string;
+    tipo: TipoMovimiento;
+    cantidad: string;
+    motivo: string;
+  }>({
+    productoId: '',
+    tipo: 'entrada',
+    cantidad: '',
+    motivo: '',
+  });
+
   // ===== CARGA =====
+  const recargar = async () => {
+    try {
+      const todos = await db.movimientosInventario.toArray();
+      setMovimientos(
+        todos.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
+      );
+    } catch (e) {
+      console.error('[movimientos] Error:', e);
+    }
+  };
+
   useEffect(() => {
-    (async () => {
-      try {
-        const todos = await db.movimientosInventario.toArray();
-        setMovimientos(todos.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()));
-      } catch (e) {
-        console.error('[movimientos] Error:', e);
-      } finally {
-        setCargando(false);
-      }
-    })();
+    setCargando(true);
+    recargar().finally(() => setCargando(false));
   }, []);
 
   // ===== FILTROS =====
@@ -80,7 +112,10 @@ export function MovimientosInventario() {
     const q = search.trim().toLowerCase();
     return movimientosPDV.filter((m) => {
       const matchTipo = tipoFiltro === 'todos' || m.tipo === tipoFiltro;
-      const matchSearch = !q || m.productoNombre.toLowerCase().includes(q) || m.motivo.toLowerCase().includes(q);
+      const matchSearch =
+        !q ||
+        m.productoNombre.toLowerCase().includes(q) ||
+        m.motivo.toLowerCase().includes(q);
       return matchTipo && matchSearch;
     });
   }, [movimientosPDV, search, tipoFiltro]);
@@ -92,6 +127,107 @@ export function MovimientosInventario() {
     });
     return counts;
   }, [movimientosPDV]);
+
+  // ===== MODAL NUEVO MOVIMIENTO =====
+  const abrirModal = async () => {
+    if (!pdvActivo?.id) {
+      toast.warn('Selecciona un punto de venta primero');
+      return;
+    }
+    try {
+      const prods = await db.productos
+        .where('puntoDeVentaId')
+        .equals(pdvActivo.id)
+        .toArray();
+      setProductos(prods.sort((a, b) => a.nombre.localeCompare(b.nombre)));
+      setForm({ productoId: '', tipo: 'entrada', cantidad: '', motivo: '' });
+      setModalOpen(true);
+    } catch (e: any) {
+      toast.error('Error al cargar productos', e?.message);
+    }
+  };
+
+  const productoSeleccionado = productos.find((p) => p.id === Number(form.productoId));
+  const esTipoAjuste = TIPOS_AJUSTE.includes(form.tipo);
+  const esTipoEntrada = TIPOS_ENTRADA.includes(form.tipo);
+  const stockActualSel = productoSeleccionado ? stockTotalProducto(productoSeleccionado) : 0;
+  const cantInputNum = parseFloat(form.cantidad || '0') || 0;
+
+  // Preview del stock resultante
+  const stockResultante = !productoSeleccionado
+    ? null
+    : esTipoAjuste
+      ? cantInputNum
+      : esTipoEntrada
+        ? stockActualSel + cantInputNum
+        : Math.max(0, stockActualSel - cantInputNum);
+
+  const guardarMovimiento = async () => {
+    if (!pdvActivo?.id) return;
+    if (!form.productoId || !form.cantidad.trim() || !form.motivo.trim()) {
+      toast.warn('Completa todos los campos');
+      return;
+    }
+    if (cantInputNum < 0) {
+      toast.error('Cantidad inválida', 'Debe ser un número positivo');
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      const prod = productoSeleccionado;
+      if (!prod) throw new Error('Producto no encontrado');
+
+      const stockAnterior = stockTotalProducto(prod);
+      let cantidadFirmada: number;
+      let stockNuevo: number;
+
+      if (esTipoAjuste) {
+        // En ajuste/conteo la cantidad ES el stock final
+        stockNuevo = cantInputNum;
+        cantidadFirmada = stockNuevo - stockAnterior;
+        if (cantidadFirmada === 0) {
+          toast.warn('Sin cambios', 'El stock ya tiene ese valor');
+          setGuardando(false);
+          return;
+        }
+      } else if (esTipoEntrada) {
+        cantidadFirmada = cantInputNum;
+        stockNuevo = stockAnterior + cantInputNum;
+      } else {
+        cantidadFirmada = -cantInputNum;
+        stockNuevo = Math.max(0, stockAnterior - cantInputNum);
+      }
+
+      // 1. Actualizar stock del producto
+      await db.productos.update(prod.id!, { stockActual: stockNuevo });
+
+      // 2. Registrar movimiento
+      await db.movimientosInventario.add({
+        productoId: prod.id!,
+        productoNombre: prod.nombre,
+        tipo: form.tipo,
+        cantidad: cantidadFirmada,
+        motivo: form.motivo.trim(),
+        fecha: new Date(),
+        realizadoPor: usuarioNombre,
+        stockAnterior,
+        stockNuevo,
+        puntoDeVentaId: pdvActivo.id,
+      });
+
+      // 3. Avisar al resto de la app
+      window.dispatchEvent(new Event('productos-cambiados'));
+
+      toast.ok('Movimiento registrado', `${prod.nombre}: ${tipoConfig[form.tipo].label}`);
+      setModalOpen(false);
+      await recargar();
+    } catch (e: any) {
+      toast.error('Error al guardar', e?.message);
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   if (cargando) {
     return (
@@ -122,9 +258,20 @@ export function MovimientosInventario() {
         title="Movimientos de inventario"
         subtitle={pdvActivo?.nombre.replace(/^[^\s]+\s/, '') ?? 'Todos los puntos de venta'}
         icon={<ArrowLeftRight className="w-5 h-5" />}
+        actions={
+          <Button
+            size="sm"
+            leftIcon={<Plus className="w-4 h-4" />}
+            onClick={abrirModal}
+            disabled={modoTodos || !pdvActivo?.id}
+            title={modoTodos ? 'Selecciona un PDV para registrar movimientos' : undefined}
+          >
+            Nuevo movimiento
+          </Button>
+        }
       />
 
-      {/* KPIs por tipo (limitado a los más importantes para no llenar la pantalla) */}
+      {/* KPIs por tipo */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6">
         {(['entrada', 'salida', 'ajuste', 'perdida', 'compra', 'conteo'] as TipoMovimiento[]).map((tipo) => {
           const cfg = tipoConfig[tipo];
@@ -212,13 +359,17 @@ export function MovimientosInventario() {
                         <span
                           className={cn(
                             'text-sm font-semibold',
-                            mov.cantidad > 0 ? 'text-emerald-400' : 'text-red-400'
+                            mov.cantidad > 0 && 'text-emerald-400',
+                            mov.cantidad < 0 && 'text-red-400',
+                            mov.cantidad === 0 && 'text-slate-400'
                           )}
                         >
                           {mov.cantidad > 0 ? '+' : ''}
                           {mov.cantidad}
                         </span>
-                        <p className="text-[10px] text-slate-500 mt-0.5">{mov.stockAnterior} → {mov.stockNuevo}</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">
+                          {mov.stockAnterior} → {mov.stockNuevo}
+                        </p>
                       </td>
                       <td className="py-3 px-3">
                         <span className="text-xs text-slate-400 truncate max-w-[200px] block">{mov.motivo}</span>
@@ -237,6 +388,96 @@ export function MovimientosInventario() {
           </div>
         )}
       </Card>
+
+      {/* Modal nuevo movimiento */}
+      <Modal
+        open={modalOpen}
+        onClose={() => !guardando && setModalOpen(false)}
+        title="Nuevo movimiento"
+        description={pdvActivo?.nombre}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setModalOpen(false)} disabled={guardando}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={guardarMovimiento}
+              loading={guardando}
+              leftIcon={!guardando ? <Check className="w-4 h-4" /> : undefined}
+              disabled={!form.productoId || !form.cantidad || !form.motivo.trim()}
+            >
+              {guardando ? 'Guardando…' : 'Registrar'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="text-xs text-slate-400 mb-1.5 block">Producto</label>
+            <Select
+              value={form.productoId}
+              onChange={(e) => setForm({ ...form, productoId: e.target.value })}
+            >
+              <option value="">Seleccionar producto…</option>
+              {productos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre} (stock: {stockTotalProducto(p)})
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <label className="text-xs text-slate-400 mb-1.5 block">Tipo de movimiento</label>
+            <Select
+              value={form.tipo}
+              onChange={(e) => setForm({ ...form, tipo: e.target.value as TipoMovimiento })}
+            >
+              <option value="entrada">Entrada (suma al stock)</option>
+              <option value="compra">Compra (suma al stock)</option>
+              <option value="devolucion">Devolución (suma al stock)</option>
+              <option value="salida">Salida (resta del stock)</option>
+              <option value="perdida">Pérdida (resta del stock)</option>
+              <option value="ajuste">Ajuste (fija stock final)</option>
+              <option value="conteo">Conteo físico (fija stock final)</option>
+            </Select>
+          </div>
+
+          <div>
+            <label className="text-xs text-slate-400 mb-1.5 block">
+              {esTipoAjuste ? 'Stock final (nuevo valor)' : 'Cantidad'}
+            </label>
+            <Input
+              type="number"
+              step="0.01"
+              value={form.cantidad}
+              onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
+              placeholder="0"
+              className="tabular-nums"
+              autoFocus
+            />
+            {productoSeleccionado && form.cantidad && stockResultante !== null && (
+              <p
+                className={cn(
+                  'text-xs mt-1.5',
+                  esTipoAjuste ? 'text-blue-400' : esTipoEntrada ? 'text-emerald-400' : 'text-red-400'
+                )}
+              >
+                Stock: <strong>{stockActualSel}</strong> → <strong>{stockResultante}</strong>
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="text-xs text-slate-400 mb-1.5 block">Motivo</label>
+            <Input
+              value={form.motivo}
+              onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+              placeholder="Ej: Reposición de stock, conteo físico, merma…"
+            />
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
