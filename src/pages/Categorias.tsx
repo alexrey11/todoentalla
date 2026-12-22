@@ -32,6 +32,164 @@ import { registrarLog } from '@/utils/logger';
 import { limpiarGeneralSiVacia } from '@/utils/limpiarGeneral';
 import { recargarUnidadesCache } from '@/db';
 
+// ============ HELPERS DE IMAGEN (fuera del componente) ============
+
+function leerArchivoComoDataURL(file: File | Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error('Error al leer la imagen'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number, msg: string): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(msg)), ms)),
+  ]);
+}
+
+function comprimirConCanvas(
+  file: File | Blob,
+  maxSize: number,
+  calidad: number
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSize || height > maxSize) {
+          const ratio = Math.min(maxSize / width, maxSize / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('No se pudo crear el canvas'));
+          return;
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', calidad));
+      };
+      img.onerror = () =>
+        reject(new Error('Imagen inválida o formato no soportado por el navegador'));
+      img.src = ev.target?.result as string;
+    };
+    reader.onerror = () => reject(new Error('Error al leer la imagen'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function esHEIC(file: File): boolean {
+  const tipo = (file.type || '').toLowerCase();
+  const extension = (file.name.split('.').pop() || '').toLowerCase();
+  return (
+    tipo.includes('heic') ||
+    tipo.includes('heif') ||
+    extension === 'heic' ||
+    extension === 'heif'
+  );
+}
+
+function esImagenValida(file: File): boolean {
+  const tipo = (file.type || '').toLowerCase();
+  const extension = (file.name.split('.').pop() || '').toLowerCase();
+  const tiposAceptados = [
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'image/bmp',
+    'image/heic',
+    'image/heif',
+  ];
+  const extensionesValidas = [
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'gif',
+    'bmp',
+    'heic',
+    'heif',
+  ];
+  return (
+    tiposAceptados.includes(tipo) ||
+    extensionesValidas.includes(extension) ||
+    esHEIC(file)
+  );
+}
+
+function blobAFile(blob: Blob, nombre: string): File {
+  if (blob instanceof File) return blob;
+  return new File([blob], nombre, { type: blob.type || 'image/jpeg' });
+}
+
+/**
+ * Convierte un HEIC/HEIF a JPEG.
+ * 1) createImageBitmap (nativo, Safari/iOS y Chrome moderno)
+ * 2) heic2any (fallback JS universal)
+ */
+async function convertirHEICaJPEG(file: File): Promise<Blob> {
+  // 1) Nativo
+  try {
+    if (typeof createImageBitmap !== 'undefined') {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0);
+        bitmap.close?.();
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob(
+            (b) => (b ? resolve(b) : reject(new Error('toBlob falló'))),
+            'image/jpeg',
+            0.92
+          );
+        });
+        return blob;
+      }
+    }
+  } catch (e) {
+    console.warn('[imagen] createImageBitmap no pudo con HEIC, probando heic2any:', e);
+  }
+
+  // 2) heic2any
+  try {
+    const mod = await import('heic2any');
+    const heic2any = (mod as any).default ?? (mod as any);
+    const result = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+    return Array.isArray(result) ? (result[0] as Blob) : (result as Blob);
+  } catch (e) {
+    console.error('[imagen] heic2any falló:', e);
+    throw new Error(
+      'No se pudo convertir la foto HEIC/HEIF. Cambia la cámara a JPG en tu celular o usa otra foto.'
+    );
+  }
+}
+
+async function normalizarImagen(file: File): Promise<File | Blob> {
+  if (esHEIC(file)) {
+    return await convertirHEICaJPEG(file);
+  }
+  return file;
+}
+
+// ============ COMPONENTE ============
+
 export function Categorias() {
   const { pdvActivo } = usePDV();
 
@@ -55,9 +213,9 @@ export function Categorias() {
   const [editProdId, setEditProdId] = useState<number | null>(null);
   const [deleteProdId, setDeleteProdId] = useState<number | null>(null);
   const [guardandoProd, setGuardandoProd] = useState(false);
+  const [procesandoImagen, setProcesandoImagen] = useState(false);
   const [unidadesActivas, setUnidadesActivas] = useState<UnidadMedida[]>([]);
 
-  // 👇 unidadMedida ahora es string (abreviatura), NO UnidadMedida
   const [prodForm, setProdForm] = useState({
     nombre: '',
     precioCompra: '',
@@ -167,7 +325,9 @@ export function Categorias() {
       }
 
       if (reparados > 0) {
-        console.log(`[categorias] ✅ ${reparados} productos reparados, ${creadas} categorías creadas`);
+        console.log(
+          `[categorias] ✅ ${reparados} productos reparados, ${creadas} categorías creadas`
+        );
         await recargar();
       }
     };
@@ -310,7 +470,9 @@ export function Categorias() {
       });
       toast.ok(
         'Categoría eliminada',
-        prods.length > 0 ? `${prods.length} producto${prods.length !== 1 ? 's' : ''} también` : undefined
+        prods.length > 0
+          ? `${prods.length} producto${prods.length !== 1 ? 's' : ''} también`
+          : undefined
       );
 
       if (categoriaActiva?.id === deleteCatId) {
@@ -384,7 +546,11 @@ export function Categorias() {
           nombre: prodForm.nombre.trim(),
           precioCompra: parseFloat(prodForm.precioCompra) || 0,
           precioVenta: parseFloat(prodForm.precioVenta) || 0,
-          stockActual: prodOriginal.tieneVariantes ? prodOriginal.stockActual : (isNaN(stock) ? 0 : stock),
+          stockActual: prodOriginal.tieneVariantes
+            ? prodOriginal.stockActual
+            : isNaN(stock)
+              ? 0
+              : stock,
           stockMinimo: isNaN(stockMin) ? 0 : stockMin,
           unidadMedida: prodForm.unidadMedida,
           codigoBarras: prodForm.codigoBarras.trim() || undefined,
@@ -447,36 +613,62 @@ export function Categorias() {
     }
   };
 
+  // ===== SUBIR IMAGEN (con conversión HEIC + compresión robusta) =====
   const handleImagenChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
 
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      toast.error('Formato no válido', 'Usa JPG, PNG o WEBP');
+    if (!esImagenValida(file)) {
+      toast.error(
+        'Formato no válido',
+        `Usa JPG, PNG, WEBP, GIF, BMP o HEIC. Tipo detectado: ${file.type || 'desconocido'}`
+      );
       input.value = '';
       return;
     }
 
+    setProcesandoImagen(true);
     try {
-      const comprimida = await imageCompression(file, {
-        maxWidthOrHeight: 1200,
-        initialQuality: 0.8,
-        maxSizeMB: 0.3,
-        useWebWorker: true,
-      });
+      // 1) Convertir HEIC/HEIF a JPEG si es necesario
+      const normalizado = await withTimeout(
+        normalizarImagen(file),
+        30000,
+        'La conversión de la imagen tardó demasiado.'
+      );
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        setProdForm((prev) => ({ ...prev, imagen: reader.result as string }));
-      };
-      reader.onerror = () => {
-        toast.error('Error al leer imagen');
-      };
-      reader.readAsDataURL(comprimida);
+      // 2) Preparar File para la compresión
+      const nombreBase = file.name.replace(/\.(heic|heif)$/i, '.jpg');
+      const fileParaComprimir = blobAFile(normalizado, nombreBase);
+
+      // 3) Comprimir con browser-image-compression (con fallback a canvas)
+      let dataUrlFinal: string;
+      try {
+        const comprimida = await withTimeout(
+          imageCompression(fileParaComprimir, {
+            maxWidthOrHeight: 1200,
+            initialQuality: 0.8,
+            maxSizeMB: 0.3,
+            useWebWorker: false, // evita cuelgues en Capacitor
+          }),
+          30000,
+          'La compresión tardó demasiado. Prueba con una foto más pequeña.'
+        );
+        dataUrlFinal = await leerArchivoComoDataURL(comprimida);
+      } catch (compErr: any) {
+        console.warn('[imagen] browser-image-compression falló, usando canvas:', compErr);
+        dataUrlFinal = await comprimirConCanvas(fileParaComprimir, 1200, 0.8);
+      }
+
+      setProdForm((prev) => ({ ...prev, imagen: dataUrlFinal }));
     } catch (err: any) {
-      toast.error('Error al procesar imagen', err?.message ?? 'Intenta con otra foto');
+      console.error('[categorias] Error procesando imagen:', err);
+      toast.error(
+        'Error al procesar imagen',
+        err?.message ?? 'Intenta con otra foto (JPG/PNG/WEBP/GIF/HEIC)'
+      );
     } finally {
+      setProcesandoImagen(false);
       input.value = '';
     }
   };
@@ -701,10 +893,7 @@ export function Categorias() {
               }
               action={
                 !search && (
-                  <Button
-                    leftIcon={<Plus className="w-4 h-4" />}
-                    onClick={abrirNuevoProd}
-                  >
+                  <Button leftIcon={<Plus className="w-4 h-4" />} onClick={abrirNuevoProd}>
                     Agregar producto
                   </Button>
                 )
@@ -716,7 +905,7 @@ export function Categorias() {
         {/* Modal crear/editar producto */}
         <Modal
           open={modalProdOpen}
-          onClose={() => !guardandoProd && setModalProdOpen(false)}
+          onClose={() => !guardandoProd && !procesandoImagen && setModalProdOpen(false)}
           title={editProdId ? 'Editar producto' : 'Nuevo producto'}
           description={categoriaActiva.nombre}
           size="lg"
@@ -725,17 +914,23 @@ export function Categorias() {
               <Button
                 variant="ghost"
                 onClick={() => setModalProdOpen(false)}
-                disabled={guardandoProd}
+                disabled={guardandoProd || procesandoImagen}
               >
                 Cancelar
               </Button>
               <Button
                 onClick={guardarProd}
-                disabled={!prodForm.nombre.trim() || guardandoProd}
+                disabled={
+                  !prodForm.nombre.trim() || guardandoProd || procesandoImagen
+                }
                 leftIcon={!guardandoProd && <Check className="w-4 h-4" />}
                 loading={guardandoProd}
               >
-                {editProdId ? 'Guardar' : 'Crear producto'}
+                {procesandoImagen
+                  ? 'Procesando imagen…'
+                  : editProdId
+                    ? 'Guardar'
+                    : 'Crear producto'}
               </Button>
             </>
           }
@@ -756,13 +951,15 @@ export function Categorias() {
                     />
                     <button
                       onClick={quitarImagen}
-                      className="absolute top-2 right-2 w-7 h-7 rounded-md bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-400 hover:text-red-400 transition-colors duration-150"
+                      disabled={procesandoImagen}
+                      className="absolute top-2 right-2 w-7 h-7 rounded-md bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-400 hover:text-red-400 transition-colors duration-150 disabled:opacity-40"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => fileInputRef.current?.click()}
-                      className="absolute bottom-2 left-2 text-xs text-blue-400 hover:text-blue-300 transition-colors duration-150 bg-slate-900/80 rounded px-2 py-1"
+                      disabled={procesandoImagen}
+                      className="absolute bottom-2 left-2 text-xs text-blue-400 hover:text-blue-300 transition-colors duration-150 bg-slate-900/80 rounded px-2 py-1 disabled:opacity-40"
                     >
                       Cambiar
                     </button>
@@ -770,17 +967,29 @@ export function Categorias() {
                 ) : (
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-500 hover:text-slate-300 transition-colors duration-150"
+                    disabled={procesandoImagen}
+                    className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-500 hover:text-slate-300 transition-colors duration-150 disabled:opacity-40"
                   >
                     <ImageIcon className="w-8 h-8" />
                     <span className="text-xs">Subir imagen</span>
-                    <span className="text-xs text-slate-600">JPG, PNG</span>
+                    <span className="text-xs text-slate-600 text-center px-2">
+                      JPG, PNG, WEBP, GIF, BMP, HEIC
+                    </span>
                   </button>
+                )}
+                {procesandoImagen && (
+                  <div className="absolute inset-0 bg-slate-900/85 flex flex-col items-center justify-center z-10">
+                    <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mb-2" />
+                    <p className="text-xs text-slate-300 font-medium">Procesando…</p>
+                    <p className="text-[10px] text-slate-500 mt-0.5">
+                      Puede tardar unos segundos
+                    </p>
+                  </div>
                 )}
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*,.heic,.heif"
                   onChange={handleImagenChange}
                   className="hidden"
                 />
@@ -793,9 +1002,7 @@ export function Categorias() {
                 <label className="text-xs text-slate-400 mb-1.5 block">Nombre</label>
                 <Input
                   value={prodForm.nombre}
-                  onChange={(e) =>
-                    setProdForm({ ...prodForm, nombre: e.target.value })
-                  }
+                  onChange={(e) => setProdForm({ ...prodForm, nombre: e.target.value })}
                   placeholder="Ej: Coca-Cola 1.5L"
                   leftIcon={<Package className="w-4 h-4" />}
                   autoFocus
@@ -847,7 +1054,10 @@ export function Categorias() {
                     }
                     placeholder="0"
                     className="tabular-nums"
-                    disabled={editProdId !== null && productos.find((p) => p.id === editProdId)?.tieneVariantes}
+                    disabled={
+                      editProdId !== null &&
+                      productos.find((p) => p.id === editProdId)?.tieneVariantes
+                    }
                   />
                   {editProdId !== null &&
                     productos.find((p) => p.id === editProdId)?.tieneVariantes && (
@@ -879,16 +1089,21 @@ export function Categorias() {
                   </label>
                   <Select
                     value={prodForm.unidadMedida}
-                    onChange={(e) => setProdForm({ ...prodForm, unidadMedida: e.target.value })}
+                    onChange={(e) =>
+                      setProdForm({ ...prodForm, unidadMedida: e.target.value })
+                    }
                   >
                     {unidadesActivas.map((u) => (
                       <option key={u.id} value={u.abreviatura}>
                         {u.nombre} ({u.abreviatura})
                       </option>
                     ))}
-                    {prodForm.unidadMedida && !unidadesActivas.some((u) => u.abreviatura === prodForm.unidadMedida) && (
-                      <option value={prodForm.unidadMedida}>{prodForm.unidadMedida} (inactiva)</option>
-                    )}
+                    {prodForm.unidadMedida &&
+                      !unidadesActivas.some((u) => u.abreviatura === prodForm.unidadMedida) && (
+                        <option value={prodForm.unidadMedida}>
+                          {prodForm.unidadMedida} (inactiva)
+                        </option>
+                      )}
                   </Select>
                 </div>
                 <div>
@@ -948,8 +1163,7 @@ export function Categorias() {
             return (
               <div className="space-y-3">
                 <p className="text-sm text-slate-400">
-                  ¿Eliminar{' '}
-                  <strong className="text-slate-200">{prod?.nombre}</strong>? Esta
+                  ¿Eliminar <strong className="text-slate-200">{prod?.nombre}</strong>? Esta
                   acción no se puede deshacer.
                 </p>
                 {prod && stockTotalProducto(prod) > 0 && (
@@ -1026,9 +1240,7 @@ export function Categorias() {
                   </div>
                 </div>
 
-                <h3 className="text-base font-semibold text-white mb-1">
-                  {cat.nombre}
-                </h3>
+                <h3 className="text-base font-semibold text-white mb-1">{cat.nombre}</h3>
                 <p className="text-xs text-slate-500 mb-3 line-clamp-2 min-h-[2.5em]">
                   {cat.descripcion || 'Sin descripción'}
                 </p>
@@ -1156,8 +1368,10 @@ export function Categorias() {
                   <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                   <p className="text-xs text-red-300">
                     Esta categoría tiene{' '}
-                    <strong>{prods.length} producto{prods.length !== 1 ? 's' : ''}</strong>.
-                    Todos serán eliminados junto con la categoría.
+                    <strong>
+                      {prods.length} producto{prods.length !== 1 ? 's' : ''}
+                    </strong>
+                    . Todos serán eliminados junto con la categoría.
                   </p>
                 </div>
               )}

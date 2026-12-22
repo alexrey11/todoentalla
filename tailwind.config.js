@@ -2,6 +2,16 @@
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
+    // El orden importa: "tablet" va antes de lg para que lg/xl puedan ajustarlo
+    screens: {
+      sm: '640px',
+      md: '768px',
+      // tablet (vertical u horizontal); deja fuera teléfonos acostados
+      tablet: { raw: '(min-width: 768px) and (min-height: 440px)' },
+      lg: '1024px',
+      xl: '1280px',
+      '2xl': '1536px',
+    },
     extend: {
       fontFamily: {
         sans: ['"Inter Variable"', 'Inter', 'system-ui', 'sans-serif'],

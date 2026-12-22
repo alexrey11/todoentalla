@@ -36,3 +36,8 @@
 }
 
 @media (min-width: 1024px) { .app-main { padding-top: 1.5rem; } }
+
+/* Nueva venta: el menú comparte fila con la búsqueda, sin hueco arriba */
+@media (max-width: 1023px) {
+  .app-main:has(.pos-screen) { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+}

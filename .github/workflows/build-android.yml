@@ -59,9 +59,15 @@ jobs:
         run: cd android && ./gradlew assembleRelease
         env:
           BUILD_NUMBER: ${{ github.run_number }}
+          # Reintentos de Gradle para aguantar rate-limiting de Maven Central (HTTP 429)
+          GRADLE_OPTS: >-
+            -Dorg.gradle.internal.repository.max.tentatives=6
+            -Dorg.gradle.internal.repository.initial.backoff=5000
+            -Dorg.gradle.daemon=false
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: signed-app-release
           path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
