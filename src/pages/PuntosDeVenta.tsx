@@ -139,8 +139,8 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       // 👇 Refrescar el contexto global (Sidebar, Transferencias, etc.)
       await recargarPDV();
       setModalOpen(false);
-    } catch (e: any) {
-      toast.error('Error al guardar', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGuardando(false);
     }
@@ -168,8 +168,8 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       await recargar();
       await recargarPDV();
       setDeleteId(null);
-    } catch (e: any) {
-      toast.error('Error al eliminar', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
     }
   };
 
@@ -179,8 +179,8 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       toast.ok(!pdv.activo ? 'PDV activado' : 'PDV desactivado', pdv.nombre);
       await recargar();
       await recargarPDV();
-    } catch (e: any) {
-      toast.error('Error al cambiar estado', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al cambiar estado', (e instanceof Error ? e.message : String(e)));
     }
   };
 
