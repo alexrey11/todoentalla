@@ -82,7 +82,7 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
       setVentas(vts);
       setPagosFiados(pgs);
     } catch (error: unknown) {
-      console.error('[clientes] Error recargando:', e);
+      console.error('[clientes] Error recargando:', error);
       toast.error('Error al cargar clientes');
     }
   };
@@ -210,7 +210,7 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
       await recargar();
       setModalCliente(false);
     } catch (error: unknown) {
-      console.error('[clientes] Error guardando:', e);
+      console.error('[clientes] Error guardando:', error);
       toast.error('Error al guardar', error instanceof Error ? error.message : undefined);
     } finally {
       setGuardando(false);
@@ -252,7 +252,7 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
       await recargar();
       setDeleteId(null);
     } catch (error: unknown) {
-      console.error('[clientes] Error eliminando:', e);
+      console.error('[clientes] Error eliminando:', error);
       toast.error('Error al eliminar', error instanceof Error ? error.message : undefined);
     }
   };
@@ -341,7 +341,7 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
       );
       setModalPago(false);
     } catch (error: unknown) {
-      console.error('[clientes] Error en pago:', e);
+      console.error('[clientes] Error en pago:', error);
       toast.error('Error al registrar pago', error instanceof Error ? error.message : undefined);
       await recargar();
     } finally {
