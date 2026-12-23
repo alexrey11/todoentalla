@@ -559,7 +559,6 @@ function App() {
       return (
         <SistemaLicencia
           onActivar={async () => {
-            await refrescarInfoLicencia();
             setActivePage('dashboard');
           }}
         />
