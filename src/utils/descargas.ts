@@ -77,7 +77,7 @@ export async function compartirArchivo(
 }
 
 // ===== Helpers =====
-function esCancelacion(e: any): boolean {
+function esCancelacion(e: unknown): boolean {
     const msg = String((e instanceof Error ? e.message : String(e)) || '').toLowerCase();
     return msg.includes('cancel') || msg.includes('abort') || msg.includes('user cancelled');
 }
