@@ -54,14 +54,15 @@ export function parsearProyectoDesdeJSON(texto: string):
     if (!parsed.ok) return { ok: false, error: parsed.error };
 
     const datos = parsed.datos;
-    if (!datos || typeof datos !== 'object') {
+    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
         return { ok: false, error: 'El JSON no es un objeto válido' };
     }
-    if (!Array.isArray(datos.productos)) {
+    const datosObj = datos as Record<string, unknown>;
+    if (!Array.isArray(datosObj.productos)) {
         return { ok: false, error: 'Falta el array "productos"' };
     }
 
-    const productos: ProductoMigracion[] = datos.productos.map((p: any) => ({
+    const productos: ProductoMigracion[] = (datosObj.productos as Record<string, unknown>[]).map((p) => ({
         nombre: String(p?.nombre ?? '').trim(),
         categoria: String(p?.categoria ?? '').trim(),
         precioVenta: Number(p?.precioVenta) || 0,
@@ -76,18 +77,18 @@ export function parsearProyectoDesdeJSON(texto: string):
         numeroSerie: p?.numeroSerie ? String(p.numeroSerie).trim() : undefined,
     }));
 
-    const categorias = Array.isArray(datos.categorias)
-        ? datos.categorias.map((c: any) => ({
+    const categorias = Array.isArray(datosObj.categorias)
+        ? (datosObj.categorias as Record<string, unknown>[]).map((c) => ({
             nombre: String(c?.nombre ?? '').trim(),
             descripcion: c?.descripcion ? String(c.descripcion).trim() : undefined,
         })).filter((c: any) => c.nombre)
         : [];
 
     // Si no vinieron categorías declaradas, las deducimos de los productos
-    const cats = new Set(categorias.map((c: any) => c.nombre));
+    const cats = new Set(categorias.map(c => c.nombre));
     productos.forEach(p => { if (p.categoria && !cats.has(p.categoria)) cats.add(p.categoria); });
     const categoriasFinales = Array.from(cats).map(nombre => {
-        const encontrada = categorias.find((c: any) => c.nombre === nombre);
+        const encontrada = categorias.find(c => c.nombre === nombre);
         return encontrada ?? { nombre };
     });
 
@@ -222,7 +223,8 @@ export async function eliminarProyecto(id: number): Promise<void> {
 export async function duplicarProyecto(id: number): Promise<number | null> {
     const orig = await db.proyectosMigracion.get(id);
     if (!orig) return null;
-    const { id: _, ...resto } = orig;
+    const resto = { ...orig };
+    delete resto.id;
     return await db.proyectosMigracion.add({
         ...resto,
         nombreCliente: `${orig.nombreCliente} (copia)`,
@@ -297,11 +299,11 @@ export function validarProyecto(proyecto: ProyectoMigracion): ValidacionProyecto
     });
 
     const duplicadosCodigo = Array.from(codigosMap.entries())
-        .filter(([_, arr]) => arr.length > 1)
+        .filter(([, arr]) => arr.length > 1)
         .map(([codigo, productos]) => ({ codigo, productos }));
 
     const duplicadosNombre = Array.from(nombresMap.entries())
-        .filter(([_, filas]) => filas.length > 1)
+        .filter(([, filas]) => filas.length > 1)
         .map(([nombre, filas]) => ({ nombre, filas }));
 
     if (sinCategoria.length > 0) {
@@ -353,8 +355,8 @@ export async function compartirProyectoJSON(proyecto: ProyectoMigracion): Promis
             const blob = new Blob([json], { type: 'application/json' });
             const file = new File([blob], nombreArchivo, { type: 'application/json' });
 
-            if ((navigator as any).canShare({ files: [file] })) {
-                await (navigator as any).share({
+            if (navigator.canShare?.({ files: [file] })) {
+                await navigator.share({
                     files: [file],
                     title: `Productos - ${proyecto.nombreCliente}`,
                     text: `Lista de ${proyecto.productos.length} productos para importar en CuentaClara`,
