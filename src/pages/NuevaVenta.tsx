@@ -333,7 +333,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     return precioParaCliente(producto, clienteSeleccionado);
   };
 
-  const agregarAlCarrito = (producto: Producto, variante?: VarianteProducto) => {
+  const agregarAlCarrito = (producto: Producto, variante?: VarianteProducto): boolean => {
     const precio = precioPara(producto) + (variante?.precioExtra ?? 0);
     const stock = variante ? variante.stockActual : stockTotalProducto(producto);
 
@@ -343,7 +343,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         'Sin stock',
         `${producto.nombre}${variante ? ` (${variante.nombre})` : ''} no tiene stock disponible`
       );
-      return;
+      return false;
     }
 
     const existente = carrito.find(
@@ -355,7 +355,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     if (existente && !producto.esCompuesto && existente.cantidad >= stock) {
       sonidos.error();
       toast.error('Stock insuficiente', `Solo quedan ${stock}`);
-      return;
+      return false;
     }
 
     if (existente) {
@@ -398,6 +398,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     }
 
     sonidos.agregar();
+    return true;
   };
 
   const agregarMultiplesAlCarrito = (items: { productoId: number; cantidad: number }[]) => {
@@ -678,16 +679,22 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             setUltimoEscaneo(`❌ ${producto.nombre}: sin variantes disponibles`);
           } else if (variantesConStock.length === 1) {
             variante = variantesConStock[0];
-            agregarAlCarrito(producto, variante);
-            setUltimoEscaneo(`✅ ${producto.nombre} (${variante.nombre}) agregado`);
+            const agregado = agregarAlCarrito(producto, variante);
+            setUltimoEscaneo(
+              agregado
+                ? `✅ ${producto.nombre} (${variante.nombre}) agregado`
+                : `❌ ${producto.nombre} (${variante.nombre}): stock insuficiente`
+            );
           } else {
             setModalVariantes(producto);
             setUltimoEscaneo(`ℹ️ ${producto.nombre}: elige una variante`);
           }
         } else {
-          agregarAlCarrito(producto, variante);
+          const agregado = agregarAlCarrito(producto, variante);
           setUltimoEscaneo(
-            `✅ ${producto.nombre}${variante ? ` (${variante.nombre})` : ''} agregado`
+            agregado
+              ? `✅ ${producto.nombre}${variante ? ` (${variante.nombre})` : ''} agregado`
+              : `❌ ${producto.nombre}: stock insuficiente`
           );
         }
         if (prefs.vibracionAlEscanear && navigator.vibrate) navigator.vibrate(50);
