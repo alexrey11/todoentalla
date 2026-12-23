@@ -20,6 +20,7 @@ export interface ScannerListener {
 let listeners: ScannerListener[] = [];
 let handlerActivo: ((e: KeyboardEvent) => void) | null = null;
 let campoCaptura: HTMLInputElement | null = null;
+let escuchaRefCount = 0;
 
 export function onScanBluetooth(callback: ScannerListener): () => void {
   listeners.push(callback);
@@ -40,13 +41,19 @@ function limpiarBuffer(): void {
 function notificarCodigo(codigo: string): void {
   const limpio = codigo.trim();
   if (limpio.length < MIN_CODIGO || limpio.length > MAX_CODIGO) return;
-  listeners.forEach((listener) => listener(limpio));
+  [...listeners].forEach((listener) => {
+    try {
+      listener(limpio);
+    } catch (error) {
+      console.error('[scanner] Error en el receptor del código:', error);
+    }
+  });
 }
 
 function obtenerCampoEditable(target: EventTarget | null): HTMLInputElement | HTMLTextAreaElement | null {
   if (!(target instanceof HTMLElement) || target.closest('[data-scanner-ignore="true"]')) return null;
   if (target instanceof HTMLTextAreaElement) return target;
-  if (target instanceof HTMLInputElement && ['text', 'search'].includes(target.type)) return target;
+  if (target instanceof HTMLInputElement && ['text', 'search', 'number', 'tel', 'url', 'email'].includes(target.type)) return target;
   return null;
 }
 
@@ -82,13 +89,29 @@ function crearCampoCaptura(): HTMLInputElement {
 }
 
 export function iniciarEscuchaBluetooth(): () => void {
-  if (typeof window === 'undefined' || handlerActivo) return () => detenerEscucha();
+  if (typeof window === 'undefined' || !document.body) return () => {};
+
+  if (handlerActivo) {
+    escuchaRefCount += 1;
+    let liberado = false;
+    return () => {
+      if (liberado) return;
+      liberado = true;
+      escuchaRefCount = Math.max(0, escuchaRefCount - 1);
+      if (escuchaRefCount === 0) detenerEscucha();
+    };
+  }
 
   campoCaptura = crearCampoCaptura();
   document.body.appendChild(campoCaptura);
 
   const handler = (e: KeyboardEvent) => {
     if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (e.target instanceof HTMLInputElement && e.target.type === 'password') {
+      limpiarBuffer();
+      return;
+    }
 
     const ahora = Date.now();
     const campoActual = obtenerCampoEditable(e.target);
@@ -149,13 +172,21 @@ export function iniciarEscuchaBluetooth(): () => void {
   };
 
   handlerActivo = handler;
+  escuchaRefCount = 1;
   window.addEventListener('keydown', handler, true);
   campoCaptura.focus();
 
-  return () => detenerEscucha();
+  let liberado = false;
+  return () => {
+    if (liberado) return;
+    liberado = true;
+    escuchaRefCount = Math.max(0, escuchaRefCount - 1);
+    if (escuchaRefCount === 0) detenerEscucha();
+  };
 }
 
 export function detenerEscucha(): void {
+  escuchaRefCount = 0;
   if (handlerActivo) window.removeEventListener('keydown', handlerActivo, true);
   handlerActivo = null;
   campoCaptura?.remove();
