@@ -118,7 +118,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
       if (filtroDiferencia === 'sobrante') return diff !== null && diff > 0;
       return true;
     });
-  }, [filasConteo, search, filtroCategoria, filtroDiferencia, filas, getDiferencia]);
+  }, [filasConteo, search, filtroCategoria, filtroDiferencia, getDiferencia]);
 
   const resumen = useMemo(() => {
     let conDiferencia = 0;
@@ -135,7 +135,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
       }
     });
     return { total: filasConteo.length, contados, conDiferencia, totalAjustes };
-  }, [filas, filasConteo, getDiferencia]);
+  }, [filasConteo, getDiferencia]);
 
   const actualizarConteo = (key: string, valor: string) => {
     setFilas((prev) => ({ ...prev, [key]: valor }));
