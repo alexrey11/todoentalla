@@ -71,7 +71,11 @@ async function leerTrial(): Promise<RegistroTrial | null> {
 }
 
 export async function esPrimeraInstalacion(): Promise<boolean> {
-    return (await leerTrial()) === null;
+    // Una licencia ya activada también identifica una instalación existente.
+    // Así, al vencer, no se vuelve a ofrecer otra prueba gratuita.
+    const trial = await leerTrial();
+    if (trial) return false;
+    return (await leerLicencia()) === null;
 }
 
 export async function obtenerFechaInstalacion(): Promise<Date> {
