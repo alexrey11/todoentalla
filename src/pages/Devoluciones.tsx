@@ -36,7 +36,7 @@ interface DevolucionesProps {
 /** Genera un resumen legible de los productos de una venta */
 function resumenVenta(v: Venta): string {
   if (!v.items || v.items.length === 0) return 'Sin productos';
-  const visibles = v.items.slice(0, 2).map((it) => `${it.cantidad}x ${it.productoNombre}`);
+  const visibles = v.items.slice(0, 2).map((it) => `${it.cantidad}x ${it.productoNombre}${it.varianteNombre ? ` · ${it.varianteNombre}` : ''}`);
   const resto = v.items.length - visibles.length;
   return visibles.join(', ') + (resto > 0 ? ` +${resto} más` : '');
 }
@@ -121,18 +121,19 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
   const formValido = !!form.ventaId && form.itemIndex !== '' && !!itemSeleccionado &&
     Number.isFinite(cantidadSolicitada) && cantidadSolicitada > 0 &&
     cantidadSolicitada <= cantidadDisponibleSeleccionada &&
-    (itemSeleccionado?.permiteFracciones !== false || permiteFracciones(itemSeleccionado?.unidadMedida) || Number.isInteger(cantidadSolicitada)) &&
+    ((itemSeleccionado.permiteFracciones ?? permiteFracciones(itemSeleccionado.unidadMedida)) || Number.isInteger(cantidadSolicitada)) &&
     !!form.motivo;
 
   const devolucionesFiltradas = useMemo(() => {
     let lista = devolucionesPDV;
     if (filtroMotivo !== 'todos') lista = lista.filter((d) => d.motivo === filtroMotivo);
-    if (filtroFecha !== 'todos') lista = lista.filter((d) => d.fecha.toString().startsWith(filtroFecha));
+    if (filtroFecha !== 'todos') lista = lista.filter((d) => { const fecha = new Date(d.fecha); const clave = `${fecha.getFullYear()}-${String(fecha.getMonth()+1).padStart(2,'0')}-${String(fecha.getDate()).padStart(2,'0')}`; return clave === filtroFecha; });
     if (search.trim()) {
       const q = search.toLowerCase();
       lista = lista.filter(
         (d) =>
           d.productoNombre.toLowerCase().includes(q) ||
+          (d.varianteNombre ?? '').toLowerCase().includes(q) ||
           d.motivo.toLowerCase().includes(q) ||
           String(d.ventaId).includes(q)
       );
@@ -144,7 +145,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
   const totalReembolsadoFiltrado = devolucionesFiltradas.reduce((s, d) => s + d.montoReembolsado, 0);
 
   const fechas = useMemo(() => {
-    const set = new Set(devolucionesPDV.map((d) => new Date(d.fecha).toISOString().slice(0, 10)));
+    const set = new Set(devolucionesPDV.map((d) => { const fecha = new Date(d.fecha); return `${fecha.getFullYear()}-${String(fecha.getMonth()+1).padStart(2,'0')}-${String(fecha.getDate()).padStart(2,'0')}`; }));
     return Array.from(set).sort().reverse();
   }, [devolucionesPDV]);
 
@@ -250,7 +251,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
         if (todosLosItemsDevueltos) await db.ventas.update(ventaActual.id!, { estado: 'devuelta' });
       });
 
-      await registrarLog('venta_creada', `Devolución registrada: ${itemSeleccionado.productoNombre}`, {
+      await registrarLog('devolucion_registrada', `Devolución registrada: ${itemSeleccionado.productoNombre}`, {
         usuarioId: usuarioActual.id,
         usuarioNombre: usuarioActual.nombre,
         detalles: `${cantidad} u. - ${form.motivo}`,
@@ -382,7 +383,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2.5">
                         <Package className="w-4 h-4 text-slate-500" />
-                        <span className="text-sm font-medium text-slate-100">{d.productoNombre}</span>
+                        <span className="text-sm font-medium text-slate-100">{d.productoNombre}{d.varianteNombre ? ` · ${d.varianteNombre}` : ''}</span>
                       </div>
                     </td>
                     <td className="py-3 px-3 text-center text-sm font-medium text-slate-200 tabular-nums">{d.cantidad}</td>
@@ -466,7 +467,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
                     placeholder="0"
                     min="1"
                     max={cantidadDisponibleSeleccionada}
-                    step={itemSeleccionado.permiteFracciones !== false && permiteFracciones(itemSeleccionado.unidadMedida) ? 'any' : 1}
+                    step={(itemSeleccionado.permiteFracciones ?? permiteFracciones(itemSeleccionado.unidadMedida)) ? 'any' : 1}
                     className="tabular-nums"
                     autoFocus
                   />
