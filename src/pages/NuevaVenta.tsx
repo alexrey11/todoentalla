@@ -931,8 +931,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   problemasStock.push(`${productoComponente.nombre}: cantidad de receta inválida`);
                   continue;
                 }
-                if (productoComponente.tieneVariantes) {
-                  problemasStock.push(`${productoComponente.nombre}: componente con variantes no compatible con esta receta`);
+                if (productoComponente.tieneVariantes || productoComponente.esCompuesto) {
+                  problemasStock.push(`${productoComponente.nombre}: componente con variantes o receta compuesta no compatible`);
                   continue;
                 }
                 acumularRequerimiento(
@@ -1017,7 +1017,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 }
                 if (
                   productoComponente.puntoDeVentaId !== pdvId ||
-                  productoComponente.tieneVariantes
+                  productoComponente.tieneVariantes ||
+                  productoComponente.esCompuesto
                 ) {
                   throw new Error(`El componente ${productoComponente.nombre} no se puede descontar de este punto de venta`);
                 }
