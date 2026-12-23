@@ -121,21 +121,26 @@ export default function Login({ onLogin }: LoginProps) {
     if (inicializado.current) return;
     inicializado.current = true;
     (async () => {
-      const prefsCargadas = await cargarPreferencias();
-      setPrefs(prefsCargadas);
+      try {
+        const prefsCargadas = await cargarPreferencias();
+        setPrefs(prefsCargadas);
 
-      const info = await obtenerInfoLicencia();
-      setEsMaster(info.esMaster);
-      setLicenciaActiva(info.activa);
-      setDiasRestantes(info.diasRestantes);
+        const info = await obtenerInfoLicencia();
+        setEsMaster(info.esMaster);
+        setLicenciaActiva(info.activa);
+        setDiasRestantes(info.diasRestantes);
 
-      const lista = await db.usuarios.toArray();
-      setUsuarios(lista);
+        const lista = await db.usuarios.toArray();
+        setUsuarios(lista);
 
-      if (info.esMaster) setWizardRol('admin');
-      else setWizardRol('jefe');
-
-      setCargando(false);
+        if (info.esMaster) setWizardRol('admin');
+        else setWizardRol('jefe');
+      } catch (e) {
+        console.error('[login] No se pudo preparar la pantalla de acceso:', e);
+        setMensaje({ tipo: 'error', texto: 'No se pudieron cargar los datos. Cierra y vuelve a abrir la aplicación.' });
+      } finally {
+        setCargando(false);
+      }
     })();
   }, []);
 
@@ -240,31 +245,43 @@ export default function Login({ onLogin }: LoginProps) {
       error(`El PIN debe tener ${prefs.pinLongitud} dígitos`);
       return;
     }
+    if (creando) return;
 
     setCreando(true);
     try {
-      const pdvId = await db.puntosDeVenta.add({
-        nombre: 'Principal', icono: '🏪', activo: true, creadoEn: new Date(),
+      // Crear el primer usuario y asociarlo al PDV inicial en una sola transacción.
+      // App ya prepara un PDV principal al arrancar; reutilizarlo evita duplicados.
+      const nuevo = await db.transaction('rw', db.puntosDeVenta, db.usuarios, async () => {
+        let pdv = await db.puntosDeVenta.filter(p => p.activo).first();
+        let pdvId = pdv?.id;
+        if (!pdvId) {
+          pdvId = await db.puntosDeVenta.add({
+            nombre: 'Principal', icono: '🏪', activo: true, creadoEn: new Date(),
+          });
+        }
+
+        const datos = {
+          nombre, pin: wizardPin, rol: wizardRol,
+          creadoEn: new Date(),
+          puntosDeVentaIds: [pdvId],
+          activo: true,
+        };
+        const id = await db.usuarios.add(datos);
+        return { id, ...datos } as Usuario;
       });
-      const datos = {
-        nombre, pin: wizardPin, rol: wizardRol,
-        creadoEn: new Date(),
-        puntosDeVentaIds: [pdvId],
-        activo: true,
-      };
-      const id = await db.usuarios.add(datos);
+
       await registrarLog('usuario_creado', `Usuario inicial "${nombre}" (${wizardRol})`, {
         usuarioNombre: nombre,
         detalles: 'Primer usuario de la instalación',
       });
+      const pdvId = nuevo.puntosDeVentaIds[0];
       localStorage.setItem('cc.pdv.activo', String(pdvId));
-      const nuevo: Usuario = { id, ...datos };
       setCreando(false);
       finalizarLogin(nuevo);
     } catch (e) {
       console.error(e);
       setCreando(false);
-      error('No se pudo crear el usuario');
+      error('No se pudo crear el usuario. Comprueba el almacenamiento e inténtalo de nuevo.');
     }
   };
 
