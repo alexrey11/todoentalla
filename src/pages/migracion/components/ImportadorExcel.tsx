@@ -136,7 +136,7 @@ export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMap
 
     const cancelar = () => {
         setNombreArchivo(null);
-        setWb(null);
+        setHojas(null);
         setHojaActual('');
         setFilas([]);
         setMapeo({});
