@@ -100,9 +100,6 @@ function App() {
   const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(null);
   const [activePage, setActivePage] = useState('dashboard');
 
-  const [esMaster, setEsMaster] = useState(false);
-  const [licenciaActiva, setLicenciaActiva] = useState(false);
-  const [diasRestantes, setDiasRestantes] = useState(15);
 
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
   const [mostrarLoginKiosco, setMostrarLoginKiosco] = useState(false);
@@ -154,7 +151,7 @@ function App() {
       await recargarUnidadesCache();
       // 1) Seed inicial (solo actuará si la DB sigue vacía tras el intento de restauración)
       try {
-        let pdvs = await db.puntosDeVenta.toArray();
+        const pdvs = await db.puntosDeVenta.toArray();
         let pdvId: number;
         if (pdvs.length === 0) {
           pdvId = await db.puntosDeVenta.add({
@@ -189,9 +186,6 @@ function App() {
         setEstado('bienvenida');
       } else {
         const info = await obtenerInfoLicencia();
-        setEsMaster(info.esMaster);
-        setLicenciaActiva(info.activa);
-        setDiasRestantes(info.diasRestantes);
 
         if (info.activa) {
           setEstado('login');
@@ -231,7 +225,10 @@ function App() {
 
   // ===== ESCUCHAR CAMBIOS DE PREFERENCIAS =====
   useEffect(() => {
-    const handler = (e: any) => { if (e?.detail) setPrefs(e.detail); };
+    const handler = (event: Event) => {
+      const preferencias = (event as CustomEvent<Preferencias>).detail;
+      if (preferencias) setPrefs(preferencias);
+    };
     window.addEventListener('preferencias-cambiadas', handler);
     return () => window.removeEventListener('preferencias-cambiadas', handler);
   }, []);
@@ -406,9 +403,6 @@ function App() {
   // ===== HELPERS =====
   const refrescarInfoLicencia = async () => {
     const info = await obtenerInfoLicencia();
-    setEsMaster(info.esMaster);
-    setLicenciaActiva(info.activa);
-    setDiasRestantes(info.diasRestantes);
   };
 
   const comenzarPrueba = async () => {
