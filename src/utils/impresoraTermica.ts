@@ -39,6 +39,14 @@ function guardarImpresora(impresora: ImpresoraTermica): void {
   }
 }
 
+export function olvidarImpresora(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // La impresora deja de estar seleccionada en memoria aunque el storage falle.
+  }
+}
+
 export function impresoraGuardada(): ImpresoraTermica | null {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
