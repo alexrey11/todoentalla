@@ -6,7 +6,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { db } from '@/db';
-import type { Usuario } from '@/db';
+import type { Usuario, PuntoDeVenta } from '@/db';
 import { obtenerInfoLicencia } from '@/utils/trialUtils';
 import { registrarLog } from '@/utils/logger';
 import { cargarPreferencias, type Preferencias, PREFERENCIAS_DEFAULT } from '@/utils/preferencias';
@@ -14,8 +14,6 @@ import { cargarPreferencias, type Preferencias, PREFERENCIAS_DEFAULT } from '@/u
 interface LoginProps {
   onLogin: (usuario: Usuario) => void;
 }
-
-type Rol = 'admin' | 'jefe' | 'vendedor';
 
 const ROLES: Record<string, { Icon: LucideIcon; nombre: string; tile: string; pill: string }> = {
   admin: { Icon: Crown, nombre: 'Administrador', tile: 'from-fuchsia-500 to-purple-600', pill: 'bg-fuchsia-500/15 text-fuchsia-300 ring-1 ring-fuchsia-400/25' },
@@ -110,7 +108,7 @@ export default function Login({ onLogin }: LoginProps) {
 
   // Selector de PDV
   const [mostrarSelectorPDV, setMostrarSelectorPDV] = useState(false);
-  const [pdvDisponibles, setPdvDisponibles] = useState<any[]>([]);
+  const [pdvDisponibles, setPdvDisponibles] = useState<PuntoDeVenta[]>([]);
   const [usuarioPendiente, setUsuarioPendiente] = useState<Usuario | null>(null);
 
   const cardRef = useRef<HTMLDivElement>(null);
@@ -227,7 +225,7 @@ export default function Login({ onLogin }: LoginProps) {
     setMostrarSelectorPDV(true);
   };
 
-  const elegirPDV = (pdv: any) => {
+  const elegirPDV = (pdv: PuntoDeVenta) => {
     if (!usuarioPendiente) return;
     localStorage.setItem('cc.pdv.activo', String(pdv.id));
     localStorage.removeItem('cc.pdv.todos');
