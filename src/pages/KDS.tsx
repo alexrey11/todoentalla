@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ChefHat, Check, Clock, AlertTriangle } from 'lucide-react';
+import { ChefHat, Check, Clock } from 'lucide-react';
 import { Card, Button, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { db, type PedidoMesa, type ItemPedido, type EstacionKDS } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
-import { formatCurrency } from '@/utils/format';
+
 import { marcarItemListo } from '@/utils/restaurante';
 
 export function KDS() {
