@@ -251,6 +251,32 @@ export function generarTextoPlanoTicket(datos: DatosTicket): string {
     if (telefonoNegocio) texto += `Tel: ${telefonoNegocio}\n`;
     texto += `\x1B\x61\x00`;
     texto += `${lineaDoble}\n`;
+    texto += `Ticket #${venta.id || 'N/A'}     ${formatearFecha(venta.fecha)} ${formatearHora(venta.fecha)}\n`;
+    texto += `Vendedor: ${venta.vendedorNombre}\n`;
+    if (venta.clienteNombre) texto += `Cliente: ${venta.clienteNombre}\n`;
+    if (venta.puntoDeVentaNombre) texto += `PDV: ${venta.puntoDeVentaNombre}\n`;
+    texto += `${linea}\n`;
+
+    const items = venta.items && venta.items.length > 0
+        ? venta.items
+        : [{
+            productoNombre: venta.productoNombre || 'Producto',
+            cantidad: venta.cantidad || 1,
+            precioUnitario: venta.precioUnitario || venta.total,
+            subtotal: venta.total,
+            descuentoPorcentaje: 0,
+            unidadMedida: undefined,
+            permiteFracciones: false,
+        }];
+
+    items.forEach(item => {
+        const unidad = item.unidadMedida && item.permiteFracciones ? ` ${item.unidadMedida}` : '';
+        texto += `${item.productoNombre}\n`;
+        if (item.descuentoPorcentaje) texto += `  Descuento: -${item.descuentoPorcentaje}%\n`;
+        texto += `  ${item.cantidad}${unidad} x $${item.precioUnitario.toFixed(2)} = $${item.subtotal.toFixed(2)}\n`;
+    });
+
+    texto += `${lineaDoble}\n`;
     const baseImponible = venta.total - (venta.impuestoMonto ?? 0);
     const subtotal = venta.subtotalSinDescuento ?? (baseImponible + (venta.descuentoGlobalMonto ?? 0));
     const totalDescuento = venta.descuentoGlobalMonto ?? Math.max(0, subtotal - baseImponible);
