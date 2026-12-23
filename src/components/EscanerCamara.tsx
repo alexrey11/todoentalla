@@ -55,7 +55,7 @@ export default function EscanerCamara({ onDetectado, onCancelar }: EscanerCamara
                         qrbox: { width: 280, height: 180 },
                     },
                     (decodedText) => {
-                        if (procesando.current) return;
+                        if (!activo || procesando.current) return;
                         procesando.current = true;
 
                         // Vibración al detectar (si el cel lo soporta)
@@ -64,11 +64,17 @@ export default function EscanerCamara({ onDetectado, onCancelar }: EscanerCamara
                         // Detener el escáner antes de notificar
                         scanner.stop().catch(() => { });
 
-                        // Notificar solo si el componente sigue montado
-                        if (activo) onDetectadoRef.current(decodedText);
+                        onDetectadoRef.current(decodedText);
                     },
                     () => { /* ignorar errores de frame (normales mientras busca) */ }
                 );
+
+                // Si el modal se cerró mientras el permiso/cámara se estaba iniciando,
+                // detener la cámara al terminar el start para no dejarla activa en segundo plano.
+                if (!activo) {
+                    try { await scanner.stop(); } catch { /* ya estaba detenido */ }
+                    try { scanner.clear(); } catch { /* noop */ }
+                }
             } catch (e: any) {
                 console.error('[EscanerCamara]', e);
                 if (activo) {
@@ -84,9 +90,12 @@ export default function EscanerCamara({ onDetectado, onCancelar }: EscanerCamara
             activo = false;
 
             const s = scannerRef.current;
+            scannerRef.current = null;
             if (s) {
-                s.stop().catch(() => { });
-                try { s.clear(); } catch { /* noop */ }
+                void (async () => {
+                    try { await s.stop(); } catch { /* puede no haber llegado a iniciar */ }
+                    try { s.clear(); } catch { /* noop */ }
+                })();
             }
 
             // 👇 Restaurar el menú hamburguesa al cerrar
