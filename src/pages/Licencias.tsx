@@ -82,8 +82,8 @@ export default function Licencias({ usuarioActual }: LicenciasProps) {
             setCliente('');
             await recargar();
             toast.ok('Código generado', 'Cópialo y envíalo al cliente');
-        } catch (e: any) {
-            toast.error('Error', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error', (e instanceof Error ? e.message : String(e)));
         }
     };
 
