@@ -90,24 +90,10 @@ export function Mesas({ usuarioActual }: MesasProps) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pedidos]);
 
-    // ===== GUARD: usuario necesita id para operaciones =====
-    if (!usuarioActual.id) {
-        return (
-            <div className="p-6">
-                <Card>
-                    <EmptyState
-                        icon={<UtensilsCrossed className="w-6 h-6" />}
-                        title="Usuario sin ID"
-                        description="Cierra sesión y vuelve a entrar para recargar el usuario."
-                    />
-                </Card>
-            </div>
-        );
-    }
-
-    // A partir de aquí TS sabe que id es number
+    // Se mantiene un objeto estable para los handlers. El guard de render
+    // situado después de todos los hooks impide operar si falta el ID.
     const usuarioConId: { id: number; nombre: string } = {
-        id: usuarioActual.id,
+        id: usuarioActual.id ?? 0,
         nombre: usuarioActual.nombre,
     };
 
@@ -293,6 +279,22 @@ export function Mesas({ usuarioActual }: MesasProps) {
         });
         return grupos;
     }, [mesas, zonas]);
+
+    // ===== GUARD: usuario necesita id para operaciones =====
+    // Debe estar después de todos los hooks para respetar el orden de React.
+    if (!usuarioActual.id) {
+        return (
+            <div className="p-6">
+                <Card>
+                    <EmptyState
+                        icon={<UtensilsCrossed className="w-6 h-6" />}
+                        title="Usuario sin ID"
+                        description="Cierra sesión y vuelve a entrar para recargar el usuario."
+                    />
+                </Card>
+            </div>
+        );
+    }
 
     // ===== RENDER =====
     if (!pdvActivo) {
