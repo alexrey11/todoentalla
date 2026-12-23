@@ -285,8 +285,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
         ? await leerArchivoComoDataURL(file)
         : await comprimirImagen(file, 512, 0.9);
       await actualizarKiosco('logoUrl', dataUrl);
-    } catch (err: any) {
-      alert(`Error al procesar la imagen: ${err?.message ?? 'desconocido'}`);
+    } catch (err: unknown) {
+      alert(`Error al procesar la imagen: ${(err instanceof Error ? err.message : String(err)) ?? 'desconocido'}`);
     } finally {
       setSubiendoLogo(false);
       if (e.target) e.target.value = '';
@@ -355,8 +355,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       } else {
         setMsgBackup({ tipo: 'error', texto: `Error: ${res.mensaje}` });
       }
-    } catch (e: any) {
-      setMsgBackup({ tipo: 'error', texto: `Error: ${e?.message || 'desconocido'}` });
+    } catch (e: unknown) {
+      setMsgBackup({ tipo: 'error', texto: `Error: ${(e instanceof Error ? e.message : String(e)) || 'desconocido'}` });
     } finally { setExportando(false); }
   };
 
@@ -369,8 +369,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       if (res.ok) setMsgBackup({ tipo: 'ok', texto: `✅ ${res.mensaje}` });
       else if (res.mensaje.includes('cancelado')) setMsgBackup({ tipo: 'info', texto: 'Compartir cancelado' });
       else setMsgBackup({ tipo: 'error', texto: `Error: ${res.mensaje}` });
-    } catch (e: any) {
-      setMsgBackup({ tipo: 'error', texto: `Error: ${e?.message || 'desconocido'}` });
+    } catch (e: unknown) {
+      setMsgBackup({ tipo: 'error', texto: `Error: ${(e instanceof Error ? e.message : String(e)) || 'desconocido'}` });
     } finally { setExportando(false); }
   };
 
@@ -533,9 +533,9 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
         window.dispatchEvent(new Event('pdvs-cambiados'));
         setTimeout(() => window.location.reload(), 3000);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[importar] Error:', err);
-      setMsgBackup({ tipo: 'error', texto: `Error al importar: ${err?.message}` });
+      setMsgBackup({ tipo: 'error', texto: `Error al importar: ${(err instanceof Error ? err.message : String(err))}` });
     } finally {
       setImportando(false);
       if (e.target) e.target.value = '';
@@ -582,8 +582,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
 
       alert('✅ Datos de negocio borrados (incluidos backups). Recargando…');
       window.location.reload();
-    } catch (e: any) {
-      alert(`❌ Error: ${e?.message}`);
+    } catch (e: unknown) {
+      alert(`❌ Error: ${(e instanceof Error ? e.message : String(e))}`);
     }
   };
 
