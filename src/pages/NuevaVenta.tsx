@@ -189,24 +189,38 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   // ===== 🛡️ REVALIDAR CARRITO CUANDO CAMBIAN LOS PRODUCTOS =====
   useEffect(() => {
-    setCarrito((prev) => {
-      const filtrado = prev.filter((item) => {
-        const prod = productos.find((p) => p.id === item.productoId);
-        if (!prod) return false;
-        if (prod.esCompuesto) return true;
+    let huboAjustes = false;
+    const carritoValidado = carrito.flatMap((item) => {
+      const producto = productos.find((p) => p.id === item.productoId);
+      if (!producto) {
+        huboAjustes = true;
+        return [];
+      }
+      if (producto.esCompuesto) return [item];
 
-        const stock = item.varianteId
-          ? prod.variantes?.find((v) => v.id === item.varianteId)?.stockActual ?? 0
-          : stockTotalProducto(prod);
+      const stock = item.varianteId
+        ? producto.variantes?.find((variante) => variante.id === item.varianteId)?.stockActual ?? 0
+        : stockTotalProducto(producto);
 
-        if (item.cantidad > stock) {
-          toast.warn('Stock actualizado', `${item.productoNombre}: ahora quedan ${stock}`);
-          return false;
-        }
-        return true;
-      });
-      return filtrado.length === prev.length ? prev : filtrado;
+      if (stock <= 0) {
+        huboAjustes = true;
+        toast.warn('Producto agotado', `${item.productoNombre} se quitó del carrito`);
+        return [];
+      }
+      if (item.cantidad > stock) {
+        huboAjustes = true;
+        toast.warn('Stock actualizado', `${item.productoNombre}: cantidad ajustada a ${stock}`);
+        return [{
+          ...item,
+          cantidad: stock,
+          subtotal: stock * item.precioUnitario * (1 - (item.descuentoPorcentaje ?? 0) / 100),
+        }];
+      }
+      return [item];
     });
+
+    if (huboAjustes) setCarrito(carritoValidado);
+    // El carrito se revalida cuando cambia el catálogo o el stock.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productos]);
 
