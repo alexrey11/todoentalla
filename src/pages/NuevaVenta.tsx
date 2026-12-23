@@ -457,8 +457,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
       const precio = precioPara(prod);
       const stock = stockTotalProducto(prod);
+      const stockDisponible = permiteFraccion ? stock : Math.floor(stock);
 
-      if (!prod.esCompuesto && stock <= 0) {
+      if (!prod.esCompuesto && stockDisponible <= 0) {
         noAgregados.push(prod.nombre);
         continue;
       }
@@ -470,7 +471,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         const cantidadAcumulada = existente.cantidad + cantidadSolicitada;
         const nuevaCantidad = prod.esCompuesto
           ? cantidadAcumulada
-          : Math.min(cantidadAcumulada, stock);
+          : Math.min(cantidadAcumulada, stockDisponible);
         if (nuevaCantidad > existente.cantidad) {
           nuevo[idx] = {
             ...existente,
@@ -481,13 +482,16 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               (1 - (existente.descuentoPorcentaje ?? 0) / 100),
           };
           algunoAgregado = true;
+          if (nuevaCantidad < cantidadAcumulada) {
+            noAgregados.push(`${prod.nombre} (stock disponible: ${stockDisponible})`);
+          }
         } else {
           noAgregados.push(prod.nombre);
         }
       } else {
         const cantidad = prod.esCompuesto
           ? cantidadSolicitada
-          : Math.min(cantidadSolicitada, stock);
+          : Math.min(cantidadSolicitada, stockDisponible);
         if (cantidad <= 0) {
           noAgregados.push(prod.nombre);
           continue;
@@ -508,6 +512,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           imagen: prod.imagen,
         });
         algunoAgregado = true;
+        if (cantidad < cantidadSolicitada) {
+          noAgregados.push(`${prod.nombre} (stock disponible: ${stockDisponible})`);
+        }
       }
     }
 
