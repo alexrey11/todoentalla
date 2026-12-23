@@ -18,7 +18,6 @@ export interface ScannerListener {
 let listeners: ScannerListener[] = [];
 let handlerActivo: ((e: KeyboardEvent) => void) | null = null;
 let campoCaptura: HTMLInputElement | null = null;
-let timeoutReset: ReturnType<typeof setTimeout> | null = null;
 
 export function onScanBluetooth(callback: ScannerListener): () => void {
   listeners.push(callback);
@@ -128,8 +127,6 @@ export function iniciarEscuchaBluetooth(): () => void {
 export function detenerEscucha(): void {
   if (handlerActivo) window.removeEventListener('keydown', handlerActivo, true);
   handlerActivo = null;
-  if (timeoutReset) clearTimeout(timeoutReset);
-  timeoutReset = null;
   campoCaptura?.remove();
   campoCaptura = null;
   limpiarBuffer();
