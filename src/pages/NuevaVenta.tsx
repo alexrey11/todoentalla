@@ -177,8 +177,22 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   }, [carrito.length]);
 
   useEffect(() => {
-    if (carrito.length === 0 && cartSheetOpen) setCartSheetOpen(false);
-  }, [carrito.length, cartSheetOpen]);
+    if (carrito.length !== 0) return;
+
+    setCartSheetOpen(false);
+    setDescuentoGlobalPorcentaje(0);
+    setClienteId('');
+    setMontoFiado('');
+    setMostrarFiado(false);
+    setEfectivoRecibido('');
+    setPagoCombinado({ efectivo: '', tarjeta: '', transferencia: '' });
+    setMetodoActivo('efectivo');
+    setNotas('');
+    setModalDescuentoItem(null);
+    setModalDescuentoGlobal(false);
+    setModalVariantes(null);
+    setModalCantidad(null);
+  }, [carrito.length]);
 
   useEffect(() => {
     return () => {
