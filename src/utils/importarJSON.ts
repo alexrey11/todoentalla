@@ -378,7 +378,7 @@ export function parsearJSONSeguro(texto: string): { ok: true; datos: any } | { o
     try {
         const datos = JSON.parse(limpio);
         return { ok: true, datos };
-    } catch (e: any) {
-        return { ok: false, error: `JSON inválido: ${e?.message ?? 'error de sintaxis'}` };
+    } catch (e: unknown) {
+        return { ok: false, error: `JSON inválido: ${(e instanceof Error ? e.message : String(e)) ?? 'error de sintaxis'}` };
     }
 }
