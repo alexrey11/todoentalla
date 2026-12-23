@@ -19,7 +19,7 @@ import {
   Calendar,
   Store,
 } from 'lucide-react';
-import { cn } from '@/utils/cn';
+
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
