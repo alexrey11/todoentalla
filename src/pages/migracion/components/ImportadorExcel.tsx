@@ -85,8 +85,8 @@ export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMap
             const primeraHoja = res.data.nombresHojas[0];
             setHojaActual(primeraHoja);
             aplicarHoja(res.data.hojas, primeraHoja);
-        } catch (err: any) {
-            setError(`Error inesperado: ${err?.message}`);
+        } catch (error: unknown) {
+            setError(`Error inesperado: ${error instanceof Error ? error.message : 'desconocido'}`);
         } finally {
             setCargando(false);
             if (e.target) e.target.value = '';
