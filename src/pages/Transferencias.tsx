@@ -242,7 +242,8 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
           let stockAnteriorDestino = 0;
           let stockNuevoDestino = cantidad;
           if (!destino) {
-            const { id: _id, ...datosOrigen } = origen;
+            const { id, ...datosOrigen } = origen;
+            void id;
             const variantesDestino = varianteOrigen
               ? (origen.variantes ?? []).map((v) => ({
                   ...v,
