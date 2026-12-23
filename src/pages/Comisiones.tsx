@@ -45,9 +45,9 @@ export function Comisiones() {
       ]);
       setUsuarios(usrs);
       setVentas(vts);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[comisiones] Error cargando datos:', e);
-      setError(e?.message ?? 'No se pudieron cargar los datos');
+      setError((e instanceof Error ? e.message : String(e)) ?? 'No se pudieron cargar los datos');
     } finally {
       setCargando(false);
     }
