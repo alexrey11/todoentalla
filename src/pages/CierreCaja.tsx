@@ -204,6 +204,14 @@ export function CierreCaja() {
     [pagosFiadosHoy]
   );
 
+  const gastosEfectivo = useMemo(
+    () =>
+      gastos
+        .filter((g) => g.metodoPago === 'efectivo')
+        .reduce((s, g) => s + g.monto, 0),
+    [gastos]
+  );
+
   const totalContado = useMemo(() => {
     const deBilletes = BILLETES.reduce((s, b) => {
       const cant = parseInt(denominaciones[b.valor] || '0');
@@ -231,14 +239,13 @@ export function CierreCaja() {
       fondo +
       resumen.metodos.efectivo +
       pagosFiadosEfectivo -
-      resumen.totalGastos -
-      ret -
-      resumen.totalFiadosOtorgados;
+      gastosEfectivo -
+      ret;
 
     const diferencia = totalContado - efectivoEsperado;
 
     return { fondo, retiros: ret, efectivoEsperado, totalContado, diferencia };
-  }, [fondoInicial, retiros, totalContado, resumen, pagosFiadosEfectivo]);
+  }, [fondoInicial, retiros, totalContado, resumen.metodos.efectivo, pagosFiadosEfectivo, gastosEfectivo]);
 
   // ===== HANDLERS =====
   const handleDenominacionChange = (valor: number, cantidad: string) => {
@@ -820,8 +827,7 @@ export function CierreCaja() {
                 <Row label="Ventas en efectivo" value={resumen.metodos.efectivo} />
                 <Row label="Pagos de fiados" value={pagosFiadosEfectivo} positive />
                 <Row label="Fondo inicial" value={arqueo.fondo} positive />
-                <Row label="Gastos" value={-resumen.totalGastos} negative />
-                <Row label="Fiados otorgados" value={-resumen.totalFiadosOtorgados} negative />
+                <Row label="Gastos en efectivo" value={-gastosEfectivo} negative />
                 <Row label="Retiros" value={-arqueo.retiros} negative />
                 <div className="pt-2 border-t border-white/10">
                   <Row label="Esperado en caja" value={arqueo.efectivoEsperado} bold />
