@@ -501,11 +501,11 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       return;
     }
 
-    if (prodFresco.tieneVariantes && prodFresco.variantes && prodFresco.variantes.length > 0) {
-      const conStock = prodFresco.variantes.filter((v) => v.stockActual > 0);
+    if (prodFresco.tieneVariantes) {
+      const conStock = prodFresco.variantes?.filter((v) => v.stockActual > 0) ?? [];
       if (conStock.length === 0) {
         sonidos.error();
-        toast.error('Sin stock', `${prodFresco.nombre} no tiene variantes con stock`);
+        toast.error('Sin stock', `${prodFresco.nombre} no tiene variantes disponibles`);
         return;
       }
       if (conStock.length === 1) {
@@ -658,8 +658,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       if (producto) {
         setProductos((prev) => prev.map((p) => (p.id === producto!.id ? producto! : p)));
 
-        if (!variante && producto.tieneVariantes && producto.variantes?.length) {
-          const variantesConStock = producto.variantes.filter((v) => v.stockActual > 0);
+        if (!variante && producto.tieneVariantes) {
+          const variantesConStock = producto.variantes?.filter((v) => v.stockActual > 0) ?? [];
           if (variantesConStock.length === 0) {
             sonidos.error();
             setUltimoEscaneo(`❌ ${producto.nombre}: sin variantes disponibles`);
