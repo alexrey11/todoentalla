@@ -21,7 +21,7 @@ import { Card, Button, Badge, Input, EmptyState, Modal } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db, stockTotalProducto } from '@/db';
-import type { Venta, Gasto, CierreCaja as Cierre, PagoFiado, MovimientoCaja } from '@/db';
+import type { Venta, Gasto, CierreCaja as Cierre, PagoFiado, MovimientoCaja, LogSeguridad } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { cargarPreferencias, type Preferencias, PREFERENCIAS_DEFAULT } from '@/utils/preferencias';
 import { toast } from '@/utils/toast';
@@ -60,6 +60,7 @@ export function CierreCaja() {
   const [gastos, setGastos] = useState<Gasto[]>([]);
   const [pagosFiadosHoy, setPagosFiadosHoy] = useState<PagoFiado[]>([]);
   const [movimientosCaja, setMovimientosCaja] = useState<MovimientoCaja[]>([]);
+  const [reaperturas, setReaperturas] = useState<LogSeguridad[]>([]);
   const [cierresAnteriores, setCierresAnteriores] = useState<Cierre[]>([]);
   const [cargando, setCargando] = useState(true);
 
@@ -97,12 +98,13 @@ export function CierreCaja() {
       const finHoy = new Date(inicioHoy);
       finHoy.setDate(finHoy.getDate() + 1);
 
-      const [todasVentas, todosGastos, todosPagos, todosCierres, todosMovimientosCaja] = await Promise.all([
+      const [todasVentas, todosGastos, todosPagos, todosCierres, todosMovimientosCaja, todosLogs] = await Promise.all([
         db.ventas.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.gastos.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.pagosFiados.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.cierres.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.movimientosCaja.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
+        db.logsSeguridad.toArray(),
       ]);
 
       const ventasHoy = todasVentas.filter((v) => {
@@ -128,6 +130,9 @@ export function CierreCaja() {
         return f >= inicioHoy && f < finHoy;
       }).sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
       setMovimientosCaja(movimientosHoy);
+      const reaperturasPdv = todosLogs.filter((l) => l.tipo === 'caja_reabierta' && l.puntoDeVentaId === pdvActivo.id)
+        .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+      setReaperturas(reaperturasPdv.slice(0, 5));
 
       todosCierres.sort(
         (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
@@ -311,6 +316,7 @@ export function CierreCaja() {
       setMovimientosCaja((prev) => [{ ...movimiento, id }, ...prev]);
       await registrarLog('caja_movimiento', tipoMovimiento === 'ingreso' ? 'Ingreso manual de efectivo' : 'Retiro manual de efectivo', {
         usuarioNombre: prefs.pinMaestro ? 'Admin' : 'Cajero',
+        puntoDeVentaId: pdvActivo.id,
         detalles: 'PDV: ' + pdvActivo.nombre + ' · Importe: $' + monto.toFixed(2) + ' · Concepto: ' + concepto,
       });
       setMontoMovimiento('');
@@ -372,6 +378,7 @@ export function CierreCaja() {
 
       await registrarLog('caja_cerrada', 'Cierre de caja guardado', {
         usuarioNombre: realizadoPor,
+        puntoDeVentaId: pdvActivo.id,
         detalles: 'PDV: ' + pdvActivo.nombre + ' · Fondo: $' + fondo.toFixed(2) + ' · Ventas efectivo: $' + resumen.metodos.efectivo.toFixed(2) + ' · Pagos fiados: $' + pagosFiadosEfectivo.toFixed(2) + ' · Gastos efectivo: $' + gastosEfectivo.toFixed(2) + ' · Retiros: $' + retirosValidados.toFixed(2) + ' · Esperado: $' + arqueo.efectivoEsperado.toFixed(2) + ' · Contado: $' + totalContado.toFixed(2) + ' · Diferencia: $' + arqueo.diferencia.toFixed(2),
       });
 
@@ -1139,6 +1146,30 @@ export function CierreCaja() {
         )}
       </Card>
 
+      {/* Historial de reaperturas */}
+      {reaperturas.length > 0 && (
+        <Card className="mt-4">
+          <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+            <RefreshCw className="w-4 h-4 text-amber-400" />
+            Reaperturas recientes
+          </h3>
+          <div className="space-y-3">
+            {reaperturas.map((evento) => (
+              <div key={evento.id} className="flex items-start justify-between gap-3 border-b border-white/5 pb-3 last:border-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="text-sm text-slate-200">{evento.descripcion}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {new Date(evento.fecha).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' })}
+                    {' · '}{evento.usuarioNombre || 'Usuario'}
+                  </p>
+                  {evento.detalles && <p className="text-xs text-slate-400 mt-1 break-words">{evento.detalles}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {/* Modal confirmar cierre */}
       <Modal
         open={mostrarModalCierre}
@@ -1250,6 +1281,7 @@ export function CierreCaja() {
                 reabrirCaja(pdvActivo.id, 'Admin', motivoReapertura.trim());
                 await registrarLog('caja_reabierta', 'Caja reabierta', {
                   usuarioNombre: 'Admin',
+                  puntoDeVentaId: pdvActivo.id,
                   detalles: 'PDV: ' + pdvActivo.nombre + ' · Motivo: ' + motivoReapertura.trim(),
                 });
                 setCajaCerrada(false);
