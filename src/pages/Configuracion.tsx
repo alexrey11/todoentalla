@@ -382,9 +382,11 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
 
     try {
       const text = await file.text();
-      let datos: any;
+      let datos: Record<string, unknown>;
       try {
-        datos = JSON.parse(text);
+        const parsed: unknown = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('El JSON debe contener un objeto.');
+        datos = parsed as Record<string, unknown>;
       } catch {
         setMsgBackup({ tipo: 'error', texto: 'El archivo no es un JSON válido.' });
         setImportando(false);
