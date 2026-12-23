@@ -986,6 +986,16 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   problemasStock.push(`${productoComponente.nombre}: cantidad de receta inválida`);
                   continue;
                 }
+                const cantidadComponente = componente.cantidad * item.cantidad;
+                if (
+                  !permiteFracciones(productoComponente.unidadMedida) &&
+                  !Number.isInteger(cantidadComponente)
+                ) {
+                  problemasStock.push(
+                    `${productoComponente.nombre}: la receta requiere una fracción de una unidad indivisible`
+                  );
+                  continue;
+                }
                 if (productoComponente.tieneVariantes || productoComponente.esCompuesto) {
                   problemasStock.push(`${productoComponente.nombre}: componente con variantes o receta compuesta no compatible`);
                   continue;
