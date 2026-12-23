@@ -57,7 +57,7 @@ export function TasasCambio({ usuarioActual }: TasasCambioProps) {
     try {
       const todas = await db.tasasCambio.toArray();
       setTasas(todas);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[tasas] Error:', e);
       toast.error('Error al cargar tasas');
     }
@@ -138,9 +138,9 @@ export function TasasCambio({ usuarioActual }: TasasCambioProps) {
 
       await recargar();
       setModalOpen(false);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[tasas] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGuardando(false);
     }
@@ -158,9 +158,9 @@ export function TasasCambio({ usuarioActual }: TasasCambioProps) {
       toast.ok('Tasa eliminada');
       await recargar();
       setDeleteId(null);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[tasas] Error eliminando:', e);
-      toast.error('Error al eliminar', e?.message);
+      toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
     }
   };
 
