@@ -137,7 +137,10 @@ export function iniciarEscuchaBluetooth(): () => void {
     }
 
     // Solo consume teclas de entrada rápida de lector; deja teclado humano normal.
-    if (intervalo < VELOCIDAD_MINIMA_MS || vieneDelCampoScanner) {
+    // En un campo de texto dejamos que el lector complete la secuencia:
+    // si termina siendo un escaneo rápido, restauramos el valor previo al recibir Enter.
+    // Fuera de campos editables consumimos las teclas rápidas para no alterar la UI.
+    if (!campoActual && (intervalo < VELOCIDAD_MINIMA_MS || vieneDelCampoScanner)) {
       e.preventDefault();
       e.stopPropagation();
     }
