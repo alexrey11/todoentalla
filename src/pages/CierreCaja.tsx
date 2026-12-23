@@ -21,7 +21,7 @@ import { Card, Button, Badge, Input, EmptyState, Modal } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db, stockTotalProducto } from '@/db';
-import type { Venta, Gasto, CierreCaja as Cierre, PagoFiado } from '@/db';
+import type { Venta, Gasto, CierreCaja as Cierre, PagoFiado, MovimientoCaja } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { cargarPreferencias, type Preferencias, PREFERENCIAS_DEFAULT } from '@/utils/preferencias';
 import { toast } from '@/utils/toast';
@@ -59,13 +59,17 @@ export function CierreCaja() {
   const [ventas, setVentas] = useState<Venta[]>([]);
   const [gastos, setGastos] = useState<Gasto[]>([]);
   const [pagosFiadosHoy, setPagosFiadosHoy] = useState<PagoFiado[]>([]);
+  const [movimientosCaja, setMovimientosCaja] = useState<MovimientoCaja[]>([]);
   const [cierresAnteriores, setCierresAnteriores] = useState<Cierre[]>([]);
   const [cargando, setCargando] = useState(true);
 
   const [denominaciones, setDenominaciones] = useState<Record<number, string>>({});
   const [fondoInicial, setFondoInicial] = useState('');
-  const [retiros, setRetiros] = useState('');
   const [notas, setNotas] = useState('');
+  const [tipoMovimiento, setTipoMovimiento] = useState<'ingreso' | 'retiro'>('retiro');
+  const [montoMovimiento, setMontoMovimiento] = useState('');
+  const [conceptoMovimiento, setConceptoMovimiento] = useState('');
+  const [guardandoMovimiento, setGuardandoMovimiento] = useState(false);
 
   const [mostrarMonedas, setMostrarMonedas] = useState(false);
   const [mostrarBilletesBajos, setMostrarBilletesBajos] = useState(false);
@@ -93,11 +97,12 @@ export function CierreCaja() {
       const finHoy = new Date(inicioHoy);
       finHoy.setDate(finHoy.getDate() + 1);
 
-      const [todasVentas, todosGastos, todosPagos, todosCierres] = await Promise.all([
+      const [todasVentas, todosGastos, todosPagos, todosCierres, todosMovimientosCaja] = await Promise.all([
         db.ventas.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.gastos.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.pagosFiados.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.cierres.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
+        db.movimientosCaja.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
       ]);
 
       const ventasHoy = todasVentas.filter((v) => {
@@ -118,6 +123,11 @@ export function CierreCaja() {
       setVentas(ventasHoy);
       setGastos(gastosHoy);
       setPagosFiadosHoy(pagosHoy);
+      const movimientosHoy = todosMovimientosCaja.filter((m) => {
+        const f = new Date(m.fecha);
+        return f >= inicioHoy && f < finHoy;
+      }).sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+      setMovimientosCaja(movimientosHoy);
 
       todosCierres.sort(
         (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
@@ -213,6 +223,16 @@ export function CierreCaja() {
     [gastos]
   );
 
+  const ingresosCaja = useMemo(
+    () => movimientosCaja.filter((m) => m.tipo === 'ingreso').reduce((s, m) => s + m.monto, 0),
+    [movimientosCaja]
+  );
+
+  const retirosCaja = useMemo(
+    () => movimientosCaja.filter((m) => m.tipo === 'retiro').reduce((s, m) => s + m.monto, 0),
+    [movimientosCaja]
+  );
+
   const totalContado = useMemo(() => {
     const deBilletes = BILLETES.reduce((s, b) => {
       const cant = parseInt(denominaciones[b.valor] || '0');
@@ -234,19 +254,20 @@ export function CierreCaja() {
 
   const arqueo = useMemo(() => {
     const fondo = parseFloat(fondoInicial) || 0;
-    const ret = parseFloat(retiros) || 0;
+    const ret = retirosCaja;
 
     const efectivoEsperado =
       fondo +
       resumen.metodos.efectivo +
-      pagosFiadosEfectivo -
+      pagosFiadosEfectivo +
+      ingresosCaja -
       gastosEfectivo -
       ret;
 
     const diferencia = totalContado - efectivoEsperado;
 
     return { fondo, retiros: ret, efectivoEsperado, totalContado, diferencia };
-  }, [fondoInicial, retiros, totalContado, resumen.metodos.efectivo, pagosFiadosEfectivo, gastosEfectivo]);
+  }, [fondoInicial, retirosCaja, ingresosCaja, totalContado, resumen.metodos.efectivo, pagosFiadosEfectivo, gastosEfectivo]);
 
   // ===== HANDLERS =====
   const handleDenominacionChange = (valor: number, cantidad: string) => {
@@ -258,18 +279,58 @@ export function CierreCaja() {
   const limpiarArqueo = () => {
     setDenominaciones({});
     setFondoInicial('');
-    setRetiros('');
     setNotas('');
     sonidos.quitar();
+  };
+
+  const agregarMovimientoCaja = async () => {
+    if (!pdvActivo?.id || cajaCerrada || guardandoMovimiento) return;
+    const monto = Number(montoMovimiento);
+    const concepto = conceptoMovimiento.trim();
+    if (!Number.isFinite(monto) || monto <= 0) {
+      toast.warn('Introduce un importe mayor que cero.');
+      return;
+    }
+    if (!concepto) {
+      toast.warn('Describe el motivo del movimiento.');
+      return;
+    }
+
+    setGuardandoMovimiento(true);
+    try {
+      const movimiento: MovimientoCaja = {
+        fecha: new Date(),
+        tipo: tipoMovimiento,
+        monto,
+        concepto,
+        registradoPor: 'Admin',
+        puntoDeVentaId: pdvActivo.id,
+        puntoDeVentaNombre: pdvActivo.nombre,
+      };
+      const id = await db.movimientosCaja.add(movimiento);
+      setMovimientosCaja((prev) => [{ ...movimiento, id }, ...prev]);
+      await registrarLog('caja_movimiento', tipoMovimiento === 'ingreso' ? 'Ingreso manual de efectivo' : 'Retiro manual de efectivo', {
+        usuarioNombre: 'Admin',
+        detalles: 'PDV: ' + pdvActivo.nombre + ' · Importe: $' + monto.toFixed(2) + ' · Concepto: ' + concepto,
+      });
+      setMontoMovimiento('');
+      setConceptoMovimiento('');
+      toast.ok(tipoMovimiento === 'ingreso' ? 'Ingreso registrado' : 'Retiro registrado', formatCurrency(monto));
+    } catch (e: any) {
+      console.error('[caja] Error registrando movimiento:', e);
+      toast.error('No se pudo registrar el movimiento', e?.message);
+    } finally {
+      setGuardandoMovimiento(false);
+    }
   };
 
   const confirmarCierre = async () => {
     if (!pdvActivo?.id || cajaCerrada || guardandoCierre) return;
 
     const fondo = Number(fondoInicial || 0);
-    const retirosValidados = Number(retiros || 0);
+    const retirosValidados = retirosCaja;
     if (!Number.isFinite(fondo) || fondo < 0 || !Number.isFinite(retirosValidados) || retirosValidados < 0) {
-      toast.warn('Revisa el fondo inicial y los retiros: deben ser importes válidos y no negativos.');
+      toast.warn('Revisa el fondo inicial y los movimientos de efectivo: deben ser importes válidos y no negativos.');
       return;
     }
     if (!Number.isFinite(totalContado) || totalContado < 0 || !Number.isFinite(arqueo.efectivoEsperado)) {
@@ -296,6 +357,7 @@ export function CierreCaja() {
         puntoDeVentaNombre: pdvActivo.nombre,
         fondoInicial: fondo,
         retiros: retirosValidados,
+        ingresosCaja,
         efectivoEsperado: arqueo.efectivoEsperado,
         ventasEfectivo: resumen.metodos.efectivo,
         pagosFiadosEfectivo,
@@ -812,20 +874,75 @@ export function CierreCaja() {
                 leftIcon={<Wallet className="w-4 h-4" />}
               />
             </div>
-            <div>
-              <label className="text-xs text-slate-400 mb-1.5 block">
-                Retiros del día
-              </label>
+            <div className="rounded-xl border border-white/10 bg-slate-800/30 p-3 space-y-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-100">Movimientos de efectivo</p>
+                <p className="text-xs text-slate-500 mt-0.5">Registra cada ingreso o retiro por separado. Los gastos y cobros de ventas se toman de sus propios registros.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-xs text-slate-400">
+                  Tipo
+                  <select
+                    value={tipoMovimiento}
+                    disabled={cajaCerrada || guardandoMovimiento}
+                    onChange={(e) => setTipoMovimiento(e.target.value as 'ingreso' | 'retiro')}
+                    className="mt-1 w-full h-10 rounded-lg bg-slate-900 border border-white/10 px-3 text-sm text-slate-100 disabled:opacity-50"
+                  >
+                    <option value="retiro">Retiro</option>
+                    <option value="ingreso">Ingreso</option>
+                  </select>
+                </label>
+                <label className="text-xs text-slate-400">
+                  Importe
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    disabled={cajaCerrada || guardandoMovimiento}
+                    value={montoMovimiento}
+                    onChange={(e) => setMontoMovimiento(e.target.value)}
+                    placeholder="0.00"
+                  />
+                </label>
+              </div>
               <Input
-                type="number"
-                disabled={cajaCerrada}
-                min={0}
-                step="0.01"
-                value={retiros}
-                onChange={(e) => setRetiros(e.target.value)}
-                className="tabular-nums disabled:opacity-50"
-                placeholder="0"
+                disabled={cajaCerrada || guardandoMovimiento}
+                value={conceptoMovimiento}
+                onChange={(e) => setConceptoMovimiento(e.target.value)}
+                placeholder="Concepto obligatorio (ej. retiro para depósito)"
               />
+              <Button
+                size="sm"
+                fullWidth
+                variant="secondary"
+                onClick={agregarMovimientoCaja}
+                disabled={cajaCerrada || guardandoMovimiento || !montoMovimiento || !conceptoMovimiento.trim()}
+                loading={guardandoMovimiento}
+              >
+                Registrar {tipoMovimiento === 'ingreso' ? 'ingreso' : 'retiro'}
+              </Button>
+              {movimientosCaja.length > 0 ? (
+                <div className="space-y-2 pt-2 border-t border-white/5">
+                  {movimientosCaja.slice(0, 5).map((movimiento) => (
+                    <div key={movimiento.id} className="flex items-center justify-between gap-3 text-xs">
+                      <div className="min-w-0">
+                        <p className="text-slate-200 truncate">{movimiento.concepto}</p>
+                        <p className="text-slate-500">{new Date(movimiento.fecha).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}</p>
+                      </div>
+                      <span className={movimiento.tipo === 'ingreso' ? 'text-emerald-400 tabular-nums' : 'text-red-400 tabular-nums'}>
+                        {movimiento.tipo === 'ingreso' ? '+' : '−'}{formatCurrency(movimiento.monto)}
+                      </span>
+                    </div>
+                  ))}
+                  {movimientosCaja.length > 5 && <p className="text-[11px] text-slate-500">Y {movimientosCaja.length - 5} movimiento(s) más en el día.</p>}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500">Todavía no hay movimientos manuales hoy.</p>
+              )}
+              <div className="flex justify-between text-xs pt-2 border-t border-white/5">
+                <span className="text-emerald-400">Ingresos: {formatCurrency(ingresosCaja)}</span>
+                <span className="text-red-400">Retiros: {formatCurrency(retirosCaja)}</span>
+              </div>
             </div>
             <div>
               <label className="text-xs text-slate-400 mb-1.5 block">
@@ -857,9 +974,10 @@ export function CierreCaja() {
               <div className="space-y-2 pt-2 border-t border-white/10 animate-fade-in">
                 <Row label="Ventas en efectivo" value={resumen.metodos.efectivo} />
                 <Row label="Pagos de fiados" value={pagosFiadosEfectivo} positive />
+                <Row label="Ingresos manuales" value={ingresosCaja} positive />
                 <Row label="Fondo inicial" value={arqueo.fondo} positive />
                 <Row label="Gastos en efectivo" value={-gastosEfectivo} negative />
-                <Row label="Retiros" value={-arqueo.retiros} negative />
+                <Row label="Retiros manuales" value={-arqueo.retiros} negative />
                 <div className="pt-2 border-t border-white/10">
                   <Row label="Esperado en caja" value={arqueo.efectivoEsperado} bold />
                 </div>
