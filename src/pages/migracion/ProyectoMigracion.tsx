@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import type { Usuario, ProyectoMigracion, ProductoMigracion } from '@/db';
 import { PageHeader } from '@/layout/PageHeader';
-import { Card, Button, Input, Modal, Badge } from '@/components/ui';
+import { Card, Button, Modal, Badge } from '@/components/ui';
 import ModalProducto from './components/ModalProducto';
 import PegadoMasivo from './components/PegadoMasivo';
 import ImportadorExcel from './components/ImportadorExcel';
