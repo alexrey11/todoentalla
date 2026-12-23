@@ -319,7 +319,7 @@ function App() {
     if (!vendedorPuedeVer(vistaTraducida, prefs)) {
       setActivePage('nueva-venta');
     }
-  }, [activePage, usuarioActual, prefs.vistasPermitidasVendedor]);
+  }, [activePage, usuarioActual, prefs]);
 
   // ===== CERRAR CLARA SI SE OCULTA =====
   useEffect(() => {
@@ -401,13 +401,8 @@ function App() {
   }, [estado, activePage, usuarioActual, carritoCount]);
 
   // ===== HELPERS =====
-  const refrescarInfoLicencia = async () => {
-    const info = await obtenerInfoLicencia();
-  };
-
   const comenzarPrueba = async () => {
     await obtenerFechaInstalacion();
-    await refrescarInfoLicencia();
     setEstado('login');
   };
 
