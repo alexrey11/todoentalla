@@ -9,7 +9,7 @@ import {
 import { Card, Badge, Input, Select, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { db } from '@/db';
-import type { LogSeguridad } from '@/db';
+import type { LogSeguridad, PuntoDeVenta } from '@/db';
 
 const tipoConfig: Record<
   string,
@@ -43,18 +43,21 @@ const tipoConfig: Record<
 
 export function Seguridad() {
   const [logs, setLogs] = useState<LogSeguridad[]>([]);
+  const [pdvs, setPdvs] = useState<PuntoDeVenta[]>([]);
   const [cargando, setCargando] = useState(true);
   const [search, setSearch] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<string>('todos');
 
   useEffect(() => {
-    db.logsSeguridad.toArray()
-      .then((data) => {
+    Promise.all([db.logsSeguridad.toArray(), db.puntosDeVenta.toArray()])
+      .then(([data, puntos]) => {
         setLogs(data.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()));
+        setPdvs(puntos);
       })
       .catch((error: unknown) => {
         console.error('[seguridad] No se pudieron cargar los registros:', error);
         setLogs([]);
+        setPdvs([]);
       })
       .finally(() => setCargando(false));
   }, []);
@@ -82,6 +85,11 @@ export function Seguridad() {
 
   const getTipoConfig = (tipo: string) =>
     tipoConfig[tipo] ?? { label: tipo, variant: 'default' as const };
+
+  const getNombrePDV = (id?: number) => {
+    if (!id) return '—';
+    return pdvs.find((pdv) => pdv.id === id)?.nombre ?? `PDV #${id}`;
+  };
 
   const formatDate = (fecha: Date) =>
     new Date(fecha).toLocaleDateString('es', {
@@ -150,6 +158,9 @@ export function Seguridad() {
                       <User className="w-4 h-4 text-slate-500" />
                       {log.usuarioNombre || 'Sistema'}
                     </div>
+                    {log.puntoDeVentaId && (
+                      <p className="text-xs text-slate-400">Punto de venta: {getNombrePDV(log.puntoDeVentaId)}</p>
+                    )}
                     <div className="text-xs text-slate-300 bg-slate-900/60 p-3 rounded-lg border border-white/5 leading-relaxed">
                       {log.descripcion} {log.detalles ? <span className="text-slate-500 block mt-1">— {log.detalles}</span> : ''}
                     </div>
@@ -166,6 +177,7 @@ export function Seguridad() {
                     <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Fecha</th>
                     <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Usuario</th>
                     <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Tipo</th>
+                    <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Punto de venta</th>
                     <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-3">Detalle</th>
                   </tr>
                 </thead>
@@ -187,6 +199,7 @@ export function Seguridad() {
                           </span>
                         </td>
                         <td className="py-3 px-3"><Badge variant={cfg.variant}>{cfg.label}</Badge></td>
+                        <td className="py-3 px-3"><span className="text-xs text-slate-400">{getNombrePDV(log.puntoDeVentaId)}</span></td>
                         <td className="py-3 px-3">
                           <span className="text-sm text-slate-400 flex items-start gap-1.5 max-w-md">
                             <Info className="w-3.5 h-3.5 text-slate-600 shrink-0 mt-0.5" />
