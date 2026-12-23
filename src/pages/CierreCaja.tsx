@@ -966,6 +966,13 @@ export function CierreCaja() {
                     <p className="text-xs text-slate-500 truncate">
                       {c.realizadoPor}
                     </p>
+                    {c.efectivoEsperado !== undefined && (
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Esperado {formatCurrency(c.efectivoEsperado)}
+                        {' · Fondo '}{formatCurrency(c.fondoInicial ?? 0)}
+                        {' · Retiros '}{formatCurrency(c.retiros ?? 0)}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-4 shrink-0">
