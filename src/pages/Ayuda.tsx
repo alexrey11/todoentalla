@@ -1,30 +1,18 @@
 import { useState, useMemo } from 'react';
 import {
-  BookOpen,
-  Search,
-  ChevronDown,
-  ChevronRight,
-  Check,
-  MessageCircle,
-  Home,
-  CalendarDays,
-  Settings2,
-  LifeBuoy,
-  Bell,
-  Package,
-  Ruler,
-  ChefHat,
-  Store,
-  Users,
-  FileText,
-  RotateCcw,
-  Tag,
-  ShieldCheck,
-  Database,
-  WifiOff,
-  AlertTriangle,
+    BookOpen,
+    Search,
+    ChevronDown,
+    ChevronRight,
+    Check,
+    MessageCircle,
+    Home,
+    CalendarDays,
+    Settings2,
+    LifeBuoy,
+    Package
 } from 'lucide-react';
-import { cn } from '@/utils/cn';
+
 import { Card, Button, Input, EmptyState, Badge } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 
