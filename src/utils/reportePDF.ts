@@ -3,6 +3,7 @@
 // ============================================================
 
 import { jsPDF } from 'jspdf';
+import type { Producto, Cliente } from '../db';
 
 export interface FilaReporte {
     etiqueta: string;
@@ -351,7 +352,7 @@ export interface ContextoNegocio {
 
 export async function reporteInventario(
     ctx: ContextoNegocio,
-    productos: any[],
+    productos: Producto[],
     opciones?: { soloBajoStock?: boolean }
 ): Promise<Blob> {
     const filtrados = opciones?.soloBajoStock
@@ -396,7 +397,7 @@ export async function reporteInventario(
 
 export async function reporteFiados(
     ctx: ContextoNegocio,
-    clientes: any[]
+    clientes: Cliente[]
 ): Promise<Blob> {
     const conDeuda = clientes
         .filter(c => (c.saldoPendiente ?? 0) > 0)
