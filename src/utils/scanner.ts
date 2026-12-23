@@ -1,51 +1,136 @@
-// ============================================================
-// Servicio de escáner Bluetooth HID (keyboard wedge)
-// La cámara se maneja con html5-qrcode en EscanerCamara.tsx
-// ============================================================
+// Escáneres USB y Bluetooth en modo HID (keyboard wedge).
+// El lector se comporta como teclado: escribe el código y termina con Enter.
+// No requiere permisos Bluetooth ni emparejamiento desde la app; se empareja
+// en el sistema operativo o se conecta por USB/OTG antes de usarlo.
 
 let buffer = '';
 let ultimaTeclaTiempo = 0;
+let ultimoCaracterTiempo = 0;
 const VELOCIDAD_MINIMA_MS = 50;
+const PAUSA_REINICIO_MS = 100;
+const MIN_CODIGO = 3;
+const MAX_CODIGO = 128;
 
 export interface ScannerListener {
-    (codigo: string): void;
+  (codigo: string): void;
 }
 
 let listeners: ScannerListener[] = [];
+let handlerActivo: ((e: KeyboardEvent) => void) | null = null;
+let campoCaptura: HTMLInputElement | null = null;
+let timeoutReset: ReturnType<typeof setTimeout> | null = null;
 
 export function onScanBluetooth(callback: ScannerListener): () => void {
-    listeners.push(callback);
-    return () => {
-        listeners = listeners.filter(l => l !== callback);
-    };
+  listeners.push(callback);
+  return () => {
+    listeners = listeners.filter((listener) => listener !== callback);
+  };
+}
+
+function limpiarBuffer(): void {
+  buffer = '';
+  ultimaTeclaTiempo = 0;
+  ultimoCaracterTiempo = 0;
+}
+
+function notificarCodigo(codigo: string): void {
+  const limpio = codigo.trim();
+  if (limpio.length < MIN_CODIGO || limpio.length > MAX_CODIGO) return;
+  listeners.forEach((listener) => listener(limpio));
+}
+
+function esCampoEditable(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  return target.matches('input, textarea, select') ||
+    Boolean(target.closest('[contenteditable="true"], [data-scanner-ignore="true"]'));
+}
+
+function crearCampoCaptura(): HTMLInputElement {
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.autocomplete = 'off';
+  input.autocapitalize = 'off';
+  input.spellcheck = false;
+  input.inputMode = 'none';
+  input.setAttribute('aria-label', 'Entrada de escáner de códigos');
+  input.setAttribute('data-scanner-capture', 'true');
+  input.style.position = 'fixed';
+  input.style.width = '1px';
+  input.style.height = '1px';
+  input.style.opacity = '0';
+  input.style.pointerEvents = 'none';
+  input.style.left = '0';
+  input.style.bottom = '0';
+  input.style.zIndex = '-1';
+  return input;
 }
 
 export function iniciarEscuchaBluetooth(): () => void {
-    if (typeof window === 'undefined') return () => { };
+  if (typeof window === 'undefined' || handlerActivo) return () => detenerEscucha();
 
-    const handler = (e: KeyboardEvent) => {
-        const ahora = Date.now();
+  campoCaptura = crearCampoCaptura();
+  document.body.appendChild(campoCaptura);
 
-        if (ahora - ultimaTeclaTiempo > 100) buffer = '';
+  const handler = (e: KeyboardEvent) => {
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
 
-        if (e.key.length === 1) {
-            const intervalo = ahora - ultimaTeclaTiempo;
-            ultimaTeclaTiempo = ahora;
-            buffer += e.key;
-            if (intervalo < VELOCIDAD_MINIMA_MS || buffer.length > 8) e.preventDefault();
-        }
+    const ahora = Date.now();
+    const targetEsCampo = esCampoEditable(e.target);
+    const vieneDelCampoScanner = e.target === campoCaptura;
 
-        if (e.key === 'Enter' && buffer.length >= 4) {
-            const codigo = buffer.trim();
-            buffer = '';
-            ultimaTeclaTiempo = 0;
-            if (codigo.length >= 4) {
-                e.preventDefault();
-                listeners.forEach(l => l(codigo));
-            }
-        }
-    };
+    if (ahora - ultimoCaracterTiempo > PAUSA_REINICIO_MS) limpiarBuffer();
+    ultimoCaracterTiempo = ahora;
 
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      if (buffer.length >= MIN_CODIGO) {
+        e.preventDefault();
+        e.stopPropagation();
+        const codigo = buffer;
+        limpiarBuffer();
+        notificarCodigo(codigo);
+      } else {
+        limpiarBuffer();
+      }
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      limpiarBuffer();
+      return;
+    }
+
+    if (e.key.length !== 1 || targetEsCampo && !vieneDelCampoScanner) return;
+
+    const intervalo = ahora - ultimaTeclaTiempo;
+    ultimaTeclaTiempo = ahora;
+    buffer += e.key;
+
+    if (buffer.length > MAX_CODIGO) {
+      limpiarBuffer();
+      return;
+    }
+
+    // Solo consume teclas de entrada rápida de lector; deja teclado humano normal.
+    if (intervalo < VELOCIDAD_MINIMA_MS || vieneDelCampoScanner) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  handlerActivo = handler;
+  window.addEventListener('keydown', handler, true);
+  campoCaptura.focus();
+
+  return () => detenerEscucha();
+}
+
+export function detenerEscucha(): void {
+  if (handlerActivo) window.removeEventListener('keydown', handlerActivo, true);
+  handlerActivo = null;
+  if (timeoutReset) clearTimeout(timeoutReset);
+  timeoutReset = null;
+  campoCaptura?.remove();
+  campoCaptura = null;
+  limpiarBuffer();
 }
