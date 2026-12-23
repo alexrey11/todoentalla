@@ -657,10 +657,26 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
       if (producto) {
         setProductos((prev) => prev.map((p) => (p.id === producto!.id ? producto! : p)));
-        agregarAlCarrito(producto, variante);
-        setUltimoEscaneo(
-          `✅ ${producto.nombre}${variante ? ` (${variante.nombre})` : ''} agregado`
-        );
+
+        if (!variante && producto.tieneVariantes && producto.variantes?.length) {
+          const variantesConStock = producto.variantes.filter((v) => v.stockActual > 0);
+          if (variantesConStock.length === 0) {
+            sonidos.error();
+            setUltimoEscaneo(`❌ ${producto.nombre}: sin variantes disponibles`);
+          } else if (variantesConStock.length === 1) {
+            variante = variantesConStock[0];
+            agregarAlCarrito(producto, variante);
+            setUltimoEscaneo(`✅ ${producto.nombre} (${variante.nombre}) agregado`);
+          } else {
+            setModalVariantes(producto);
+            setUltimoEscaneo(`ℹ️ ${producto.nombre}: elige una variante`);
+          }
+        } else {
+          agregarAlCarrito(producto, variante);
+          setUltimoEscaneo(
+            `✅ ${producto.nombre}${variante ? ` (${variante.nombre})` : ''} agregado`
+          );
+        }
         if (prefs.vibracionAlEscanear && navigator.vibrate) navigator.vibrate(50);
       } else {
         sonidos.error();
