@@ -187,9 +187,9 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
 
       await recargar();
       setModalOpen(false);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[usuarios] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGuardando(false);
     }
@@ -218,8 +218,8 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
       toast.ok('Usuario eliminado');
       await recargar();
       setDeleteId(null);
-    } catch (e: any) {
-      toast.error('Error al eliminar', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
     }
   };
 
