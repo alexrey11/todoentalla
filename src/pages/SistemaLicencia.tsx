@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ShieldCheck, KeyRound, CheckCircle2, Crown, Clock, ShieldAlert } from 'lucide-react';
-import { Card, Button, Input, Badge } from '@/components/ui';
+import { Card, Button, Input } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { toast } from '@/utils/toast';
 import { obtenerInfoLicencia, activarLicencia } from '@/utils/trialUtils';
