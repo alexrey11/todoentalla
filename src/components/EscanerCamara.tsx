@@ -75,10 +75,10 @@ export default function EscanerCamara({ onDetectado, onCancelar }: EscanerCamara
                     try { await scanner.stop(); } catch { /* ya estaba detenido */ }
                     try { scanner.clear(); } catch { /* noop */ }
                 }
-            } catch (e: any) {
-                console.error('[EscanerCamara]', e);
+            } catch (error: unknown) {
+                console.error('[EscanerCamara]', error);
                 if (activo) {
-                    setError(e?.message || 'No se pudo abrir la cámara');
+                    setError(error instanceof Error ? error.message : 'No se pudo abrir la cámara');
                 }
             }
         };
