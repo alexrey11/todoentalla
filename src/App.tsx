@@ -171,13 +171,8 @@ function App() {
             descripcion: 'Categoría por defecto', creadoEn: new Date(),
           });
         }
-        const usuarios = await db.usuarios.toArray();
-        if (usuarios.length === 0) {
-          await db.usuarios.add({
-            nombre: 'Administrador', pin: '1234', rol: 'admin',
-            creadoEn: new Date(), puntosDeVentaIds: [pdvId], activo: true,
-          });
-        }
+        // No crear credenciales por defecto. El primer usuario se configura
+        // desde el asistente de bienvenida/login para evitar accesos conocidos.
       } catch (e) {
         console.error('[seed] Error:', e);
       }
