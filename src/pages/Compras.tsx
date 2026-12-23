@@ -199,7 +199,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
       if (!prov) throw new Error('Proveedor no encontrado');
 
       await db.transaction('rw', db.compras, db.productos, db.movimientosInventario, async () => {
-        const compraData: any = {
+        const compraData: Omit<Compra, 'id'> = {
           fecha: new Date(`${fecha}T12:00:00`),
           proveedorId: prov.id!,
           proveedorNombre: prov.nombre,
@@ -261,7 +261,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
             stockNuevo,
             puntoDeVentaId: pdvActivo.id as number,
             ...(item.varianteId ? { varianteId: item.varianteId, varianteNombre: item.varianteNombre } : {}),
-          } as any);
+          });
         }
       });
 
