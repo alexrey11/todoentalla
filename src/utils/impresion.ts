@@ -173,7 +173,7 @@ export function generarHTMLTicket(datos: DatosTicket): string {
         <div class="linea"><span>Descuento${venta.descuentoGlobalPorcentaje ? ` (${venta.descuentoGlobalPorcentaje}%)` : ''}:</span><span>-$${totalDescuento.toFixed(2)}</span></div>
     ` : ''}
     ${tieneImpuesto ? `
-        <div class="linea"><span>Base:</span><span>${baseImponible.toFixed(2)}</span></div>
+        <div class="linea"><span>Base:</span><span>&#36;${baseImponible.toFixed(2)}</span></div>
         <div class="linea impuesto"><span>Impuesto (${venta.impuestoPorcentaje}%):</span><span>+$${venta.impuestoMonto!.toFixed(2)}</span></div>
     ` : ''}
     <div class="divisor-doble"></div>
@@ -182,7 +182,7 @@ export function generarHTMLTicket(datos: DatosTicket): string {
     <div style="margin-top: 2mm;">
         ${lineasMetodos}
         ${venta.vueltoCUP && venta.vueltoCUP > 0 ? `<div class="divisor"></div><div class="linea"><span>VUELTO:</span><span>$${venta.vueltoCUP.toFixed(2)}</span></div>` : ''}
-        ${venta.esFiado ? `<div class="linea" style="margin-top:2mm;font-weight:bold;"><span>⚠️ VENTA FIADA</span><span>${montoFiado.toFixed(2)}</span></div>` : ''}
+        ${venta.esFiado ? `<div class="linea" style="margin-top:2mm;font-weight:bold;"><span>⚠️ VENTA FIADA</span><span>&#36;${montoFiado.toFixed(2)}</span></div>` : ''}
     </div>
     ${venta.notas ? `<div class="divisor"></div><div class="info">Notas: ${escaparHTML(venta.notas)}</div>` : ''}
     <div class="divisor-doble"></div>
@@ -283,7 +283,4231 @@ export function generarTextoPlanoTicket(datos: DatosTicket): string {
     const tieneImpuesto = venta.impuestoMonto && venta.impuestoMonto > 0;
     const totalFinal = venta.totalConImpuesto ?? venta.total;
     if (totalDescuento > 0) {
-        texto += `Subtotal: ${subtotal.toFixed(2)}\n`;
+        texto += 'Subtotal: 
+        texto += 'Descuento: -
+    }
+    if (tieneImpuesto) {
+        texto += 'Base: 
+        texto += 'Impuesto (' + venta.impuestoPorcentaje + '%): +
+    }
+    texto += `\x1B\x45\x01`;
+    texto += 'TOTAL: 
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += 'VUELTO: 
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += '\n*** VENTA FIADA: 
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + venta.impuestoMonto!.toFixed(2) + '\n';
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalFinal.toFixed(2) + ' CUP\n';
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + venta.impuestoMonto!.toFixed(2) + '\n';
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + venta.vueltoCUP.toFixed(2) + '\n';
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + venta.impuestoMonto!.toFixed(2) + '\n';
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalFinal.toFixed(2) + ' CUP\n';
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + venta.impuestoMonto!.toFixed(2) + '\n';
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + montoFiado.toFixed(2) + ' ***\n';
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + venta.impuestoMonto!.toFixed(2) + '\n';
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalFinal.toFixed(2) + ' CUP\n';
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + venta.impuestoMonto!.toFixed(2) + '\n';
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + venta.vueltoCUP.toFixed(2) + '\n';
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + venta.impuestoMonto!.toFixed(2) + '\n';
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalFinal.toFixed(2) + ' CUP\n';
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + venta.impuestoMonto!.toFixed(2) + '\n';
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + baseImponible.toFixed(2) + '\n';
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
+        texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + totalDescuento.toFixed(2) + '\n';
+    }
+    if (tieneImpuesto) {
+        texto += `Base: ${baseImponible.toFixed(2)}\n`;
+        texto += `Impuesto (${venta.impuestoPorcentaje}%): +${venta.impuestoMonto!.toFixed(2)}\n`;
+    }
+    texto += `\x1B\x45\x01`;
+    texto += `TOTAL: ${totalFinal.toFixed(2)} CUP\n`;
+    texto += `\x1B\x45\x00`;
+    texto += `${lineaDoble}\n`;
+
+    (venta.metodosPago || []).forEach(mp => {
+        const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
+        texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
+    });
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: ${venta.vueltoCUP.toFixed(2)}\n`;
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += `\n*** VENTA FIADA: ${montoFiado.toFixed(2)} ***\n`;
+    }
+    texto += `${lineaDoble}\n`;
+    texto += `\x1B\x61\x01`;
+    texto += `¡Gracias por su compra!\n`;
+    texto += `Conserve este ticket.\n\n\n\n`;
+    texto += `\x1D\x56\x00`;
+    return texto;
+}
+
+export function imprimirConRawBT(datos: DatosTicket): void {
+    const texto = generarTextoPlanoTicket(datos);
+    const base64 = btoa(unescape(encodeURIComponent(texto)));
+    window.location.href = `rawbt:base64,${base64}`;
+} + subtotal.toFixed(2) + '\n';
         texto += `Descuento: -${totalDescuento.toFixed(2)}\n`;
     }
     if (tieneImpuesto) {
