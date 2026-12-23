@@ -13,7 +13,7 @@ import {
 import { cn } from '@/utils/cn';
 import { Card, Button, Input, Select, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
-import { db } from '@/db';
+import { db, permiteFracciones } from '@/db';
 import type { Producto, Categoria, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
@@ -155,7 +155,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
           if (valor === undefined || valor.trim() === '') continue;
           const nuevoStock = Number(valor);
           if (!Number.isFinite(nuevoStock) || nuevoStock < 0 ||
-              (!fila.producto.permiteFracciones && !Number.isInteger(nuevoStock))) {
+              (!permiteFracciones(fila.producto.unidadMedida) && !Number.isInteger(nuevoStock))) {
             throw new Error(`El conteo de ${fila.producto.nombre} debe ser un número válido y no negativo`);
           }
 
@@ -380,7 +380,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
                             placeholder="—"
                             className="w-20 text-center tabular-nums"
                             min="0"
-                            step={p.permiteFracciones ? 'any' : 1}
+                            step={permiteFracciones(p.unidadMedida) ? 'any' : 1}
                           />
                         </div>
                       </td>
