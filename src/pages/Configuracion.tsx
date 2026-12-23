@@ -34,7 +34,7 @@ import {
   Ruler,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { Card, Button, Badge, Input, Select, Modal } from '@/components/ui';
+import { Card, Button, Input, Select, Modal } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 
