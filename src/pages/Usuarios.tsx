@@ -136,12 +136,16 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
       toast.warn('Ya existe un usuario con ese nombre');
       return;
     }
-    if (pinFinal && usuarios.some(u => u.id !== editId && u.pin === pinFinal)) {
+    if (pin && usuarios.some(u => u.id !== editId && u.pin === pinFinal)) {
       toast.warn('Ese PIN ya está asignado a otro usuario. Elige uno diferente');
       return;
     }
     if (editId === usuarioActual.id && usuarioActual.rol === 'admin' && form.rol !== 'admin') {
       toast.error('No puedes quitarte el rol de administrador mientras estás usando esta cuenta');
+      return;
+    }
+    if (usuarioEditado?.rol === 'admin' && form.rol !== 'admin' && usuarios.filter(u => u.rol === 'admin' && u.activo !== false).length === 1) {
+      toast.error('No puedes quitar el rol al único administrador. Crea otro administrador primero');
       return;
     }
 
@@ -153,8 +157,8 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
         rol: form.rol,
         puntosDeVentaIds: form.puntosDeVentaIds,
         comisionPorcentaje: Number(form.comisionPorcentaje),
-        creadoEn: new Date(),
-        activo: true,
+        creadoEn: usuarioEditado?.creadoEn ?? new Date(),
+        activo: usuarioEditado?.activo ?? true,
       };
 
       if (editId) {
