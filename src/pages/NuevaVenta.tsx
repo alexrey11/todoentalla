@@ -1242,6 +1242,11 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   // ===== RENDER: CONFIRMACIÓN =====
   if (paso === 'confirmacion' && ultimaVenta) {
+    const cobradoAhora = ultimaVenta.metodosPago.reduce(
+      (suma, metodo) => suma + (metodo.tipo === 'fiado' ? 0 : metodo.monto),
+      0
+    );
+
     return (
       <div className="animate-fade-in">
         <PageHeader title="Nueva Venta" subtitle="Venta registrada exitosamente" />
@@ -1255,7 +1260,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           <Card className="mt-6 w-full max-w-md">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-400">Total cobrado</span>
+                <span className="text-sm text-slate-400">Total de la venta</span>
                 <span className="text-lg font-semibold text-white tabular-nums">
                   {formatCurrencyWithSymbol(ultimaVenta.total)}
                 </span>
@@ -1268,13 +1273,29 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   </span>
                 </div>
               )}
-              {ultimaVenta.esFiado && ultimaVenta.clienteNombre && (
-                <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                  <span className="text-sm text-slate-400">Fiado a</span>
-                  <span className="text-sm font-medium text-amber-400">
-                    {ultimaVenta.clienteNombre}
-                  </span>
-                </div>
+              {ultimaVenta.esFiado && (
+                <>
+                  <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                    <span className="text-sm text-slate-400">Cobrado ahora</span>
+                    <span className="text-sm font-semibold text-emerald-400 tabular-nums">
+                      {formatCurrencyWithSymbol(cobradoAhora)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-400">Pendiente de cobro</span>
+                    <span className="text-sm font-semibold text-amber-400 tabular-nums">
+                      {formatCurrencyWithSymbol(ultimaVenta.total - cobradoAhora)}
+                    </span>
+                  </div>
+                  {ultimaVenta.clienteNombre && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-slate-400">Fiado a</span>
+                      <span className="text-sm font-medium text-amber-400">
+                        {ultimaVenta.clienteNombre}
+                      </span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </Card>
