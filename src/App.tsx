@@ -197,7 +197,7 @@ function App() {
         if (info.activa) {
           setEstado('login');
         } else {
-          setEstado(info.activa || info.diasRestantes > 0 ? 'login' : 'bloqueado');
+          setEstado(info.activa || (info.trialIniciado && info.diasRestantes > 0) ? 'login' : 'bloqueado');
         }
       }
 
