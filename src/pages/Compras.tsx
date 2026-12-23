@@ -261,11 +261,18 @@ export function Compras({ usuarioActual }: ComprasProps) {
         }
       });
 
-      await registrarLog('compra_registrada', `Compra registrada: ${prov.nombre}`, {
-        usuarioId: usuarioActual.id,
-        usuarioNombre: usuarioActual.nombre,
-        detalles: `Total: $${modalTotal.toFixed(2)}`,
-      });
+      // La compra y el inventario ya están confirmados en una transacción.
+      // Un fallo de auditoría no debe dejar el modal abierto ni permitir duplicar la compra.
+      try {
+        await registrarLog('compra_registrada', `Compra registrada: ${prov.nombre}`, {
+          usuarioId: usuarioActual.id,
+          usuarioNombre: usuarioActual.nombre,
+          puntoDeVentaId: pdvActivo.id,
+          detalles: `Total: ${modalTotal.toFixed(2)}`,
+        });
+      } catch (errorLog) {
+        console.warn('[compras] Compra guardada, pero no se pudo registrar la auditoría:', errorLog);
+      }
 
       window.dispatchEvent(new Event('productos-cambiados'));
       toast.ok('Compra registrada', 'Stock actualizado correctamente');
