@@ -11,7 +11,7 @@ const CARPETA = 'backups';
 
 async function recolectarDatos() {
     const tablas = db.tables;
-    return db.transaction('r', ...tablas, async () => {
+    return db.transaction('r', tablas, async () => {
         const datos: Record<string, unknown> = {};
         for (const tabla of tablas) {
             datos[tabla.name] = await tabla.toArray();
