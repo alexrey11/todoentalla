@@ -1,7 +1,5 @@
-// Escáneres USB y Bluetooth en modo HID (keyboard wedge).
-// El lector se comporta como teclado: escribe el código y termina con Enter.
-// No requiere permisos Bluetooth ni emparejamiento desde la app; se empareja
-// en el sistema operativo o se conecta por USB/OTG antes de usarlo.
+// Escáneres USB y Bluetooth HID (keyboard wedge).
+// El lector se comporta como teclado y normalmente termina cada lectura con Enter.
 
 let buffer = '';
 let ultimaTeclaTiempo = 0;
@@ -9,6 +7,7 @@ let ultimoCaracterTiempo = 0;
 let secuenciaRapida = true;
 let campoEditableOrigen: HTMLInputElement | HTMLTextAreaElement | null = null;
 let valorOriginalCampo = '';
+
 const VELOCIDAD_MINIMA_MS = 50;
 const PAUSA_REINICIO_MS = 100;
 const MIN_CODIGO = 3;
@@ -53,10 +52,11 @@ function obtenerCampoEditable(target: EventTarget | null): HTMLInputElement | HT
 
 function restaurarCampoEditable(): void {
   if (!campoEditableOrigen) return;
-  const setter = Object.getOwnPropertyDescriptor(
-    campoEditableOrigen instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype,
-    'value'
-  )?.set;
+
+  const prototype = campoEditableOrigen instanceof HTMLTextAreaElement
+    ? HTMLTextAreaElement.prototype
+    : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
   setter?.call(campoEditableOrigen, valorOriginalCampo);
   campoEditableOrigen.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -91,16 +91,17 @@ export function iniciarEscuchaBluetooth(): () => void {
     if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
 
     const ahora = Date.now();
-    const targetEsCampo = esCampoEditable(e.target);
+    const campoActual = obtenerCampoEditable(e.target);
     const vieneDelCampoScanner = e.target === campoCaptura;
 
     if (ahora - ultimoCaracterTiempo > PAUSA_REINICIO_MS) limpiarBuffer();
     ultimoCaracterTiempo = ahora;
 
     if (e.key === 'Enter' || e.key === 'Tab') {
-      if (buffer.length >= MIN_CODIGO) {
+      if (buffer.length >= MIN_CODIGO && secuenciaRapida) {
         e.preventDefault();
         e.stopPropagation();
+        restaurarCampoEditable();
         const codigo = buffer;
         limpiarBuffer();
         notificarCodigo(codigo);
@@ -124,10 +125,12 @@ export function iniciarEscuchaBluetooth(): () => void {
 
     const intervalo = ahora - ultimaTeclaTiempo;
     if (buffer.length > 0 && intervalo >= VELOCIDAD_MINIMA_MS) secuenciaRapida = false;
+
     if (buffer.length === 0 && campoActual) {
       campoEditableOrigen = campoActual;
       valorOriginalCampo = campoActual.value;
     }
+
     ultimaTeclaTiempo = ahora;
     buffer += e.key;
 
@@ -136,11 +139,10 @@ export function iniciarEscuchaBluetooth(): () => void {
       return;
     }
 
-    // Solo consume teclas de entrada rápida de lector; deja teclado humano normal.
-    // En un campo de texto dejamos que el lector complete la secuencia:
-    // si termina siendo un escaneo rápido, restauramos el valor previo al recibir Enter.
-    // Fuera de campos editables consumimos las teclas rápidas para no alterar la UI.
-    if (!campoActual && (intervalo < VELOCIDAD_MINIMA_MS || vieneDelCampoScanner)) {
+    // En un campo de texto dejamos completar la secuencia; si es un escaneo
+    // rápido, restauramos el valor previo al recibir Enter/Tab.
+    // En el campo oculto consumimos las teclas para que no afecten a la UI.
+    if (vieneDelCampoScanner) {
       e.preventDefault();
       e.stopPropagation();
     }
