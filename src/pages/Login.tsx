@@ -106,7 +106,7 @@ export default function Login({ onLogin }: LoginProps) {
   // Wizard onboarding
   const [wizardNombre, setWizardNombre] = useState('');
   const [wizardPin, setWizardPin] = useState('');
-  const [wizardRol, setWizardRol] = useState<Rol>('jefe');
+  const [wizardRol, setWizardRol] = useState<Rol>('admin');
   const [creando, setCreando] = useState(false);
 
   // Selector de PDV
@@ -133,8 +133,7 @@ export default function Login({ onLogin }: LoginProps) {
         const lista = await db.usuarios.toArray();
         setUsuarios(lista);
 
-        if (info.esMaster) setWizardRol('admin');
-        else setWizardRol('jefe');
+        setWizardRol('admin');
       } catch (e) {
         console.error('[login] No se pudo preparar la pantalla de acceso:', e);
         setMensaje({ tipo: 'error', texto: 'No se pudieron cargar los datos. Cierra y vuelve a abrir la aplicación.' });
@@ -243,6 +242,13 @@ export default function Login({ onLogin }: LoginProps) {
     if (!nombre) { error('Escribe tu nombre o el de tu negocio'); return; }
     if (wizardPin.length !== prefs.pinLongitud) {
       error(`El PIN debe tener ${prefs.pinLongitud} dígitos`);
+      return;
+    }
+    const pinRepetido = /^(\\d)\\1+$/.test(wizardPin);
+    const pinAscendente = wizardPin.split('').every((d, i, a) => i === 0 || Number(d) === Number(a[i - 1]) + 1);
+    const pinDescendente = wizardPin.split('').every((d, i, a) => i === 0 || Number(d) === Number(a[i - 1]) - 1);
+    if (pinRepetido || pinAscendente || pinDescendente) {
+      error('Elige un PIN menos predecible; evita números repetidos o consecutivos.');
       return;
     }
     if (creando) return;
