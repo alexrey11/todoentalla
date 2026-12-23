@@ -384,7 +384,9 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
         detalles: 'PDV: ' + pdvActivo.nombre + ' · Fondo: $' + fondo.toFixed(2) + ' · Ventas efectivo: $' + resumen.metodos.efectivo.toFixed(2) + ' · Pagos fiados: $' + pagosFiadosEfectivo.toFixed(2) + ' · Gastos efectivo: $' + gastosEfectivo.toFixed(2) + ' · Retiros: $' + retirosValidados.toFixed(2) + ' · Esperado: $' + arqueo.efectivoEsperado.toFixed(2) + ' · Contado: $' + totalContado.toFixed(2) + ' · Diferencia: $' + arqueo.diferencia.toFixed(2),
       });
 
-      cerrarCaja(pdvActivo.id, realizadoPor, notas.trim() || undefined);
+      if (!cerrarCaja(pdvActivo.id, realizadoPor, notas.trim() || undefined)) {
+        console.warn('[cierre] El registro se guardó, pero no se pudo persistir el estado local de caja.');
+      }
 
       sonidos.exito();
       toast.ok(
@@ -1284,7 +1286,10 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
                   return;
                 }
                 if (!pdvActivo?.id) return;
-                reabrirCaja(pdvActivo.id, 'Admin', motivoReapertura.trim());
+                if (!reabrirCaja(pdvActivo.id, usuarioActual.nombre, motivoReapertura.trim())) {
+                  toast.error('No se pudo actualizar el estado de la caja. Inténtalo de nuevo.');
+                  return;
+                }
                 await registrarLog('caja_reabierta', 'Caja reabierta', {
                   usuarioId: usuarioActual.id,
                   usuarioNombre: usuarioActual.nombre,
