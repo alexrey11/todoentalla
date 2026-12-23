@@ -31,7 +31,7 @@ import { cn } from '@/utils/cn';
 import { formatCurrency, formatCurrencyWithSymbol } from '@/utils/format';
 import { PageHeader } from '@/layout/PageHeader';
 import { db, stockTotalProducto } from '@/db';
-import type { Venta, Producto, Gasto } from '@/db';
+import type { Cliente, Venta, Producto, Gasto } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 
 ChartJS.register(
@@ -62,7 +62,7 @@ export function Dashboard() {
   const [ventas, setVentas] = useState<Venta[]>([]);
   const [productos, setProductos] = useState<Producto[]>([]);
   const [gastos, setGastos] = useState<Gasto[]>([]);
-  const [clientes, setClientes] = useState<any[]>([]);
+  const [clientes, setClientes] = useState<Cliente[]>([]);
   const [cargando, setCargando] = useState(true);
 
   // Cargar datos de Dexie
