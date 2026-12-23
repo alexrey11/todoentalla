@@ -447,6 +447,7 @@ export async function reporteCierreCaja(
         pagosFiadosEfectivo?: number;
         ingresosCaja?: number;
         retiros?: number;
+        efectivoVentasDia?: number;
         efectivoEsperado: number;
         efectivoReal?: number;
     }
@@ -454,7 +455,7 @@ export async function reporteCierreCaja(
     const diferencia = datos.efectivoReal !== undefined
         ? datos.efectivoReal - datos.efectivoEsperado
         : undefined;
-    const efectivoVentas = datos.desglosePorMetodo
+    const efectivoVentas = datos.efectivoVentasDia ?? datos.desglosePorMetodo
         .find(d => d.metodo.toLowerCase().includes('efectivo'))?.monto ?? 0;
     const gastosEfectivo = datos.gastosEfectivo ?? datos.gastos;
     const devolucionesEfectivo = datos.devolucionesEfectivo ?? 0;
