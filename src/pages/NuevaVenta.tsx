@@ -243,7 +243,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productos]);
 
-  // ===== ESCÁNER BLUETOOTH =====
+  // ===== ESCÁNER USB / BLUETOOTH HID (lector teclado) =====
   useEffect(() => {
     const cleanup = iniciarEscuchaBluetooth();
     const unsub = onScanBluetooth((codigo) => procesarCodigoEscaneado(codigo));
