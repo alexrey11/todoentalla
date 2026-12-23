@@ -102,7 +102,7 @@ export function descargarPlantillaJSON() {
 
 // ============ VALIDACIÓN ============
 export async function validarJSON(
-    datos: any,
+    datos: unknown,
     pdvId: number
 ): Promise<ResultadoValidacion> {
     const resultado: ResultadoValidacion = {
@@ -150,8 +150,9 @@ export async function validarJSON(
 
     // 4. Categorías nuevas que aparecen en el JSON
     const categoriasNuevasSet = new Set<string>();
-    (datos.categorias || []).forEach((c: any) => {
-        const nombre = String(c?.nombre ?? '').trim();
+    (datos.categorias || []).forEach((c: unknown) => {
+        const categoria = c && typeof c === 'object' ? c as Record<string, unknown> : {};
+        const nombre = String(categoria.nombre ?? '').trim();
         if (nombre && !nombresCategoriasExistentes.has(nombre.toLowerCase())) {
             categoriasNuevasSet.add(nombre);
         }
@@ -160,7 +161,8 @@ export async function validarJSON(
     // 5. Validar cada fila
     const codigosEnArchivo = new Map<string, number>();
 
-    datos.productos.forEach((prod: any, idx: number) => {
+    datos.productos.forEach((productoRaw: unknown, idx: number) => {
+        const prod = productoRaw && typeof productoRaw === 'object' ? productoRaw as Record<string, unknown> : {};
         const problemas: string[] = [];
         const advertencias: string[] = [];
 
@@ -372,7 +374,7 @@ export async function ejecutarImportacion(
 }
 
 // ============ PARSER SEGURO ============
-export function parsearJSONSeguro(texto: string): { ok: true; datos: any } | { ok: false; error: string } {
+export function parsearJSONSeguro(texto: string): { ok: true; datos: unknown } | { ok: false; error: string } {
     const limpio = texto.trim();
     if (!limpio) return { ok: false, error: 'El texto está vacío' };
     try {
