@@ -79,7 +79,11 @@ export async function restaurarUltimoBackup(): Promise<{
 
                 // Usar tu función existente
                 const { mergeBackup } = await import('@/utils/mergeBackup');
-                await mergeBackup(datos);
+                const informe = await mergeBackup(datos);
+                if (informe.errores.length > 0) {
+                    errores.push(`${backup.name}: ${informe.errores.join('; ')}`);
+                    continue;
+                }
 
                 return { ok: true, archivo: backup.name };
             } catch (e: any) {
