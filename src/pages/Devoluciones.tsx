@@ -19,6 +19,7 @@ import type { Venta, Producto, Devolucion, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
+import { calcularDesgloseReembolso, reintegrarStockItemVenta } from '@/utils/reintegrarStockVenta';
 
 const motivosDevolucion = [
   'Producto defectuoso',
@@ -159,11 +160,6 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
     if (!formValido || !ventaSeleccionada || !itemSeleccionado || !pdvActivo?.id || guardandoRef.current) return;
 
     const cantidad = cantidadSolicitada;
-    const montoReembolsado = itemSeleccionado.precioUnitario * cantidad;
-    if (!Number.isFinite(montoReembolsado) || montoReembolsado < 0) {
-      toast.error('Importe inválido', 'No se pudo calcular el reembolso');
-      return;
-    }
 
     guardandoRef.current = true;
     setGuardando(true);
@@ -186,61 +182,25 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
         const pendiente = Math.max(0, itemActual.cantidad - yaDevuelto);
         if (cantidad > pendiente + 1e-9) throw new Error(`Cantidad superior a la pendiente de devolución (${pendiente})`);
 
-        const prod = await db.productos.get(itemActual.productoId);
-        if (!prod || prod.puntoDeVentaId !== pdvActivo.id) {
-          throw new Error('El producto no existe en este punto de venta; no se registró la devolución');
-        }
-        const variante = itemActual.varianteId ? prod.variantes?.find(v => v.id === itemActual.varianteId) : undefined;
-        const recetaDeVenta = itemActual.componentes ?? prod.componentes;
-        const eraCompuesto = itemActual.esCompuesto ?? prod.esCompuesto;
-        if (itemActual.varianteId && (!prod.tieneVariantes || !variante)) {
-          throw new Error('La variante original ya no existe; no se puede actualizar el inventario');
-        }
+        await reintegrarStockItemVenta(
+          { ...itemActual, cantidad },
+          ventaActual,
+          'devolucion',
+          `Devolución: ${form.motivo}`,
+          usuarioActual.nombre
+        );
 
-        if (variante) {
-          const stockAnterior = variante.stockActual;
-          const stockNuevo = stockAnterior + cantidad;
-          await db.productos.update(prod.id!, {
-            variantes: (prod.variantes ?? []).map(v => v.id === variante.id ? { ...v, stockActual: stockNuevo } : v),
-          });
-          await db.movimientosInventario.add({
-            productoId: prod.id!, productoNombre: prod.nombre, tipo: 'devolucion', cantidad,
-            motivo: `Devolución: ${form.motivo}`, fecha: new Date(), realizadoPor: usuarioActual.nombre,
-            stockAnterior, stockNuevo, puntoDeVentaId: pdvActivo.id,
-            varianteId: variante.id, varianteNombre: variante.nombre,
-          });
-        } else if (eraCompuesto) {
-          // Reponer la receta guardada en la venta, no una receta que pudo cambiar después.
-          if (!recetaDeVenta?.length) throw new Error('La venta no conserva la receta original; no se modificó el inventario');
-          for (const componente of recetaDeVenta) {
-            const productoComponente = await db.productos.get(componente.productoId);
-            if (!productoComponente || productoComponente.puntoDeVentaId !== pdvActivo.id ||
-                productoComponente.tieneVariantes || productoComponente.esCompuesto) {
-              throw new Error(`No se puede reponer el componente ${componente.productoNombre}; revisa la receta y el inventario`);
-            }
-            const cantidadRepuesta = componente.cantidad * cantidad;
-            const stockAnterior = productoComponente.stockActual;
-            const stockNuevo = stockAnterior + cantidadRepuesta;
-            await db.productos.update(productoComponente.id!, { stockActual: stockNuevo });
-            await db.movimientosInventario.add({
-              productoId: productoComponente.id!, productoNombre: productoComponente.nombre,
-              tipo: 'devolucion', cantidad: cantidadRepuesta,
-              motivo: `Devolución de ${prod.nombre}: ${form.motivo}`,
-              fecha: new Date(), realizadoPor: usuarioActual.nombre,
-              stockAnterior, stockNuevo, puntoDeVentaId: pdvActivo.id,
-            });
-          }
-        } else {
-          if (prod.tieneVariantes) throw new Error('La venta no identifica la variante; no se puede sumar al stock general');
-          const stockAnterior = prod.stockActual;
-          const stockNuevo = stockAnterior + cantidad;
-          await db.productos.update(prod.id!, { stockActual: stockNuevo });
-          await db.movimientosInventario.add({
-            productoId: prod.id!, productoNombre: prod.nombre, tipo: 'devolucion', cantidad,
-            motivo: `Devolución: ${form.motivo}`, fecha: new Date(), realizadoPor: usuarioActual.nombre,
-            stockAnterior, stockNuevo, puntoDeVentaId: pdvActivo.id,
-          });
+        const subtotalVenta = (ventaActual.items ?? []).reduce((suma, item) => suma + item.subtotal, 0);
+        const subtotalDevuelto = itemActual.cantidad > 0
+          ? itemActual.subtotal * (cantidad / itemActual.cantidad)
+          : 0;
+        const montoReembolsado = subtotalVenta > 0
+          ? subtotalDevuelto * (ventaActual.total / subtotalVenta)
+          : itemActual.precioUnitario * cantidad;
+        if (!Number.isFinite(montoReembolsado) || montoReembolsado < 0) {
+          throw new Error('No se pudo calcular un importe de devolución válido');
         }
+        const desgloseReembolso = calcularDesgloseReembolso(ventaActual, montoReembolsado);
 
         await db.devoluciones.add({
           ventaId: ventaActual.id!,
@@ -253,14 +213,17 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
           fecha: new Date(),
           realizadoPor: usuarioActual.nombre,
           montoReembolsado,
+          desgloseReembolso,
           puntoDeVentaId: pdvActivo.id,
         });
 
-        if (ventaActual.esFiado && ventaActual.clienteId) {
+        if (ventaActual.esFiado && ventaActual.clienteId && desgloseReembolso.fiado > 0) {
           const cli = await db.clientes.get(ventaActual.clienteId);
-          if (cli) await db.clientes.update(cli.id!, {
-            saldoPendiente: Math.max(0, cli.saldoPendiente - montoReembolsado),
-          });
+          if (cli) {
+            await db.clientes.update(cli.id!, {
+              saldoPendiente: Math.max(0, cli.saldoPendiente - Math.min(cli.saldoPendiente, desgloseReembolso.fiado)),
+            });
+          }
         }
 
         const todosLosItemsDevueltos = (ventaActual.items ?? []).every((item, idx) => {
