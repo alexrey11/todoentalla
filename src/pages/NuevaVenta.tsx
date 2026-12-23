@@ -2304,7 +2304,14 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   disabled={sinStock}
                   onClick={() => {
                     if (sinStock) return;
-                    agregarAlCarrito(modalVariantes, v);
+                    const agregado = agregarAlCarrito(modalVariantes, v);
+                    if (ultimoEscaneo?.startsWith('ℹ️')) {
+                      setUltimoEscaneo(
+                        agregado
+                          ? `✅ ${modalVariantes.nombre} (${v.nombre}) agregado`
+                          : `❌ ${modalVariantes.nombre} (${v.nombre}): stock insuficiente`
+                      );
+                    }
                     setModalVariantes(null);
                   }}
                   className={cn(
