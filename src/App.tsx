@@ -324,7 +324,7 @@ function App() {
   // ===== CERRAR CLARA SI SE OCULTA =====
   useEffect(() => {
     if (!prefs.mostrarIA && iaAbierta) setIaAbierta(false);
-  }, [prefs.mostrarIA, iaAbierta]);
+  }, [prefs, iaAbierta]);
 
   // ===== Camino C: escuchar cambios del carrito =====
   useEffect(() => {
