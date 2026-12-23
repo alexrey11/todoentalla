@@ -356,7 +356,7 @@ export type TipoLogSeguridad =
     | 'cotizacion_creada' | 'cotizacion_eliminada' | 'cotizacion_convertida'
     | 'conteo_inventario'
     | 'caja_cerrada' | 'caja_reabierta' | 'caja_movimiento'
-    | 'venta_cancelada' | 'venta_devuelta';
+    | 'venta_cancelada' | 'venta_devuelta' | 'pago_fiado';
 
 export interface LogSeguridad {
     id?: number;
