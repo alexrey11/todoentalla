@@ -106,7 +106,6 @@ export default function Login({ onLogin }: LoginProps) {
   // Wizard onboarding
   const [wizardNombre, setWizardNombre] = useState('');
   const [wizardPin, setWizardPin] = useState('');
-  const [wizardRol, setWizardRol] = useState<Rol>('admin');
   const [creando, setCreando] = useState(false);
 
   // Selector de PDV
@@ -133,7 +132,6 @@ export default function Login({ onLogin }: LoginProps) {
         const lista = await db.usuarios.toArray();
         setUsuarios(lista);
 
-        setWizardRol('admin');
       } catch (e) {
         console.error('[login] No se pudo preparar la pantalla de acceso:', e);
         setMensaje({ tipo: 'error', texto: 'No se pudieron cargar los datos. Cierra y vuelve a abrir la aplicación.' });
@@ -267,7 +265,7 @@ export default function Login({ onLogin }: LoginProps) {
         }
 
         const datos = {
-          nombre, pin: wizardPin, rol: wizardRol,
+          nombre, pin: wizardPin, rol: 'admin',
           creadoEn: new Date(),
           puntosDeVentaIds: [pdvId],
           activo: true,
@@ -276,7 +274,7 @@ export default function Login({ onLogin }: LoginProps) {
         return { id, ...datos } as Usuario;
       });
 
-      await registrarLog('usuario_creado', `Usuario inicial "${nombre}" (${wizardRol})`, {
+      await registrarLog('usuario_creado', `Usuario inicial "${nombre}" (admin)`, {
         usuarioNombre: nombre,
         detalles: 'Primer usuario de la instalación',
       });
@@ -378,38 +376,6 @@ export default function Login({ onLogin }: LoginProps) {
                   longitud={prefs.pinLongitud}
                 />
               </div>
-
-              {esMaster && (
-                <div className="cc-fade-up mb-5">
-                  <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Rol de la cuenta
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['admin', 'jefe'] as Rol[]).map((r) => {
-                      const info = getRol(r);
-                      const activo = wizardRol === r;
-                      return (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setWizardRol(r)}
-                          className={`flex items-center gap-2 rounded-xl border p-3 transition-colors duration-150 ${activo
-                              ? 'border-blue-400/60 bg-blue-500/15'
-                              : 'border-white/10 bg-slate-800/50 hover:border-blue-400/40'
-                            }`}
-                        >
-                          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${info.tile} text-white`}>
-                            <info.Icon className="h-4 w-4" />
-                          </span>
-                          <span className={`text-xs font-bold ${activo ? 'text-blue-300' : 'text-slate-300'}`}>
-                            {info.nombre}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
 
               {mensaje && (
                 <div className={`cc-fade-up mb-4 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold ${mensaje.tipo === 'error'
