@@ -19,8 +19,8 @@ export function enviarAlCarrito(items: ItemParaCarrito[]) {
 /** NuevaVenta se suscribe para escuchar a Clara */
 export function escucharCarrito(handler: (items: ItemParaCarrito[]) => void) {
     if (typeof window === 'undefined') return () => { };
-    const listener = (e: any) => {
-        const items = e?.detail;
+    const listener = (e: Event) => {
+        const items = (e as CustomEvent<ItemParaCarrito[]>).detail;
         if (Array.isArray(items) && items.length > 0) handler(items);
     };
     window.addEventListener(EVENT_NAME, listener);
