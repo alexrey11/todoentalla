@@ -28,24 +28,39 @@ export default function SistemaLicencia({ onActivar }: SistemaLicenciaProps) {
         });
     }, []);
 
+    const formatearCodigo = (raw: string) => {
+        const limpio = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const empiezaConPrefijo = limpio.startsWith('CC');
+        const cuerpo = (empiezaConPrefijo ? limpio.slice(2) : limpio).slice(0, 16);
+        const bloques = cuerpo.match(/.{1,4}/g) ?? [];
+        const base = bloques.join('-');
+        return empiezaConPrefijo ? (base ? `CC-${base}` : 'CC') : base;
+    };
+
     const manejarActivacion = async () => {
-        if (codigo.trim().length < 16) {
-            toast.error('Código inválido', 'Debe tener al menos 16 caracteres.');
+        if (activando) return;
+        if (codigo.replace(/[^A-Z0-9]/gi, '').length !== 18) {
+            toast.error('Código incompleto', 'Introduce el código completo con sus 16 caracteres y el prefijo CC.');
             return;
         }
 
         setActivando(true);
-        const res = await activarLicencia(codigo);
-        setActivando(false);
+        try {
+            const res = await activarLicencia(codigo);
+            if (!res.ok) {
+                toast.error('Código inválido', res.error || 'No se pudo activar la licencia.');
+                return;
+            }
 
-        if (res.ok) {
-            toast.ok('Licencia Activada', 'Tu cuenta ahora es Premium');
-            // Recargar estado local
+            toast.ok('Licencia activada', 'Tu licencia quedó guardada en este dispositivo.');
             const info = await obtenerInfoLicencia();
             setEstadoLic(info);
             onActivar();
-        } else {
-            toast.error('Código inválido', res.error || 'No se pudo activar la licencia.');
+        } catch (error) {
+            console.error('[licencia] Error al activar desde el panel:', error);
+            toast.error('No se pudo guardar', error instanceof Error ? error.message : 'Inténtalo de nuevo.');
+        } finally {
+            setActivando(false);
         }
     };
 
@@ -112,10 +127,10 @@ export default function SistemaLicencia({ onActivar }: SistemaLicenciaProps) {
                                     <Input
                                         type="text"
                                         value={codigo}
-                                        onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+                                        onChange={(e) => setCodigo(formatearCodigo(e.target.value))}
                                         className="text-center font-mono tracking-widest text-lg"
-                                        placeholder="XXXX-XXXX-XXXX-XXXX"
-                                        maxLength={19}
+                                        placeholder="CC-XXXX-XXXX-XXXX-XXXX"
+                                        maxLength={22}
                                         leftIcon={<KeyRound className="w-4 h-4" />}
                                     />
                                 </div>
