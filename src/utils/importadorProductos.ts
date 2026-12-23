@@ -100,7 +100,7 @@ export async function importarProductosJSON(
             nombre: 'General',
             descripcion: 'Categoría por defecto',
             creadoEn: new Date(),
-        } as any);
+        });
         mapaCategorias.set('general', id);
         resultado.categoriasCreadas++;
     }
@@ -156,7 +156,7 @@ export async function importarProductosJSON(
                 codigoBarras: p.codigoBarras?.trim() || undefined,
                 fechaCreacion: new Date(),
                 variantes: [],
-            } as any);
+            });
 
             if (p.codigoBarras) codigosExistentes.add(p.codigoBarras);
             nombresExistentes.add(claveNombre);
