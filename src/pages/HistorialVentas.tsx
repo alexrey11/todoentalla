@@ -26,7 +26,7 @@ import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 import TicketPreview from '@/components/TicketPreview';
-import { calcularDesgloseReembolso, reintegrarStockItemVenta } from '@/utils/reintegrarStockVenta';
+import { calcularDesgloseReembolso, obtenerItemsVenta, reintegrarStockItemVenta } from '@/utils/reintegrarStockVenta';
 
 type EstadoVenta = 'completada' | 'cancelada' | 'devuelta' | 'error';
 
@@ -172,7 +172,7 @@ export function HistorialVentas({ usuarioActual }: { usuarioActual: Usuario }) {
             throw new Error('Esta venta ya tiene devoluciones parciales. Usa el flujo de devoluciones para completar el proceso.');
           }
 
-          const items = ventaActual.items ?? [];
+          const items = await obtenerItemsVenta(ventaActual);
           const subtotalVenta = items.reduce((suma, item) => suma + item.subtotal, 0);
           let fiadoAjustar = 0;
 
@@ -278,7 +278,7 @@ export function HistorialVentas({ usuarioActual }: { usuarioActual: Usuario }) {
             throw new Error('La venta no pertenece al punto de venta seleccionado');
           }
 
-          const items = ventaActual.items ?? [];
+          const items = await obtenerItemsVenta(ventaActual);
           const devolucionesVenta = await db.devoluciones.where('ventaId').equals(ventaActual.id!).toArray();
           const subtotalVenta = items.reduce((suma, item) => suma + item.subtotal, 0);
           let fiadoAjustar = 0;
