@@ -765,7 +765,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             .equals(pdvActivo.id)
             .toArray();
           const productosPorId = new Map<number, Producto>(
-            productosPdv.map((producto) => [producto.id!, producto])
+            productosPdv.map((producto) => [producto.id!, producto] as [number, Producto])
           );
 
           const obtenerProducto = async (id: number) => {
