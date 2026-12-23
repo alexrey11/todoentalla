@@ -335,26 +335,29 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   const seleccionarCliente = (nuevoClienteId: number | '') => {
     const nuevoCliente = clientes.find((cliente) => cliente.id === nuevoClienteId) ?? null;
+    const porcentajeDescuentoGlobal = subtotal > 0 ? descuentoGlobal / subtotal : 0;
+    const carritoActualizado = carrito.map((item) => {
+      const producto = productos.find((p) => p.id === item.productoId);
+      if (!producto) return item;
+      const variante = item.varianteId
+        ? producto.variantes?.find((v) => v.id === item.varianteId)
+        : undefined;
+      const precioUnitario =
+        precioParaCliente(producto, nuevoCliente) + (variante?.precioExtra ?? 0);
+      return {
+        ...item,
+        precioUnitario,
+        subtotal:
+          item.cantidad *
+          precioUnitario *
+          (1 - (item.descuentoPorcentaje ?? 0) / 100),
+      };
+    });
+    const nuevoSubtotal = carritoActualizado.reduce((suma, item) => suma + item.subtotal, 0);
+
     setClienteId(nuevoClienteId);
-    setCarrito((prev) =>
-      prev.map((item) => {
-        const producto = productos.find((p) => p.id === item.productoId);
-        if (!producto) return item;
-        const variante = item.varianteId
-          ? producto.variantes?.find((v) => v.id === item.varianteId)
-          : undefined;
-        const precioUnitario =
-          precioParaCliente(producto, nuevoCliente) + (variante?.precioExtra ?? 0);
-        return {
-          ...item,
-          precioUnitario,
-          subtotal:
-            item.cantidad *
-            precioUnitario *
-            (1 - (item.descuentoPorcentaje ?? 0) / 100),
-        };
-      })
-    );
+    setCarrito(carritoActualizado);
+    setDescuentoGlobal(nuevoSubtotal * porcentajeDescuentoGlobal);
   };
 
   const agregarAlCarrito = (producto: Producto, variante?: VarianteProducto): boolean => {
