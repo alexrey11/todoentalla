@@ -1843,7 +1843,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 <div
                   key={producto.id}
                   className={cn(
-                    'relative flex flex-col overflow-hidden rounded-xl border bg-slate-800/90',
+                    'pos-product-card relative flex flex-col overflow-hidden rounded-xl border bg-slate-800/90',
                     sinStock ? 'border-white/5 opacity-45' : enCarrito > 0 ? 'border-blue-500' : 'border-white/10'
                   )}
                 >
@@ -1854,9 +1854,19 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                     aria-label={`Agregar ${producto.nombre}`}
                     className="flex flex-1 flex-col text-left active:bg-slate-700"
                   >
-                    {producto.imagen && (
-                      <img src={producto.imagen} alt="" loading="lazy" className="h-24 w-full object-cover" />
-                    )}
+                    <span className="pos-product-media">
+                      {producto.imagen ? (
+                        <img
+                          src={producto.imagen}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Package className="h-8 w-8 text-slate-600" aria-hidden="true" />
+                      )}
+                    </span>
                     <span className="flex w-full flex-1 flex-col gap-1 p-2.5">
                       <span className={cn('text-sm font-medium text-slate-100 leading-snug line-clamp-2 min-h-[2.5rem]', !producto.imagen && enCarrito > 0 && 'pr-7')}>
                         {producto.nombre}
