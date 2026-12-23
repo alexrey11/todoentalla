@@ -267,6 +267,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
         detalles: `Total: $${modalTotal.toFixed(2)}`,
       });
 
+      window.dispatchEvent(new Event('productos-cambiados'));
       toast.ok('Compra registrada', 'Stock actualizado correctamente');
       await recargar();
       setModalOpen(false);
