@@ -25,8 +25,25 @@ const firmaTrial = (fecha: string) => firmaInterna(`TRIAL#${fecha}`);
 
 async function escribirTrial(reg: RegistroTrial): Promise<void> {
     const json = JSON.stringify(reg);
-    try { await db.config.put({ key: IDB_TRIAL, value: json }); } catch { /* noop */ }
-    try { localStorage.setItem(LS_TRIAL, b64e(json)); } catch { /* noop */ }
+    let guardado = false;
+
+    // IndexedDB es el almacenamiento principal; localStorage sirve como respaldo.
+    try {
+        await db.config.put({ key: IDB_TRIAL, value: json });
+        guardado = true;
+    } catch (error) {
+        console.warn('[licencia] No se pudo guardar la prueba en IndexedDB:', error);
+    }
+    try {
+        localStorage.setItem(LS_TRIAL, b64e(json));
+        guardado = true;
+    } catch (error) {
+        console.warn('[licencia] No se pudo guardar la prueba en localStorage:', error);
+    }
+
+    if (!guardado) {
+        throw new Error('No se pudo guardar la fecha de inicio de la prueba en este dispositivo.');
+    }
 }
 
 async function leerTrial(): Promise<RegistroTrial | null> {
@@ -43,7 +60,8 @@ async function leerTrial(): Promise<RegistroTrial | null> {
         if (ls) {
             const r = JSON.parse(b64d(ls)) as RegistroTrial;
             if (r?.fecha && r.firma === firmaTrial(r.fecha)) {
-                await db.config.put({ key: IDB_TRIAL, value: JSON.stringify(r) });
+                // La copia local sigue siendo válida aunque falle la migración a IndexedDB.
+                try { await db.config.put({ key: IDB_TRIAL, value: JSON.stringify(r) }); } catch { /* respaldo local disponible */ }
                 return r;
             }
         }
@@ -83,8 +101,24 @@ const firmaLic = (codigo: string, fecha: string, esMaster: boolean) =>
 
 async function escribirLicencia(lic: LicenciaGuardada): Promise<void> {
     const json = JSON.stringify(lic);
-    try { await db.config.put({ key: IDB_LIC, value: json }); } catch { /* noop */ }
-    try { localStorage.setItem(LS_LIC, b64e(json)); } catch { /* noop */ }
+    let guardado = false;
+
+    try {
+        await db.config.put({ key: IDB_LIC, value: json });
+        guardado = true;
+    } catch (error) {
+        console.warn('[licencia] No se pudo guardar la licencia en IndexedDB:', error);
+    }
+    try {
+        localStorage.setItem(LS_LIC, b64e(json));
+        guardado = true;
+    } catch (error) {
+        console.warn('[licencia] No se pudo guardar la licencia en localStorage:', error);
+    }
+
+    if (!guardado) {
+        throw new Error('No se pudo guardar la licencia en este dispositivo. Libera espacio y vuelve a intentarlo.');
+    }
 }
 
 async function leerLicencia(): Promise<LicenciaGuardada | null> {
@@ -108,7 +142,8 @@ async function leerLicencia(): Promise<LicenciaGuardada | null> {
         if (ls) {
             const l = JSON.parse(b64d(ls)) as LicenciaGuardada;
             if (validar(l)) {
-                await db.config.put({ key: IDB_LIC, value: JSON.stringify(l) });
+                // No invalidar una licencia válida por un fallo al migrar el respaldo.
+                try { await db.config.put({ key: IDB_LIC, value: JSON.stringify(l) }); } catch { /* respaldo local disponible */ }
                 return l;
             }
         }
