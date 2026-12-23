@@ -231,7 +231,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
   const togglePref = (clave: keyof Preferencias) => {
     const valorActual = prefs[clave];
     if (typeof valorActual === 'boolean') {
-      actualizarPref(clave, !valorActual as any);
+      actualizarPref(clave, !valorActual as Preferencias[typeof clave]);
     }
   };
 
@@ -1085,7 +1085,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                           {COLORES_KIOSCO.map((c) => (
                             <button
                               key={c.id}
-                              onClick={() => actualizarKiosco('colorTema', c.id as any)}
+                              onClick={() => actualizarKiosco('colorTema', c.id as Preferencias['kiosco']['colorTema'])}
                               title={c.label}
                               className={cn(
                                 'h-10 flex-1 min-w-[3rem] rounded-lg transition-all',
