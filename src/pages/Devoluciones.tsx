@@ -10,12 +10,11 @@ import {
   Filter,
   Store,
 } from 'lucide-react';
-import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db, permiteFracciones } from '@/db';
-import type { Venta, Producto, Devolucion, Usuario } from '@/db';
+import type { Venta, Devolucion, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
@@ -255,9 +254,9 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
       toast.ok('Devolución registrada', 'Stock y saldo actualizados');
       await recargar();
       setModalOpen(false);
-    } catch (e: any) {
-      console.error('[devoluciones] Error:', e);
-      toast.error('Error al procesar devolución', e?.message);
+    } catch (error: unknown) {
+      console.error('[devoluciones] Error:', error);
+      toast.error('Error al procesar devolución', error instanceof Error ? error.message : undefined);
     } finally {
       guardandoRef.current = false;
       setGuardando(false);
