@@ -140,6 +140,10 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
       toast.warn('Ese PIN ya está asignado a otro usuario. Elige uno diferente');
       return;
     }
+    if (usuarioEditado?.rol === 'admin' && editId !== usuarioActual.id) {
+      toast.error('Solo puedes gestionar la cuenta de administrador desde la propia cuenta del propietario');
+      return;
+    }
     if (form.rol === 'admin' && editId !== usuarioActual.id) {
       toast.error('Solo el propietario puede tener el rol de administrador');
       return;
@@ -382,7 +386,7 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-slate-400 mb-1.5 block">Rol</label>
-              {editId === usuarioActual.id && usuarioActual.rol === 'admin' ? (
+              {usuarios.find(u => u.id === editId)?.rol === 'admin' ? (
                 <div className="flex h-11 items-center gap-2 rounded-xl border border-fuchsia-400/20 bg-fuchsia-500/10 px-3 text-sm font-semibold text-fuchsia-200">
                   <Shield className="h-4 w-4" /> Administrador · Propietario
                 </div>
