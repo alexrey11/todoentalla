@@ -17,7 +17,7 @@ import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Modal, EmptyState, Select } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { db } from '@/db';
-import type { PuntoDeVenta, Usuario } from '@/db';
+import type { PuntoDeVenta, Usuario, Categoria, Producto } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
@@ -31,8 +31,8 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
   const { pdvActivo, modoTodos, cambiarPDV, activarModoTodos, recargarPDV } = usePDV();
 
   const [puntos, setPuntos] = useState<PuntoDeVenta[]>([]);
-  const [categorias, setCategorias] = useState<any[]>([]);
-  const [productos, setProductos] = useState<any[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [productos, setProductos] = useState<Producto[]>([]);
   const [cargando, setCargando] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
