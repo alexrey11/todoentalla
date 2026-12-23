@@ -435,7 +435,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
           usuarioId: usuarioActual.id,
           usuarioNombre: realizadoPor,
           puntoDeVentaId: pdvActivo.id,
-          detalles: 'PDV: ' + pdvActivo.nombre + ' · Fondo: $' + fondo.toFixed(2) + ' · Ventas efectivo: $' + resumen.metodos.efectivo.toFixed(2) + ' · Pagos fiados: $' + pagosFiadosEfectivo.toFixed(2) + ' · Gastos efectivo: $' + gastosEfectivo.toFixed(2) + ' · Retiros: $' + retirosValidados.toFixed(2) + ' · Esperado: $' + arqueo.efectivoEsperado.toFixed(2) + ' · Contado: $' + totalContado.toFixed(2) + ' · Diferencia: $' + arqueo.diferencia.toFixed(2),
+          detalles: 'PDV: ' + pdvActivo.nombre + ' · Fondo: $' + fondo.toFixed(2) + ' · Ventas efectivo: $' + ventasEfectivoDia.toFixed(2) + ' · Pagos fiados: $' + pagosFiadosEfectivo.toFixed(2) + ' · Gastos efectivo: $' + gastosEfectivo.toFixed(2) + ' · Retiros: $' + retirosValidados.toFixed(2) + ' · Esperado: $' + arqueo.efectivoEsperado.toFixed(2) + ' · Contado: $' + totalContado.toFixed(2) + ' · Diferencia: $' + arqueo.diferencia.toFixed(2),
         });
       } catch (errorLog) {
         console.warn('[cierre] Cierre guardado, pero falló la auditoría:', errorLog);
