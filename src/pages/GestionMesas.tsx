@@ -118,8 +118,8 @@ export function GestionMesas() {
             setModalZona(false);
             setFormZona({ nombre: '' });
             setEditZonaId(null);
-        } catch (e: any) {
-            toast.error('Error al guardar', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
         } finally {
             setGuardandoZona(false);
         }
@@ -149,8 +149,8 @@ export function GestionMesas() {
                     ? `${afectadas.length} mesa${afectadas.length !== 1 ? 's' : ''} quedaron sin zona`
                     : undefined
             );
-        } catch (e: any) {
-            toast.error('Error al eliminar', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
         }
     };
 
