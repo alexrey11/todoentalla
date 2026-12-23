@@ -234,8 +234,12 @@ export function Compras({ usuarioActual }: ComprasProps) {
             if (!prod.tieneVariantes || !variante) throw new Error(`La variante de ${prod.nombre} ya no está disponible`);
             stockAnterior = variante.stockActual;
             stockNuevo = stockAnterior + item.cantidad;
+            const variantesActualizadas = variantes.map(v =>
+              v.id === item.varianteId ? { ...v, stockActual: stockNuevo } : v
+            );
             await db.productos.update(prod.id!, {
-              variantes: variantes.map(v => v.id === item.varianteId ? { ...v, stockActual: stockNuevo } : v),
+              variantes: variantesActualizadas,
+              stockActual: variantesActualizadas.reduce((suma, variante) => suma + variante.stockActual, 0),
               precioCompra: item.costo,
             });
           } else {
