@@ -96,23 +96,10 @@ export async function seleccionarImpresora(
   guardarImpresora(impresora);
 }
 
-export async function imprimirTicketTermico(
-  venta: Venta,
-  datosNegocio: DatosNegocioTicket = {},
-  impresora: ImpresoraTermica | null = impresoraGuardada()
-): Promise<void> {
-  comprobarNativo();
-  if (!impresora) throw new Error('Primero selecciona una impresora Bluetooth o USB.');
-
-  const texto = generarTextoPlanoTicket({
-    venta,
-    nombreNegocio: datosNegocio.nombreNegocio,
-    direccionNegocio: datosNegocio.direccionNegocio,
-    telefonoNegocio: datosNegocio.telefonoNegocio,
-  });
-  const bytes = new TextEncoder().encode(texto);
-  const data = bytesToBase64(bytes);
-
+async function enviarDatosImpresora(impresora: ImpresoraTermica, texto: string): Promise<void> {
+  // El test usa ASCII básico para evitar depender de la tabla de caracteres
+  // configurada en cada modelo ESC/POS.
+  const data = bytesToBase64(new TextEncoder().encode(texto));
   if (impresora.transport === 'usb') {
     await ThermalPrinter.print({
       transport: 'usb',
@@ -127,6 +114,45 @@ export async function imprimirTicketTermico(
       data,
     });
   }
+}
+
+export async function imprimirPruebaTermica(
+  impresora: ImpresoraTermica | null = impresoraGuardada()
+): Promise<void> {
+  comprobarNativo();
+  if (!impresora) throw new Error('Primero selecciona una impresora Bluetooth o USB.');
+  const prueba = [
+    '\\x1B\\x40', // Inicializar
+    '\\x1B\\x61\\x01', // Centrar
+    '\\x1B\\x45\\x01',
+    'TODOENTALLA',
+    '\\x1B\\x45\\x00',
+    '\\nPRUEBA DE IMPRESION',
+    '\\nConexion ESC/POS OK',
+    '\\x1B\\x61\\x00',
+    '\\n------------------------------',
+    '\\nSi puedes leer este texto,',
+    '\\nla impresora esta conectada.',
+    '\\n\\n\\n',
+  ].join('');
+  await enviarDatosImpresora(impresora, prueba);
+}
+
+export async function imprimirTicketTermico(
+  venta: Venta,
+  datosNegocio: DatosNegocioTicket = {},
+  impresora: ImpresoraTermica | null = impresoraGuardada()
+): Promise<void> {
+  comprobarNativo();
+  if (!impresora) throw new Error('Primero selecciona una impresora Bluetooth o USB.');
+
+  const texto = generarTextoPlanoTicket({
+    venta,
+    nombreNegocio: datosNegocio.nombreNegocio,
+    direccionNegocio: datosNegocio.direccionNegocio,
+    telefonoNegocio: datosNegocio.telefonoNegocio,
+  });
+  await enviarDatosImpresora(impresora, texto);
 }
 
 export function mensajeErrorImpresora(error: unknown): string {
