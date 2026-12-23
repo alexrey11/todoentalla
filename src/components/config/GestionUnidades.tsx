@@ -130,8 +130,8 @@ export function GestionUnidades() {
             }
             await recargar();
             setModalOpen(false);
-        } catch (e: any) {
-            toast.error('Error al guardar', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error al guardar', e instanceof Error ? e.message : String(e));
         } finally {
             setGuardando(false);
         }
@@ -142,8 +142,8 @@ export function GestionUnidades() {
             await toggleActivaUnidad(u.id!, !u.activa);
             toast.ok(u.activa ? 'Unidad desactivada' : 'Unidad activada', u.nombre);
             await recargar();
-        } catch (e: any) {
-            toast.error('Error', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error', e instanceof Error ? e.message : String(e));
         }
     };
 
@@ -159,8 +159,8 @@ export function GestionUnidades() {
             toast.ok('Unidad eliminada');
             await recargar();
             setDeleteId(null);
-        } catch (e: any) {
-            toast.error('Error al eliminar', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error al eliminar', e instanceof Error ? e.message : String(e));
         }
     };
 
