@@ -247,12 +247,25 @@ export interface CierreCaja {
     /** Desglose del arqueo guardado para poder auditar el cierre posteriormente. */
     fondoInicial?: number;
     retiros?: number;
+    ingresosCaja?: number;
     efectivoEsperado?: number;
     ventasEfectivo?: number;
     pagosFiadosEfectivo?: number;
     gastosEfectivo?: number;
     totalPiezas?: number;
     denominaciones?: Record<number, number>;
+}
+
+/** Movimiento manual de efectivo registrado durante una jornada de caja. */
+export interface MovimientoCaja {
+    id?: number;
+    fecha: Date;
+    tipo: 'ingreso' | 'retiro';
+    monto: number;
+    concepto: string;
+    registradoPor: string;
+    puntoDeVentaId: number;
+    puntoDeVentaNombre: string;
 }
 
 export type CategoriaGasto =
@@ -332,7 +345,7 @@ export type TipoLogSeguridad =
     | 'cliente_precio_especial' | 'venta_creada' | 'devolucion_registrada'
     | 'cotizacion_creada' | 'cotizacion_eliminada' | 'cotizacion_convertida'
     | 'conteo_inventario'
-    | 'caja_cerrada' | 'caja_reabierta';
+    | 'caja_cerrada' | 'caja_reabierta' | 'caja_movimiento';
 
 export interface LogSeguridad {
     id?: number;
@@ -493,6 +506,7 @@ export class CuentaClaraDB extends Dexie {
     ventas!: Table<Venta, number>;
     usuarios!: Table<Usuario, number>;
     cierres!: Table<CierreCaja, number>;
+    movimientosCaja!: Table<MovimientoCaja, number>;
     licencias!: Table<Licencia, number>;
     clientes!: Table<Cliente, number>;
     tasasCambio!: Table<TasaCambio, number>;
@@ -777,6 +791,10 @@ export class CuentaClaraDB extends Dexie {
         });
         this.version(22).stores({
             unidadesMedida: '++id, nombre, abreviatura, tipo, activa, orden',
+        });
+        // v23: libro de movimientos manuales de efectivo por PDV.
+        this.version(23).stores({
+            movimientosCaja: '++id, fecha, puntoDeVentaId, tipo',
         });
 
     }
