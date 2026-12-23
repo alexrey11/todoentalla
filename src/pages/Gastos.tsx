@@ -97,7 +97,7 @@ export function Gastos({ usuarioActual }: GastosProps) {
           (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
         )
       );
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[gastos] Error:', e);
       toast.error('Error al cargar gastos');
     }
@@ -208,9 +208,9 @@ export function Gastos({ usuarioActual }: GastosProps) {
 
       await recargar();
       setModalOpen(false);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[gastos] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGuardando(false);
     }
@@ -233,9 +233,9 @@ export function Gastos({ usuarioActual }: GastosProps) {
       toast.ok('Gasto eliminado');
       await recargar();
       setDeleteId(null);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[gastos] Error eliminando:', e);
-      toast.error('Error al eliminar', e?.message);
+      toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
     }
   };
 
