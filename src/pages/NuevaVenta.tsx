@@ -308,7 +308,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           : true;
 
   const clienteRequerido = fiadoNum > 0 || total === 0;
-  const clienteValido = !clienteRequerido || clienteId !== '';
+  const clienteValido = !clienteRequerido || Boolean(clienteSeleccionado);
 
   const puedeRegistrar =
     carrito.length > 0 &&
@@ -762,8 +762,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       toast.warn('Carrito vacío');
       return;
     }
-    if (fiadoNum > 0 && !clienteSeleccionado) {
-      toast.warn('Cliente requerido', 'Selecciona un cliente para fiar');
+    if (clienteRequerido && !clienteSeleccionado) {
+      toast.warn('Cliente requerido', 'Selecciona un cliente válido para registrar esta venta');
       return;
     }
     if (montoAPagar > 0 && !pagoCubierto) {
