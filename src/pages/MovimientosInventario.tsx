@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeftRight,
   Search,
@@ -17,7 +17,7 @@ import {
 import { PageHeader } from '@/layout/PageHeader';
 import { Card, Badge, Input, Select, EmptyState, Button, Modal } from '@/components/ui';
 import { cn } from '@/utils/cn';
-import { db, stockTotalProducto } from '@/db';
+import { db, stockTotalProducto, permiteFracciones } from '@/db';
 import type { MovimientoInventario, Producto } from '@/db';
 type TipoMovimiento = MovimientoInventario['tipo'];
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
@@ -73,13 +73,16 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
   const [modalOpen, setModalOpen] = useState(false);
   const [productos, setProductos] = useState<Producto[]>([]);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false);
   const [form, setForm] = useState<{
     productoId: string;
+    varianteId: string;
     tipo: TipoMovimiento;
     cantidad: string;
     motivo: string;
   }>({
     productoId: '',
+    varianteId: '',
     tipo: 'entrada',
     cantidad: '',
     motivo: '',
@@ -140,7 +143,7 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
         .equals(pdvActivo.id)
         .toArray();
       setProductos(prods.sort((a, b) => a.nombre.localeCompare(b.nombre)));
-      setForm({ productoId: '', tipo: 'entrada', cantidad: '', motivo: '' });
+      setForm({ productoId: '', varianteId: '', tipo: 'entrada', cantidad: '', motivo: '' });
       setModalOpen(true);
     } catch (e: any) {
       toast.error('Error al cargar productos', e?.message);
@@ -148,9 +151,12 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
   };
 
   const productoSeleccionado = productos.find((p) => p.id === Number(form.productoId));
+  const varianteSeleccionada = productoSeleccionado?.variantes?.find(v => v.id === form.varianteId);
   const esTipoAjuste = TIPOS_AJUSTE.includes(form.tipo);
   const esTipoEntrada = TIPOS_ENTRADA.includes(form.tipo);
-  const stockActualSel = productoSeleccionado ? stockTotalProducto(productoSeleccionado) : 0;
+  const stockActualSel = productoSeleccionado
+    ? (productoSeleccionado.tieneVariantes ? (varianteSeleccionada?.stockActual ?? stockTotalProducto(productoSeleccionado)) : productoSeleccionado.stockActual)
+    : 0;
   const cantInputNum = parseFloat(form.cantidad || '0') || 0;
 
   // Preview del stock resultante
@@ -168,52 +174,64 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
       toast.warn('Completa todos los campos');
       return;
     }
-    if (cantInputNum < 0) {
-      toast.error('Cantidad inválida', 'Debe ser un número positivo');
+    if (!Number.isFinite(cantInputNum) || cantInputNum < 0 || (!esTipoAjuste && cantInputNum <= 0)) {
+      toast.error('Cantidad inválida', 'Introduce una cantidad válida y mayor que cero');
       return;
     }
+    if (guardandoRef.current) return;
 
     setGuardando(true);
+    guardandoRef.current = true;
     try {
       const prod = productoSeleccionado;
       if (!prod) throw new Error('Producto no encontrado');
+      if (prod.tieneVariantes && !varianteSeleccionada) throw new Error('Selecciona una variante del producto');
+      if (!permiteFracciones(prod.unidadMedida) && !Number.isInteger(cantInputNum)) throw new Error('Esta unidad de medida solo admite cantidades enteras');
 
-      const stockAnterior = stockTotalProducto(prod);
-      let cantidadFirmada: number;
-      let stockNuevo: number;
+      await db.transaction('rw', db.productos, db.movimientosInventario, async () => {
+        const actualizado = await db.productos.get(prod.id!);
+        if (!actualizado || actualizado.puntoDeVentaId !== pdvActivo.id) throw new Error('El producto ya no está disponible en este punto de venta');
+        const variante = form.varianteId ? actualizado.variantes?.find(v => v.id === form.varianteId) : undefined;
+        if (actualizado.tieneVariantes && !variante) throw new Error('La variante seleccionada ya no existe');
 
-      if (esTipoAjuste) {
-        // En ajuste/conteo la cantidad ES el stock final
-        stockNuevo = cantInputNum;
-        cantidadFirmada = stockNuevo - stockAnterior;
-        if (cantidadFirmada === 0) {
-          toast.warn('Sin cambios', 'El stock ya tiene ese valor');
-          setGuardando(false);
-          return;
+        const stockAnterior = actualizado.tieneVariantes
+          ? (variante?.stockActual ?? 0)
+          : actualizado.stockActual;
+        let cantidadFirmada: number;
+        let stockNuevo: number;
+        if (esTipoAjuste) {
+          stockNuevo = cantInputNum;
+          cantidadFirmada = stockNuevo - stockAnterior;
+          if (cantidadFirmada === 0) throw new Error('Sin cambios: el stock ya tiene ese valor');
+        } else if (esTipoEntrada) {
+          cantidadFirmada = cantInputNum;
+          stockNuevo = stockAnterior + cantInputNum;
+        } else {
+          if (cantInputNum > stockAnterior) throw new Error(`Stock insuficiente. Disponible: ${stockAnterior}`);
+          cantidadFirmada = -cantInputNum;
+          stockNuevo = stockAnterior - cantInputNum;
         }
-      } else if (esTipoEntrada) {
-        cantidadFirmada = cantInputNum;
-        stockNuevo = stockAnterior + cantInputNum;
-      } else {
-        cantidadFirmada = -cantInputNum;
-        stockNuevo = Math.max(0, stockAnterior - cantInputNum);
-      }
 
-      // 1. Actualizar stock del producto
-      await db.productos.update(prod.id!, { stockActual: stockNuevo });
-
-      // 2. Registrar movimiento
-      await db.movimientosInventario.add({
-        productoId: prod.id!,
-        productoNombre: prod.nombre,
-        tipo: form.tipo,
-        cantidad: cantidadFirmada,
-        motivo: form.motivo.trim(),
-        fecha: new Date(),
-        realizadoPor: usuarioNombre,
-        stockAnterior,
-        stockNuevo,
-        puntoDeVentaId: pdvActivo.id,
+        if (actualizado.tieneVariantes && variante) {
+          await db.productos.update(actualizado.id!, {
+            variantes: (actualizado.variantes ?? []).map(v => v.id === variante.id ? { ...v, stockActual: stockNuevo } : v),
+          });
+        } else {
+          await db.productos.update(actualizado.id!, { stockActual: stockNuevo });
+        }
+        await db.movimientosInventario.add({
+          productoId: actualizado.id!,
+          productoNombre: actualizado.nombre,
+          tipo: form.tipo,
+          cantidad: cantidadFirmada,
+          motivo: form.motivo.trim(),
+          fecha: new Date(),
+          realizadoPor: usuarioNombre,
+          stockAnterior,
+          stockNuevo,
+          puntoDeVentaId: pdvActivo.id,
+          ...(variante ? { varianteId: variante.id, varianteNombre: variante.nombre } : {}),
+        });
       });
 
       // 3. Avisar al resto de la app
@@ -225,6 +243,7 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
     } catch (e: any) {
       toast.error('Error al guardar', e?.message);
     } finally {
+      guardandoRef.current = false;
       setGuardando(false);
     }
   };
@@ -404,7 +423,7 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
               onClick={guardarMovimiento}
               loading={guardando}
               leftIcon={!guardando ? <Check className="w-4 h-4" /> : undefined}
-              disabled={!form.productoId || !form.cantidad || !form.motivo.trim()}
+              disabled={!form.productoId || !form.cantidad || !form.motivo.trim() || (!!productoSeleccionado?.tieneVariantes && !form.varianteId)}
             >
               {guardando ? 'Guardando…' : 'Registrar'}
             </Button>
@@ -416,7 +435,7 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
             <label className="text-xs text-slate-400 mb-1.5 block">Producto</label>
             <Select
               value={form.productoId}
-              onChange={(e) => setForm({ ...form, productoId: e.target.value })}
+              onChange={(e) => setForm({ ...form, productoId: e.target.value, varianteId: '' })}
             >
               <option value="">Seleccionar producto…</option>
               {productos.map((p) => (
@@ -426,6 +445,16 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
               ))}
             </Select>
           </div>
+
+          {productoSeleccionado?.tieneVariantes && (
+            <div>
+              <label className="text-xs text-slate-400 mb-1.5 block">Variante</label>
+              <Select value={form.varianteId} onChange={(e) => setForm({ ...form, varianteId: e.target.value })}>
+                <option value="">Seleccionar variante…</option>
+                {(productoSeleccionado.variantes ?? []).map(v => <option key={v.id} value={v.id}>{v.nombre} (stock: {v.stockActual})</option>)}
+              </Select>
+            </div>
+          )}
 
           <div>
             <label className="text-xs text-slate-400 mb-1.5 block">Tipo de movimiento</label>
@@ -449,7 +478,7 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
             </label>
             <Input
               type="number"
-              step="0.01"
+              step={productoSeleccionado && permiteFracciones(productoSeleccionado.unidadMedida) ? 'any' : 1}
               value={form.cantidad}
               onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
               placeholder="0"
