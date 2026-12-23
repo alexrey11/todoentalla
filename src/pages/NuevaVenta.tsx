@@ -274,12 +274,18 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const efectivoNum = parseFloat(efectivoRecibido) || 0;
   const vuelto = efectivoNum - montoAPagar;
 
-  const pagosCombinadosTotal =
-    (parseFloat(pagoCombinado.efectivo) || 0) +
-    (parseFloat(pagoCombinado.tarjeta) || 0) +
-    (parseFloat(pagoCombinado.transferencia) || 0);
+  const importesCombinados = [
+    pagoCombinado.efectivo,
+    pagoCombinado.tarjeta,
+    pagoCombinado.transferencia,
+  ].map((valor) => (valor.trim() === '' ? 0 : Number(valor)));
+  const pagosCombinadosValidos = importesCombinados.every(
+    (importe) => Number.isFinite(importe) && importe >= 0
+  );
+  const pagosCombinadosTotal = importesCombinados.reduce((suma, importe) => suma + importe, 0);
   const combinadoCompleto =
-    montoAPagar === 0 || Math.abs(pagosCombinadosTotal - montoAPagar) < 0.01;
+    montoAPagar === 0 ||
+    (pagosCombinadosValidos && Math.abs(pagosCombinadosTotal - montoAPagar) < 0.01);
 
   const pagoCubierto =
     montoAPagar === 0
