@@ -1,28 +1,25 @@
 // ============================================================
-// Sistema de licencias offline con firma HMAC-like
+// Códigos de licencia offline (compatibles con códigos heredados)
 // ============================================================
 
-// Secreto fragmentado (dificulta encontrarlo con Ctrl+F en el bundle)
 const _a = 'CuentaClara';
 const _b = 'Biz';
 const _c = '-v1.0.0-';
 const _d = '2024';
 const _secreto = () => [_a, _c, _b, _d].join('');
 
-// Master code fragmentado — cambia esto antes de compilar para producción
 const _m1 = 'CC';
 const _m2 = 'X9K2';
 const _m3 = 'M4T7';
 const _m4 = 'R8W3';
 const _m5 = 'J5N8';
 export const getMasterCode = () => [_m1, _m2, _m3, _m4, _m5].join('-');
-// ⬆️ CC-X9K2-M4T7-R8W3-J5N8
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CHAR_CLASS = '[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]';
-const CODE_RE = new RegExp(
-    `^CC-${CHAR_CLASS}{4}-${CHAR_CLASS}{4}-${CHAR_CLASS}{4}-${CHAR_CLASS}{4}$`
-);
+const CODE_RE = new RegExp(`^CC-${CHAR_CLASS}{4}-${CHAR_CLASS}{4}-${CHAR_CLASS}{4}-${CHAR_CLASS}{4}$`);
+
+export type PlanLicencia = 'mensual' | 'anual' | 'legacy' | 'master';
 
 function hash32(str: string, seed: number): number {
     let h = seed >>> 0;
@@ -46,39 +43,72 @@ function firma(str: string): string {
     return out;
 }
 
+function normalizarCodigo(codigo: string): string {
+    return codigo.trim().toUpperCase().replace(/\s+/g, '');
+}
+
 export function esCodigoMaster(codigo: string): boolean {
-    const limpio = codigo.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const limpio = normalizarCodigo(codigo).replace(/[^A-Z0-9]/g, '');
     const masterLimpio = getMasterCode().toUpperCase().replace(/[^A-Z0-9]/g, '');
     return limpio === masterLimpio;
 }
-/** Genera un código nuevo. Solo lo usa el panel del dev. */
-export function generarCodigoLicencia(): string {
-    let cuerpo = '';
-    for (let b = 0; b < 3; b++) {
-        let bloque = '';
-        for (let i = 0; i < 4; i++) {
-            bloque += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-        }
-        cuerpo += (b > 0 ? '-' : '') + bloque;
+
+function separarCodigo(codigo: string): { cuerpo: string; firmaCodigo: string } | null {
+    if (!CODE_RE.test(codigo)) return null;
+    const partes = codigo.split('-');
+    return {
+        cuerpo: `${partes[1]}-${partes[2]}-${partes[3]}`,
+        firmaCodigo: partes[4],
+    };
+}
+
+function esCodigoV2(codigo: string): boolean {
+    const partes = separarCodigo(codigo);
+    if (!partes) return false;
+    const marcador = partes.cuerpo[0];
+    if (marcador !== 'M' && marcador !== 'A') return false;
+    return partes.firmaCodigo === firma(`LIC-V2#${marcador}#${partes.cuerpo}`);
+}
+
+function esCodigoHeredado(codigo: string): boolean {
+    const partes = separarCodigo(codigo);
+    return !!partes && partes.firmaCodigo === firma(partes.cuerpo);
+}
+
+/** Códigos nuevos incorporan el plan; los antiguos siguen siendo válidos. */
+export function generarCodigoLicencia(plan: 'mensual' | 'anual' = 'anual'): string {
+    const bytes = new Uint8Array(11);
+    try {
+        window.crypto.getRandomValues(bytes);
+    } catch {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
     }
-    return `CC-${cuerpo}-${firma(cuerpo)}`;
+
+    const marcador = plan === 'mensual' ? 'M' : 'A';
+    let cuerpoPlano = marcador;
+    for (const byte of bytes) cuerpoPlano += ALPHABET[byte % ALPHABET.length];
+    const cuerpo = `${cuerpoPlano.slice(0, 4)}-${cuerpoPlano.slice(4, 8)}-${cuerpoPlano.slice(8, 12)}`;
+    const firmaCodigo = firma(`LIC-V2#${marcador}#${cuerpo}`);
+    return `CC-${cuerpo}-${firmaCodigo}`;
 }
 
-/** Valida un código introducido por el usuario. Acepta master también. */
+export function obtenerPlanLicencia(codigo: string): PlanLicencia | null {
+    if (!codigo) return null;
+    const limpio = normalizarCodigo(codigo);
+    if (esCodigoMaster(limpio)) return 'master';
+    if (esCodigoV2(limpio)) {
+        const marcador = separarCodigo(limpio)!.cuerpo[0];
+        return marcador === 'M' ? 'mensual' : 'anual';
+    }
+    if (esCodigoHeredado(limpio)) return 'legacy';
+    return null;
+}
+
 export function validarCodigoLicencia(codigo: string): boolean {
-    if (!codigo) return false;
-    const limpio = codigo.trim().toUpperCase().replace(/\s+/g, '');
-
-    // Master bypass
-    if (esCodigoMaster(limpio)) return true;
-
-    // Validación HMAC regular
-    if (!CODE_RE.test(limpio)) return false;
-    const partes = limpio.split('-');
-    const cuerpo = `${partes[1]}-${partes[2]}-${partes[3]}`;
-    return partes[4] === firma(cuerpo);
+    return obtenerPlanLicencia(codigo) !== null;
 }
-/** Firma interna usada por trialUtils para firmar registros. */
+
+/** Firma interna usada para detectar alteraciones accidentales en datos locales. */
 export function firmaInterna(str: string): string {
     return firma(str);
 }
