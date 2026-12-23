@@ -178,7 +178,7 @@ export async function validarJSON(
             codigoBarras: prod?.codigoBarras ? String(prod.codigoBarras).trim() : undefined,
             unidadMedida: prod?.unidadMedida ? String(prod.unidadMedida).trim() : 'Unidad',
             descripcion: prod?.descripcion ? String(prod.descripcion).trim() : undefined,
-            fechaVencimiento: prod?.fechaVencimiento,
+            fechaVencimiento: typeof prod?.fechaVencimiento === 'string' || prod?.fechaVencimiento instanceof Date ? prod.fechaVencimiento : undefined,
             lote: prod?.lote ? String(prod.lote).trim() : undefined,
             numeroSerie: prod?.numeroSerie ? String(prod.numeroSerie).trim() : undefined,
         };
