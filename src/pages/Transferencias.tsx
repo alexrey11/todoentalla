@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowRightLeft,
   ArrowRight,
@@ -33,9 +33,11 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
   const [search, setSearch] = useState('');
   const [filtroEstado, setFiltroEstado] = useState<string>('todos');
   const [procesando, setProcesando] = useState(false);
+  const procesandoRef = useRef(false);
 
   const [form, setForm] = useState({
     productoId: '',
+    varianteId: '',
     cantidad: '',
     pdvOrigenId: '',
     pdvDestinoId: '',
@@ -83,175 +85,234 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
     [productosOrigen, form.productoId]
   );
 
-  const formValido =
+  const varianteSeleccionada = useMemo(
+    () => productoSeleccionado?.variantes?.find((v) => v.id === form.varianteId),
+    [productoSeleccionado, form.varianteId]
+  );
+
+  const stockDisponible = productoSeleccionado
+    ? productoSeleccionado.tieneVariantes
+      ? varianteSeleccionada?.stockActual ?? 0
+      : productoSeleccionado.stockActual
+    : 0;
+
+  const cantidadTransferencia = Number(form.cantidad);
+  const formValido = Boolean(
     form.productoId &&
-    form.cantidad &&
-    parseInt(form.cantidad, 10) > 0 &&
+    form.cantidad.trim() &&
+    Number.isInteger(cantidadTransferencia) &&
+    cantidadTransferencia > 0 &&
     form.pdvOrigenId &&
     form.pdvDestinoId &&
     form.pdvOrigenId !== form.pdvDestinoId &&
-    (!productoSeleccionado ||
-      parseInt(form.cantidad, 10) <= stockTotalProducto(productoSeleccionado));
+    productoSeleccionado &&
+    (!productoSeleccionado.tieneVariantes || Boolean(varianteSeleccionada)) &&
+    cantidadTransferencia <= stockDisponible
+  );
 
   // ===== TRANSFERIR =====
   const crearTransferencia = async () => {
-    if (!formValido || !productoSeleccionado) return;
+    if (!formValido || !productoSeleccionado || procesandoRef.current) return;
 
-    const cantidad = parseInt(form.cantidad, 10);
+    const cantidad = cantidadTransferencia;
     const origenId = Number(form.pdvOrigenId);
     const destinoId = Number(form.pdvDestinoId);
     const origenNombre = pdvList.find((p) => p.id === origenId)?.nombre || 'Origen';
     const destinoNombre = pdvList.find((p) => p.id === destinoId)?.nombre || 'Destino';
+    const fechaTransferencia = new Date();
 
+    procesandoRef.current = true;
     setProcesando(true);
     try {
       await db.transaction(
         'rw',
         db.productos,
         db.movimientosInventario,
-        db.categorias, // 👈 incluir categorías en la transacción
+        db.categorias,
         async () => {
-          // 1. Restar stock en origen
-          const stockAnteriorOrigen = productoSeleccionado.stockActual;
-          const stockNuevoOrigen = stockAnteriorOrigen - cantidad;
-          await db.productos.update(productoSeleccionado.id!, {
-            stockActual: stockNuevoOrigen,
-          });
+          const origen = await db.productos.get(productoSeleccionado.id!);
+          if (!origen || origen.puntoDeVentaId !== origenId || origen.esCompuesto) {
+            throw new Error('El producto ya no está disponible en el punto de venta de origen');
+          }
 
-          // Registrar movimiento de salida
+          const varianteOrigen = origen.tieneVariantes
+            ? origen.variantes?.find((v) => v.id === form.varianteId)
+            : undefined;
+          if (origen.tieneVariantes && !varianteOrigen) {
+            throw new Error('La variante seleccionada ya no existe en el origen');
+          }
+          if (!origen.tieneVariantes && form.varianteId) {
+            throw new Error('El producto ya no tiene variantes; vuelve a seleccionarlo');
+          }
+
+          const stockAnteriorOrigen = varianteOrigen?.stockActual ?? origen.stockActual;
+          if (cantidad > stockAnteriorOrigen) {
+            throw new Error(`Stock insuficiente en origen. Disponible: ${stockAnteriorOrigen}`);
+          }
+          const stockNuevoOrigen = stockAnteriorOrigen - cantidad;
+
+          if (varianteOrigen) {
+            const variantesActualizadas = (origen.variantes ?? []).map((v) =>
+              v.id === varianteOrigen.id ? { ...v, stockActual: stockNuevoOrigen } : v
+            );
+            await db.productos.update(origen.id!, {
+              variantes: variantesActualizadas,
+              stockActual: variantesActualizadas.reduce((s, v) => s + v.stockActual, 0),
+            });
+          } else {
+            await db.productos.update(origen.id!, { stockActual: stockNuevoOrigen });
+          }
+
           await db.movimientosInventario.add({
-            productoId: productoSeleccionado.id!,
-            productoNombre: productoSeleccionado.nombre,
+            productoId: origen.id!,
+            productoNombre: origen.nombre,
             tipo: 'transferencia_salida',
             cantidad: -cantidad,
             motivo: `Transferencia a ${destinoNombre}`,
-            fecha: new Date(),
+            fecha: fechaTransferencia,
             realizadoPor: usuarioActual.nombre,
             stockAnterior: stockAnteriorOrigen,
             stockNuevo: stockNuevoOrigen,
             puntoDeVentaId: origenId,
             pdvRelacionadoId: destinoId,
             pdvRelacionadoNombre: destinoNombre,
+            ...(varianteOrigen ? { varianteId: varianteOrigen.id, varianteNombre: varianteOrigen.nombre } : {}),
           });
 
-          // 2. Buscar o crear la categoría equivalente en el DESTINO
-          let categoriaIdDestino: number | undefined = productoSeleccionado.categoriaId;
-          try {
-            const categoriaOrigen = productoSeleccionado.categoriaId
-              ? await db.categorias.get(productoSeleccionado.categoriaId)
-              : null;
-
-            if (categoriaOrigen) {
-              // Buscar categoría con el mismo nombre en el destino
-              const catDestino = await db.categorias
-                .where('puntoDeVentaId')
-                .equals(destinoId)
-                .filter((c) => c.nombre.toLowerCase() === categoriaOrigen.nombre.toLowerCase())
-                .first();
-
-              if (catDestino) {
-                categoriaIdDestino = catDestino.id;
-              } else {
-                // Crear la categoría en el destino con los mismos datos
-                categoriaIdDestino = await db.categorias.add({
-                  puntoDeVentaId: destinoId,
-                  nombre: categoriaOrigen.nombre,
-                  descripcion: categoriaOrigen.descripcion,
-                  creadoEn: new Date(),
-                });
-                await limpiarGeneralSiVacia(destinoId);
-              }
-            } else {
-              // Sin categoría origen → usar/crear "General" en el destino
-              // (ya no creamos "General"; si no hay categorías reales, usamos la primera que exista)
-              const generalDestino = await db.categorias
-                .where('puntoDeVentaId')
-                .equals(destinoId)
-                .filter((c) => c.nombre.toLowerCase() === 'general')
-                .first();
-
-              if (generalDestino) {
-                categoriaIdDestino = generalDestino.id;
-              } else {
-                categoriaIdDestino = await db.categorias.add({
-                  puntoDeVentaId: destinoId,
-                  nombre: 'General',
-                  descripcion: 'Categoría por defecto',
-                  creadoEn: new Date(),
-                });
-              }
-            }
-          } catch (err) {
-            console.warn('[transferencias] No se pudo mapear categoría:', err);
+          // La categoría de destino debe pertenecer al PDV destino.
+          let categoriaIdDestino: number;
+          const categoriaOrigen = origen.categoriaId
+            ? await db.categorias.get(origen.categoriaId)
+            : undefined;
+          if (categoriaOrigen) {
+            const categoriaExistente = await db.categorias
+              .where('puntoDeVentaId')
+              .equals(destinoId)
+              .filter((categoria) => categoria.nombre.toLocaleLowerCase() === categoriaOrigen.nombre.toLocaleLowerCase())
+              .first();
+            categoriaIdDestino = categoriaExistente?.id ?? await db.categorias.add({
+              puntoDeVentaId: destinoId,
+              nombre: categoriaOrigen.nombre,
+              descripcion: categoriaOrigen.descripcion,
+              creadoEn: new Date(),
+            });
+            if (!categoriaExistente) await limpiarGeneralSiVacia(destinoId);
+          } else {
+            const categoriaGeneral = await db.categorias
+              .where('puntoDeVentaId')
+              .equals(destinoId)
+              .filter((categoria) => categoria.nombre.toLocaleLowerCase() === 'general')
+              .first();
+            categoriaIdDestino = categoriaGeneral?.id ?? await db.categorias.add({
+              puntoDeVentaId: destinoId,
+              nombre: 'General',
+              descripcion: 'Categoría por defecto',
+              creadoEn: new Date(),
+            });
           }
 
-          // 3. Buscar o crear producto en destino
-          let prodDestino = await db.productos
-            .where({ puntoDeVentaId: destinoId, nombre: productoSeleccionado.nombre })
+          let destino = await db.productos
+            .where({ puntoDeVentaId: destinoId, nombre: origen.nombre })
             .first();
 
-          if (!prodDestino) {
-            // Clonar producto con la categoría del destino
-            const { id, ...rest } = productoSeleccionado;
+          let stockAnteriorDestino = 0;
+          let stockNuevoDestino = cantidad;
+          if (!destino) {
+            const { id: _id, ...datosOrigen } = origen;
+            const variantesDestino = varianteOrigen
+              ? (origen.variantes ?? []).map((v) => ({
+                  ...v,
+                  stockActual: v.id === varianteOrigen.id ? cantidad : 0,
+                }))
+              : undefined;
             const nuevoId = await db.productos.add({
-              ...rest,
+              ...datosOrigen,
               puntoDeVentaId: destinoId,
-              categoriaId: categoriaIdDestino ?? productoSeleccionado.categoriaId,
-              stockActual: cantidad,
+              categoriaId: categoriaIdDestino,
+              stockActual: variantesDestino
+                ? variantesDestino.reduce((s, v) => s + v.stockActual, 0)
+                : cantidad,
               fechaCreacion: new Date(),
+              ...(variantesDestino ? { variantes: variantesDestino } : {}),
             });
-            prodDestino = {
-              ...productoSeleccionado,
+            destino = {
+              ...origen,
               id: nuevoId,
               puntoDeVentaId: destinoId,
-              categoriaId: categoriaIdDestino ?? productoSeleccionado.categoriaId,
-              stockActual: cantidad,
+              categoriaId: categoriaIdDestino,
+              stockActual: variantesDestino
+                ? variantesDestino.reduce((s, v) => s + v.stockActual, 0)
+                : cantidad,
+              ...(variantesDestino ? { variantes: variantesDestino } : {}),
             };
           } else {
-            // Ya existe → sumar stock (categoría la dejamos como está en destino)
-            const stockAnteriorDestino = prodDestino.stockActual;
-            const stockNuevoDestino = stockAnteriorDestino + cantidad;
-            await db.productos.update(prodDestino.id!, {
-              stockActual: stockNuevoDestino,
-            });
-            prodDestino = { ...prodDestino, stockActual: stockNuevoDestino };
+            if (Boolean(destino.tieneVariantes) !== Boolean(varianteOrigen)) {
+              throw new Error('El producto de destino tiene una configuración de variantes incompatible');
+            }
+            if (varianteOrigen) {
+              const variantesDestino = [...(destino.variantes ?? [])];
+              const indiceVariante = variantesDestino.findIndex((v) => v.id === varianteOrigen.id);
+              stockAnteriorDestino = indiceVariante >= 0
+                ? variantesDestino[indiceVariante].stockActual
+                : 0;
+              stockNuevoDestino = stockAnteriorDestino + cantidad;
+              if (indiceVariante >= 0) {
+                variantesDestino[indiceVariante] = {
+                  ...variantesDestino[indiceVariante],
+                  stockActual: stockNuevoDestino,
+                };
+              } else {
+                variantesDestino.push({ ...varianteOrigen, stockActual: cantidad });
+              }
+              await db.productos.update(destino.id!, {
+                variantes: variantesDestino,
+                stockActual: variantesDestino.reduce((s, v) => s + v.stockActual, 0),
+              });
+            } else {
+              stockAnteriorDestino = destino.stockActual;
+              stockNuevoDestino = stockAnteriorDestino + cantidad;
+              await db.productos.update(destino.id!, { stockActual: stockNuevoDestino });
+            }
           }
 
-          // Registrar movimiento de entrada
           await db.movimientosInventario.add({
-            productoId: prodDestino.id!,
-            productoNombre: prodDestino.nombre,
+            productoId: destino.id!,
+            productoNombre: destino.nombre,
             tipo: 'transferencia_entrada',
-            cantidad: cantidad,
+            cantidad,
             motivo: `Transferencia desde ${origenNombre}`,
-            fecha: new Date(),
+            fecha: fechaTransferencia,
             realizadoPor: usuarioActual.nombre,
-            stockAnterior: prodDestino.stockActual - cantidad,
-            stockNuevo: prodDestino.stockActual,
+            stockAnterior: stockAnteriorDestino,
+            stockNuevo: stockNuevoDestino,
             puntoDeVentaId: destinoId,
             pdvRelacionadoId: origenId,
             pdvRelacionadoNombre: origenNombre,
+            ...(varianteOrigen ? { varianteId: varianteOrigen.id, varianteNombre: varianteOrigen.nombre } : {}),
           });
         }
       );
 
-      await registrarLog('transferencia_creada', `Transf: ${productoSeleccionado.nombre}`, {
-        usuarioId: usuarioActual.id,
-        usuarioNombre: usuarioActual.nombre,
-        detalles: `${cantidad} u. de ${origenNombre} a ${destinoNombre}`,
-      });
+      try {
+        await registrarLog('transferencia_creada', `Transf: ${productoSeleccionado.nombre}`, {
+          usuarioId: usuarioActual.id,
+          usuarioNombre: usuarioActual.nombre,
+          detalles: `${cantidad} u. de ${origenNombre} a ${destinoNombre}`,
+        });
+      } catch (errorLog) {
+        console.warn('[transferencias] Transferencia guardada, pero falló la auditoría:', errorLog);
+      }
 
-      // Avisar al resto de la app que productos Y categorías cambiaron
       window.dispatchEvent(new Event('productos-cambiados'));
       window.dispatchEvent(new Event('pdvs-cambiados'));
-
       toast.ok('Transferencia realizada', 'Stock y categoría actualizados correctamente');
-      setForm({ productoId: '', cantidad: '', pdvOrigenId: '', pdvDestinoId: '' });
+      setForm({ productoId: '', varianteId: '', cantidad: '', pdvOrigenId: '', pdvDestinoId: '' });
       await recargar();
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[transferencias] Error:', e);
-      toast.error('Error al transferir', e?.message);
+      toast.error('Error al transferir', e instanceof Error ? e.message : undefined);
     } finally {
+      procesandoRef.current = false;
       setProcesando(false);
     }
   };
@@ -265,6 +326,10 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
         (m) =>
           m.tipo === 'transferencia_entrada' &&
           m.productoNombre === salida.productoNombre &&
+          m.varianteId === salida.varianteId &&
+          m.puntoDeVentaId === salida.pdvRelacionadoId &&
+          m.pdvRelacionadoId === salida.puntoDeVentaId &&
+          Math.abs(m.cantidad) === Math.abs(salida.cantidad) &&
           Math.abs(new Date(m.fecha).getTime() - new Date(salida.fecha).getTime()) < 5000
       );
 
@@ -335,7 +400,7 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                 <Select
                   value={form.pdvOrigenId}
                   onChange={(e) =>
-                    setForm({ ...form, pdvOrigenId: e.target.value, productoId: '' })
+                    setForm({ ...form, pdvOrigenId: e.target.value, productoId: '', varianteId: '' })
                   }
                 >
                   <option value="">Seleccionar origen</option>
@@ -351,7 +416,7 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                 <label className="text-xs text-slate-400 mb-1.5 block">Producto *</label>
                 <Select
                   value={form.productoId}
-                  onChange={(e) => setForm({ ...form, productoId: e.target.value })}
+                  onChange={(e) => setForm({ ...form, productoId: e.target.value, varianteId: '' })}
                   disabled={!form.pdvOrigenId}
                 >
                   <option value="">Seleccionar producto</option>
@@ -367,6 +432,22 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                   </p>
                 )}
               </div>
+              {productoSeleccionado?.tieneVariantes && (
+                <div>
+                  <label className="text-xs text-slate-400 mb-1.5 block">Variante *</label>
+                  <Select
+                    value={form.varianteId}
+                    onChange={(e) => setForm({ ...form, varianteId: e.target.value })}
+                  >
+                    <option value="">Seleccionar variante</option>
+                    {(productoSeleccionado.variantes ?? []).map((variante) => (
+                      <option key={variante.id} value={variante.id}>
+                        {variante.nombre} (Stock: {variante.stockActual})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
               <div>
                 <label className="text-xs text-slate-400 mb-1.5 block">Cantidad *</label>
                 <Input
@@ -378,13 +459,13 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                   min="1"
                   max={
                     productoSeleccionado
-                      ? stockTotalProducto(productoSeleccionado)
+                      ? stockDisponible
                       : undefined
                   }
                 />
                 {productoSeleccionado && (
                   <p className="text-xs text-slate-500 mt-1">
-                    Disponible: {stockTotalProducto(productoSeleccionado)}
+                    Disponible: {stockDisponible}
                   </p>
                 )}
               </div>
