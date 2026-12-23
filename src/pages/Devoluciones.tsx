@@ -273,11 +273,18 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
         if (todosLosItemsDevueltos) await db.ventas.update(ventaActual.id!, { estado: 'devuelta' });
       });
 
-      await registrarLog('devolucion_registrada', `Devolución registrada: ${itemSeleccionado.productoNombre}`, {
-        usuarioId: usuarioActual.id,
-        usuarioNombre: usuarioActual.nombre,
-        detalles: `${cantidad} u. - ${form.motivo}`,
-      });
+      // La devolución, el inventario y el saldo ya están confirmados en Dexie.
+      // Si falla el log, no debemos presentar un falso fallo ni invitar a repetirla.
+      try {
+        await registrarLog('devolucion_registrada', `Devolución registrada: ${itemSeleccionado.productoNombre}`, {
+          usuarioId: usuarioActual.id,
+          usuarioNombre: usuarioActual.nombre,
+          puntoDeVentaId: pdvActivo.id,
+          detalles: `${cantidad} u. - ${form.motivo}`,
+        });
+      } catch (errorLog) {
+        console.warn('[devoluciones] Devolución guardada, pero no se pudo registrar la auditoría:', errorLog);
+      }
 
       window.dispatchEvent(new Event('productos-cambiados'));
       toast.ok('Devolución registrada', 'Stock y saldo actualizados');
