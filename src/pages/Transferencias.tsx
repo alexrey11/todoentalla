@@ -4,12 +4,8 @@ import {
   ArrowRight,
   Plus,
   Package,
-  Check,
-  Clock,
   Search,
-  Store,
 } from 'lucide-react';
-import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Select, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { db, stockTotalProducto } from '@/db';
