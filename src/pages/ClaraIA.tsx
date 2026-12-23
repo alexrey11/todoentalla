@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { db, stockTotalProducto } from '../db';
-import type { Usuario, Producto } from '../db';
+import type { Usuario, Producto, CategoriaGasto } from '../db';
 import { enviarAlCarrito, type ItemParaCarrito } from '../utils/carritoBus';
 import { sonidos } from '../utils/sonidos';
 import { voz, soportaVoz, soportaMicrofono, escuchar } from '../utils/voz';
@@ -341,12 +341,20 @@ type TipoAccion =
     | 'cambiar_precio'
     | 'ajustar_stock';
 
-interface AccionPendiente {
-    tipo: TipoAccion;
-    datos: any;
-    resumen: string;
-    advertencias?: string[];
-}
+type DatosCrearProducto = { categoriaId?: number; nombre: string; precioCompra?: number; precioVenta: number; stock?: number; stockMinimo?: number; unidad?: string };
+type DatosCrearGasto = { monto: number; categoria: CategoriaGasto; descripcion: string };
+type DatosCrearCliente = { nombre: string; telefono?: string; direccion?: string };
+type DatosPagoFiado = { nombreCliente: string; monto: number };
+type DatosCambiarPrecio = { nombreProducto: string; nuevoPrecio: number };
+type DatosAjustarStock = { nombreProducto: string; cantidad: number };
+
+type AccionPendiente =
+    | { tipo: 'crear_producto'; datos: DatosCrearProducto; resumen: string; advertencias?: string[] }
+    | { tipo: 'crear_gasto'; datos: DatosCrearGasto; resumen: string; advertencias?: string[] }
+    | { tipo: 'crear_cliente'; datos: DatosCrearCliente; resumen: string; advertencias?: string[] }
+    | { tipo: 'pago_fiado'; datos: DatosPagoFiado; resumen: string; advertencias?: string[] }
+    | { tipo: 'cambiar_precio'; datos: DatosCambiarPrecio; resumen: string; advertencias?: string[] }
+    | { tipo: 'ajustar_stock'; datos: DatosAjustarStock; resumen: string; advertencias?: string[] };
 
 interface ResultadoAccion {
     ok: boolean;
@@ -537,10 +545,10 @@ async function ejecutarAccion(acc: AccionPendiente): Promise<ResultadoAccion> {
         }
 
         return { ok: false, mensaje: 'Acción no reconocida.', tema: 'otro' };
-    } catch (e: any) {
+    } catch (e: unknown) {
         return {
             ok: false,
-            mensaje: `Ups, algo falló al ejecutarlo: ${e?.message ?? 'error desconocido'}. Nada se guardó. 😅`,
+            mensaje: `Ups, algo falló al ejecutarlo: ${(e instanceof Error ? e.message : String(e)) || 'error desconocido'}. Nada se guardó. 😅`,
             tema: 'otro',
         };
     }
@@ -592,7 +600,7 @@ function parsearGasto(original: string): AccionPendiente | null {
     if (!monto || monto <= 0) return null;
 
     const categoriaRaw = (m[2] ?? 'otros').toLowerCase();
-    const mapaCat: Record<string, any> = {
+    const mapaCat: Record<string, CategoriaGasto> = {
         luz: 'luz', electricidad: 'luz',
         agua: 'agua',
         alquiler: 'alquiler', renta: 'alquiler',
@@ -721,9 +729,9 @@ function parsearVentaAlCarrito(original: string): ItemParseado[] | null {
 
 function emparejarProductos(
     items: ItemParseado[],
-    productos: any[]
-): { resueltos: { producto: any; cantidad: number }[]; noEncontrados: string[] } {
-    const resueltos: { producto: any; cantidad: number }[] = [];
+    productos: Producto[]
+): { resueltos: { producto: Producto; cantidad: number }[]; noEncontrados: string[] } {
+    const resueltos: { producto: Producto; cantidad: number }[] = [];
     const noEncontrados: string[] = [];
 
     for (const it of items) {
@@ -1682,7 +1690,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
 
         const porForma: Record<string, number> = {};
         deHoy.forEach(v => {
-            const f = normalizar(String((v as any).formaPago || 'efectivo'));
+            const f = normalizar(String(v.metodosPago?.[0]?.tipo || 'efectivo'));
             porForma[f] = (porForma[f] || 0) + v.total;
         });
         const tieneFormas = Object.keys(porForma).length > 1 || !('efectivo' in porForma);
@@ -1741,12 +1749,12 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
             if (!items.some(i => i.cantidad >= UMBRAL_MAYOREO)) return;
             ventasMayoreo += 1;
             montoMayoreo += v.total;
-            const cli = String((v as any).clienteNombre || '').trim();
+            const cli = String(v.clienteNombre || '').trim();
             if (cli) porCliente[cli] = (porCliente[cli] || 0) + v.total;
             const unidadesVenta = items.reduce((a, i) => a + i.cantidad, 0) || 1;
             items.forEach(i => {
                 if (i.cantidad < UMBRAL_MAYOREO) return;
-                const precio = (i as any).precioUnitario ?? (i as any).precio ?? v.total / unidadesVenta;
+                const precio = i.precioUnitario ?? v.total / unidadesVenta;
                 const p = (porProducto[i.productoNombre] = porProducto[i.productoNombre] || { cant: 0, monto: 0, precio });
                 p.cant += i.cantidad;
                 p.monto += precio * i.cantidad;
@@ -1759,7 +1767,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
 
     const lineaMayorista = (productos: Producto[], nombre: string, d: { cant: number; monto: number; precio: number }, conSugerencia: boolean) => {
         const prod = productos.find(p => p.nombre === nombre);
-        const pm = (prod as any)?.precioMayorista;
+        const pm = (prod as (Producto & { precioMayorista?: number }) | undefined)?.precioMayorista;
         const sugerido = d.precio > 0 ? Math.round(d.precio * 0.9 * 100) / 100 : 0;
         return `• **${nombre}** — ${d.cant} uds · ${fmtCUP(d.monto)}${pm ? ` (tu precio al mayor: ${fmtCUP(pm)})` : conSugerencia && sugerido > 0 ? ` → al mayor rondaría ${fmtCUP(sugerido)}/ud (−10%)` : ''}`;
     };
@@ -1790,7 +1798,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
 
     const responderGanancia = async (): Promise<Respuesta> => {
         const [ventasTodas, productos] = await Promise.all([db.ventas.toArray(), db.productos.toArray()]);
-        const conCosto = productos.filter(p => typeof (p as any).costo === 'number' && (p as any).costo > 0);
+        const conCosto = productos.filter(p => typeof p.precioCompra === 'number' && p.precioCompra > 0);
 
         if (conCosto.length === 0) {
             return {
@@ -1813,7 +1821,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
         const faltantes = new Set<string>();
         delMes.forEach(v => (v.items || []).forEach(i => {
             const prod = productos.find(p => p.nombre === i.productoNombre);
-            const c = (prod as any)?.costo;
+            const c = prod?.precioCompra;
             if (typeof c === 'number' && c > 0) costo += c * i.cantidad;
             else faltantes.add(i.productoNombre);
         }));
@@ -1849,9 +1857,9 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
         guardarMemoria(memoria);
         const st = stockTotalProducto(prod);
         const min = prod.stockMinimo;
-        const precio = (prod as any).precio;
-        const costo = (prod as any).costo;
-        const pmayor = (prod as any).precioMayorista;
+        const precio = prod.precioVenta;
+        const costo = prod.precioCompra;
+        const pmayor = (prod as Producto & { precioMayorista?: number }).precioMayorista;
         const icono = st <= 0 ? '🔴 **agotado**' : st <= min ? '🟡 **justo de stock**' : '🟢 bien servido';
 
         const inicioMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
@@ -1860,7 +1868,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
         let monto = 0;
         delMes.forEach(v => (v.items || []).forEach(i => {
             if (i.productoNombre !== prod.nombre) return;
-            const pu = (i as any).precioUnitario ?? (i as any).precio ?? precio ?? 0;
+            const pu = i.precioUnitario ?? precio ?? 0;
             uds += i.cantidad;
             monto += pu * i.cantidad;
         }));
