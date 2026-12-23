@@ -83,6 +83,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const [paso, setPaso] = useState<PasoVenta>('carrito');
   const [metodoActivo, setMetodoActivo] = useState<MetodoPago['tipo'] | 'combinado'>('efectivo');
   const [efectivoRecibido, setEfectivoRecibido] = useState('');
+  const [pagoExternoConfirmado, setPagoExternoConfirmado] = useState(false);
   const [pagoCombinado, setPagoCombinado] = useState({ efectivo: '', tarjeta: '', transferencia: '' });
 
   const [modalDescuentoItem, setModalDescuentoItem] = useState<LineaRef | null>(null);
@@ -324,7 +325,11 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         ? efectivoNum >= montoAPagar
         : metodoActivo === 'combinado'
           ? combinadoCompleto
-          : true;
+          : pagoExternoConfirmado;
+
+  useEffect(() => {
+    setPagoExternoConfirmado(false);
+  }, [montoAPagar, metodoActivo]);
 
   const clienteRequerido = fiadoNum > 0 || total === 0;
   const clienteValido = !clienteRequerido || Boolean(clienteSeleccionado);
@@ -786,6 +791,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     setMetodoActivo('efectivo');
     setEfectivoRecibido('');
     setPagoCombinado({ efectivo: '', tarjeta: '', transferencia: '' });
+    setPagoExternoConfirmado(false);
   };
 
   const registrarVenta = async (forzarTicket = false) => {
@@ -1773,8 +1779,22 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 <p className="text-sm text-slate-400 text-center mb-4">
                   {metodoActivo === 'tarjeta'
                     ? 'Procesa el pago en el POS bancario.'
-                    : 'Verifica la transferencia recibida.'}
+                    : 'Verifica que la transferencia haya llegado a la cuenta.'}
                 </p>
+                <Button
+                  fullWidth
+                  variant={pagoExternoConfirmado ? 'secondary' : 'primary'}
+                  onClick={() => setPagoExternoConfirmado(true)}
+                  aria-pressed={pagoExternoConfirmado}
+                  leftIcon={<Check className="w-4 h-4" />}
+                >
+                  {pagoExternoConfirmado ? 'Pago recibido y verificado' : 'Confirmar pago recibido'}
+                </Button>
+                {!pagoExternoConfirmado && (
+                  <p className="mt-2 text-center text-xs text-amber-400">
+                    Confirma el cobro antes de finalizar la venta.
+                  </p>
+                )}
               </Card>
             )}
             {/* Botones de cobro: fijos abajo en teléfono */}
