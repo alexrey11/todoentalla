@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Users,
   Plus,
@@ -66,6 +66,7 @@ export function Clientes() {
     notas: '',
   });
   const [registrandoPago, setRegistrandoPago] = useState(false);
+  const registrandoPagoRef = useRef(false);
 
   // Modal eliminar
   const [deleteId, setDeleteId] = useState<number | null>(null);
@@ -269,28 +270,45 @@ export function Clientes() {
   };
 
   const registrarPago = async () => {
-    if (!clienteSeleccionado || !clienteSeleccionado.id) return;
+    if (registrandoPagoRef.current || !clienteSeleccionado?.id) return;
+    if (!pdvActivo?.id) {
+      toast.error('Selecciona un punto de venta para registrar el cobro');
+      return;
+    }
 
-    const monto = parseFloat(pagoForm.monto);
-    if (isNaN(monto) || monto <= 0) {
+    const monto = Number(pagoForm.monto);
+    if (!Number.isFinite(monto) || monto <= 0) {
       toast.error('Monto inválido');
       return;
     }
-    if (monto > clienteSeleccionado.saldoPendiente) {
-      toast.error(
-        'Monto mayor al saldo',
-        `El cliente solo debe ${formatCurrency(clienteSeleccionado.saldoPendiente)}`
-      );
-      return;
-    }
 
+    registrandoPagoRef.current = true;
     setRegistrandoPago(true);
     try {
-      // 🛡️ Transacción atómica: pago + reducción de saldo
+      let nuevoSaldo = 0;
+      let nombreCliente = clienteSeleccionado.nombre;
+
+      // Releer el saldo dentro de la transacción evita aceptar pagos
+      // calculados con una ficha antigua o duplicados desde otra pantalla.
       await db.transaction('rw', db.clientes, db.pagosFiados, async () => {
+        const clienteActual = await db.clientes.get(clienteSeleccionado.id!);
+        if (!clienteActual) throw new Error('El cliente ya no existe');
+
+        const saldoActual = Number(clienteActual.saldoPendiente) || 0;
+        if (monto > saldoActual + 0.000001) {
+          throw new Error(`El saldo actual es ${formatCurrency(saldoActual)}. Actualiza la ficha e inténtalo de nuevo.`);
+        }
+
+        nuevoSaldo = Math.max(0, saldoActual - monto);
+        nombreCliente = clienteActual.nombre;
+
+        await db.clientes.update(clienteSeleccionado.id!, {
+          saldoPendiente: nuevoSaldo,
+        });
+
         await db.pagosFiados.add({
           clienteId: clienteSeleccionado.id!,
-          clienteNombre: clienteSeleccionado.nombre,
+          clienteNombre: nombreCliente,
           monto,
           moneda: 'CUP',
           montoEnCUP: monto,
@@ -298,20 +316,15 @@ export function Clientes() {
           fecha: new Date(),
           realizadoPor: 'Admin',
           realizadoPorId: 0,
-          puntoDeVentaId: pdvActivo?.id ?? 0,
+          puntoDeVentaId: pdvActivo.id,
           notas: pagoForm.notas.trim() || undefined,
-        });
-
-        await db.clientes.update(clienteSeleccionado.id!, {
-          saldoPendiente: Math.max(0, clienteSeleccionado.saldoPendiente - monto),
         });
       });
 
-      await registrarLog('cliente_precio_especial', `Pago de fiado: ${clienteSeleccionado.nombre}`, {
+      await registrarLog('cliente_precio_especial', `Pago de fiado: ${nombreCliente}`, {
         detalles: `$${monto.toFixed(2)} · ${pagoForm.metodoPago}`,
       });
 
-      const nuevoSaldo = clienteSeleccionado.saldoPendiente - monto;
       toast.ok(
         nuevoSaldo === 0 ? 'Cliente al día ✅' : 'Pago registrado',
         nuevoSaldo === 0
@@ -320,11 +333,16 @@ export function Clientes() {
       );
 
       await recargar();
+      setClienteSeleccionado((actual) =>
+        actual ? { ...actual, saldoPendiente: nuevoSaldo } : actual
+      );
       setModalPago(false);
     } catch (e: any) {
       console.error('[clientes] Error en pago:', e);
       toast.error('Error al registrar pago', e?.message);
+      await recargar();
     } finally {
+      registrandoPagoRef.current = false;
       setRegistrandoPago(false);
     }
   };
