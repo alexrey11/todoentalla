@@ -107,6 +107,8 @@ export interface ItemCompra {
     cantidad: number;
     precioUnitario: number;
     subtotal: number;
+    varianteId?: string;
+    varianteNombre?: string;
 }
 
 export interface Compra {
