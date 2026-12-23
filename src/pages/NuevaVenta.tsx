@@ -353,7 +353,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           (1 - (item.descuentoPorcentaje ?? 0) / 100),
       };
     });
-    const nuevoSubtotal = carritoActualizado.reduce((suma, item) => suma + item.subtotal, 0);
 
     setClienteId(nuevoClienteId);
     setCarrito(carritoActualizado);
