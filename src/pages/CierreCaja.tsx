@@ -361,8 +361,6 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
     guardandoCierreRef.current = true;
     setGuardandoCierre(true);
     try {
-      // El estado persistente se confirma primero para no guardar un cierre
-      // que luego aparezca como caja abierta si falla el almacenamiento local.
       if (!cerrarCaja(pdvActivo.id, realizadoPor, notas.trim() || undefined)) {
         throw new Error('No se pudo guardar el estado de cierre de la caja.');
       }
