@@ -303,14 +303,14 @@ export function CierreCaja() {
         tipo: tipoMovimiento,
         monto,
         concepto,
-        registradoPor: 'Admin',
+        registradoPor: prefs.pinMaestro ? 'Admin' : 'Cajero',
         puntoDeVentaId: pdvActivo.id,
         puntoDeVentaNombre: pdvActivo.nombre,
       };
       const id = await db.movimientosCaja.add(movimiento);
       setMovimientosCaja((prev) => [{ ...movimiento, id }, ...prev]);
       await registrarLog('caja_movimiento', tipoMovimiento === 'ingreso' ? 'Ingreso manual de efectivo' : 'Retiro manual de efectivo', {
-        usuarioNombre: 'Admin',
+        usuarioNombre: prefs.pinMaestro ? 'Admin' : 'Cajero',
         detalles: 'PDV: ' + pdvActivo.nombre + ' · Importe: $' + monto.toFixed(2) + ' · Concepto: ' + concepto,
       });
       setMontoMovimiento('');
@@ -328,6 +328,7 @@ export function CierreCaja() {
     if (!pdvActivo?.id || cajaCerrada || guardandoCierre) return;
 
     const fondo = Number(fondoInicial || 0);
+    const realizadoPor = prefs.pinMaestro ? 'Admin' : 'Cajero';
     const retirosValidados = retirosCaja;
     if (!Number.isFinite(fondo) || fondo < 0 || !Number.isFinite(retirosValidados) || retirosValidados < 0) {
       toast.warn('Revisa el fondo inicial y los movimientos de efectivo: deben ser importes válidos y no negativos.');
@@ -347,7 +348,7 @@ export function CierreCaja() {
         montoReal: totalContado,
         diferencia: arqueo.diferencia,
         notas: notas.trim(),
-        realizadoPor: prefs.pinMaestro ? 'Admin' : 'Cajero',
+        realizadoPor,
         ventasPorVendedor: resumen.vendedores.map((v) => ({
           vendedor: v.nombre,
           total: v.ventas,
@@ -366,14 +367,15 @@ export function CierreCaja() {
         denominaciones: Object.fromEntries(
           Object.entries(denominaciones).map(([valor, cantidad]) => [valor, Number(cantidad) || 0])
         ),
+        movimientosCajaIds: movimientosCaja.flatMap((movimiento) => movimiento.id ? [movimiento.id] : []),
       });
 
       await registrarLog('caja_cerrada', 'Cierre de caja guardado', {
-        usuarioNombre: 'Admin',
+        usuarioNombre: realizadoPor,
         detalles: 'PDV: ' + pdvActivo.nombre + ' · Fondo: $' + fondo.toFixed(2) + ' · Ventas efectivo: $' + resumen.metodos.efectivo.toFixed(2) + ' · Pagos fiados: $' + pagosFiadosEfectivo.toFixed(2) + ' · Gastos efectivo: $' + gastosEfectivo.toFixed(2) + ' · Retiros: $' + retirosValidados.toFixed(2) + ' · Esperado: $' + arqueo.efectivoEsperado.toFixed(2) + ' · Contado: $' + totalContado.toFixed(2) + ' · Diferencia: $' + arqueo.diferencia.toFixed(2),
       });
 
-      cerrarCaja(pdvActivo.id, 'Cajero', notas.trim() || undefined);
+      cerrarCaja(pdvActivo.id, realizadoPor, notas.trim() || undefined);
 
       sonidos.exito();
       toast.ok(
@@ -927,7 +929,7 @@ export function CierreCaja() {
                     <div key={movimiento.id} className="flex items-center justify-between gap-3 text-xs">
                       <div className="min-w-0">
                         <p className="text-slate-200 truncate">{movimiento.concepto}</p>
-                        <p className="text-slate-500">{new Date(movimiento.fecha).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}</p>
+                        <p className="text-slate-500">{new Date(movimiento.fecha).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })} · {movimiento.registradoPor}</p>
                       </div>
                       <span className={movimiento.tipo === 'ingreso' ? 'text-emerald-400 tabular-nums' : 'text-red-400 tabular-nums'}>
                         {movimiento.tipo === 'ingreso' ? '+' : '−'}{formatCurrency(movimiento.monto)}
@@ -1089,6 +1091,7 @@ export function CierreCaja() {
                       <p className="text-[11px] text-slate-500 mt-0.5">
                         Esperado {formatCurrency(c.efectivoEsperado)}
                         {' · Fondo '}{formatCurrency(c.fondoInicial ?? 0)}
+                        {' · Ingresos '}{formatCurrency(c.ingresosCaja ?? 0)}
                         {' · Retiros '}{formatCurrency(c.retiros ?? 0)}
                       </p>
                     )}
