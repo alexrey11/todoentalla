@@ -647,7 +647,7 @@ export function HistorialVentas({ usuarioActual }: { usuarioActual: Usuario }) {
                           >
                             Reimprimir
                           </Button>
-                          {venta.estado === 'completada' && (
+                          {venta.estado === 'completada' && (usuarioActual.rol === 'admin' || usuarioActual.rol === 'jefe') && (
                             <>
                               <Button
                                 variant="ghost"
