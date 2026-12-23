@@ -387,9 +387,8 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
         throw new Error('No se pudo guardar el estado de cierre de la caja.');
       }
 
-      let cierreId: number;
       try {
-        cierreId = await db.cierres.add({
+        await db.cierres.add({
           fecha: new Date(),
           totalVentas: resumen.totalVentas,
           cantidadVentas: resumen.cantidadVentas,
