@@ -37,10 +37,15 @@ export function Seguridad() {
   const [filtroTipo, setFiltroTipo] = useState<string>('todos');
 
   useEffect(() => {
-    db.logsSeguridad.toArray().then(data => {
-      setLogs(data.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()));
-      setCargando(false);
-    });
+    db.logsSeguridad.toArray()
+      .then((data) => {
+        setLogs(data.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()));
+      })
+      .catch((error: unknown) => {
+        console.error('[seguridad] No se pudieron cargar los registros:', error);
+        setLogs([]);
+      })
+      .finally(() => setCargando(false));
   }, []);
 
   const logsFiltrados = useMemo(() => {
@@ -52,6 +57,7 @@ export function Seguridad() {
         (l) =>
           (l.usuarioNombre && l.usuarioNombre.toLowerCase().includes(q)) ||
           (l.descripcion && l.descripcion.toLowerCase().includes(q)) ||
+          (l.detalles && l.detalles.toLowerCase().includes(q)) ||
           l.tipo.toLowerCase().includes(q)
       );
     }
