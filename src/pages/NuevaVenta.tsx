@@ -583,7 +583,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       : stockTotalProducto(producto);
 
     let nuevaCantidad = item.cantidad + delta;
-    if (delta > 0 && item.permiteFracciones && nuevaCantidad > stock) {
+    if (!item.esCompuesto && delta > 0 && item.permiteFracciones && nuevaCantidad > stock) {
       nuevaCantidad = stock;
     }
 
