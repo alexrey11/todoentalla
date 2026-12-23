@@ -34,7 +34,7 @@ import type {
   Venta,
   Usuario,
   Cliente,
-  TasaCambio,
+  Categoria,
   MetodoPago,
   ItemCarrito,
   VarianteProducto,
@@ -66,9 +66,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const { pdvActivo, modoTodos } = usePDV();
 
   const [productos, setProductos] = useState<Producto[]>([]);
-  const [categorias, setCategorias] = useState<any[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [clientes, setClientes] = useState<Cliente[]>([]);
-  const [tasas, setTasas] = useState<TasaCambio[]>([]);
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
 
   const [search, setSearch] = useState('');
@@ -110,12 +109,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         const [cats, clis, tasasData, p] = await Promise.all([
           db.categorias.toArray(),
           db.clientes.toArray(),
-          db.tasasCambio.toArray(),
           cargarPreferencias(),
         ]);
         setCategorias(cats);
         setClientes(clis);
-        setTasas(tasasData);
         setPrefs(p);
         sonidos.setActivos(p.sonidoAlCobrar);
       } catch (e) {
@@ -345,7 +342,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       );
 
       if (existing) {
-        if (existing.cantidad >= stock) {
+        if (!producto.esCompuesto && existing.cantidad >= stock) {
           toast.error('Stock insuficiente', `Solo quedan ${stock}`);
           return prev;
         }
@@ -400,6 +397,17 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         const prod = productos.find((p) => p.id === item.productoId);
         if (!prod) continue;
 
+        const cantidadSolicitada = Number(item.cantidad);
+        const permiteFraccion = permiteFracciones(prod.unidadMedida);
+        if (
+          !Number.isFinite(cantidadSolicitada) ||
+          cantidadSolicitada <= 0 ||
+          (!permiteFraccion && !Number.isInteger(cantidadSolicitada))
+        ) {
+          noAgregados.push(prod.nombre);
+          continue;
+        }
+
         const precio = precioPara(prod);
         const stock = stockTotalProducto(prod);
 
@@ -412,7 +420,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
         if (idx >= 0) {
           const existente = nuevo[idx];
-          const nuevaCantidad = Math.min(existente.cantidad + item.cantidad, stock);
+          const cantidadAcumulada = existente.cantidad + cantidadSolicitada;
+          const nuevaCantidad = prod.esCompuesto
+            ? cantidadAcumulada
+            : Math.min(cantidadAcumulada, stock);
           if (nuevaCantidad > existente.cantidad) {
             nuevo[idx] = {
               ...existente,
@@ -427,7 +438,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             noAgregados.push(prod.nombre);
           }
         } else {
-          const cantidad = Math.min(item.cantidad, stock);
+          const cantidad = prod.esCompuesto
+            ? cantidadSolicitada
+            : Math.min(cantidadSolicitada, stock);
           if (cantidad <= 0) {
             noAgregados.push(prod.nombre);
             continue;
@@ -442,7 +455,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             subtotal: precio * cantidad,
             descuentoPorcentaje: 0,
             unidadMedida: prod.unidadMedida,
-            permiteFracciones: permiteFracciones(prod.unidadMedida),
+            permiteFracciones: permiteFraccion,
             esCompuesto: prod.esCompuesto,
             componentes: prod.componentes,
             imagen: prod.imagen,
@@ -516,7 +529,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
     const nuevaCantidad = item.cantidad + delta;
 
-    if (nuevaCantidad > stock) {
+    if (!item.esCompuesto && nuevaCantidad > stock) {
       sonidos.error();
       toast.error('Stock insuficiente', `Solo quedan ${stock}`);
       return;
