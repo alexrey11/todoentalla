@@ -20,7 +20,7 @@ import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Select, EmptyState, Modal } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
-import { db, stockTotalProducto } from '@/db';
+import { db } from '@/db';
 import type { Venta, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
@@ -77,8 +77,8 @@ export function HistorialVentas({ usuarioActual }: { usuarioActual: Usuario }) {
     try {
       const todas = await db.ventas.toArray();
       setVentas(todas.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()));
-    } catch (e: any) {
-      console.error('[historial] Error:', e);
+    } catch (error: unknown) {
+      console.error('[historial] Error:', error);
       toast.error('Error al cargar ventas');
     }
   };
