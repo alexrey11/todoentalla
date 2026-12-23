@@ -893,6 +893,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               problemasStock.push(`${item.productoNombre}: producto no encontrado`);
               continue;
             }
+            if (producto.puntoDeVentaId !== pdvId) {
+              problemasStock.push(`${producto.nombre}: pertenece a otro punto de venta`);
+              continue;
+            }
 
             if (item.varianteId) {
               acumularRequerimiento(
@@ -906,6 +910,14 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 const productoComponente = await obtenerProducto(componente.productoId);
                 if (!productoComponente) {
                   problemasStock.push(`${componente.productoNombre}: componente no encontrado`);
+                  continue;
+                }
+                if (productoComponente.puntoDeVentaId !== pdvId) {
+                  problemasStock.push(`${productoComponente.nombre}: componente de otro punto de venta`);
+                  continue;
+                }
+                if (productoComponente.tieneVariantes) {
+                  problemasStock.push(`${productoComponente.nombre}: componente con variantes no compatible con esta receta`);
                   continue;
                 }
                 acumularRequerimiento(
@@ -950,6 +962,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           for (const item of carrito) {
             const producto = await db.productos.get(item.productoId);
             if (!producto) throw new Error(`No se encontró el producto ${item.productoNombre}`);
+            if (producto.puntoDeVentaId !== pdvId) {
+              throw new Error(`${producto.nombre} pertenece a otro punto de venta`);
+            }
 
             if (item.varianteId) {
               const variante = producto.variantes?.find((v) => v.id === item.varianteId);
@@ -984,6 +999,12 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 const productoComponente = await db.productos.get(componente.productoId);
                 if (!productoComponente) {
                   throw new Error(`No se encontró el componente ${componente.productoNombre}`);
+                }
+                if (
+                  productoComponente.puntoDeVentaId !== pdvId ||
+                  productoComponente.tieneVariantes
+                ) {
+                  throw new Error(`El componente ${productoComponente.nombre} no se puede descontar de este punto de venta`);
                 }
                 const cantidadConsumida = componente.cantidad * item.cantidad;
                 const stockNuevo = productoComponente.stockActual - cantidadConsumida;
