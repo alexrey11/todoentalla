@@ -544,7 +544,7 @@ function App() {
     if (activePage === 'historial') return <HistorialVentas usuarioActual={usuarioActual} />;
     if (activePage === 'cierre') return <CierreCaja usuarioActual={usuarioActual} />;
     if (activePage === 'categorias') return <Categorias />;
-    if (activePage === 'clientes') return <Clientes />;
+    if (activePage === 'clientes') return <Clientes usuarioActual={usuarioActual} />;
     if (activePage === 'configuracion') return <Configuracion usuarioActual={usuarioActual} />;
     if (activePage === 'gastos') return <Gastos usuarioActual={usuarioActual} />;
     if (activePage === 'tasas') return <TasasCambio usuarioActual={usuarioActual} />;
