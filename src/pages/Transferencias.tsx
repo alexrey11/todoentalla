@@ -321,6 +321,7 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
         await registrarLog('transferencia_creada', `Transf: ${productoSeleccionado.nombre}`, {
           usuarioId: usuarioActual.id,
           usuarioNombre: usuarioActual.nombre,
+          puntoDeVentaId: origenId,
           detalles: `${cantidad} u. de ${origenNombre} a ${destinoNombre}`,
         });
       } catch (errorLog) {
