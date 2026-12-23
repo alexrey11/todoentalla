@@ -140,6 +140,10 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
       toast.warn('Ese PIN ya está asignado a otro usuario. Elige uno diferente');
       return;
     }
+    if (form.rol === 'admin' && editId !== usuarioActual.id) {
+      toast.error('Solo el propietario puede tener el rol de administrador');
+      return;
+    }
     if (editId === usuarioActual.id && usuarioActual.rol === 'admin' && form.rol !== 'admin') {
       toast.error('No puedes quitarte el rol de administrador mientras estás usando esta cuenta');
       return;
@@ -378,14 +382,19 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-slate-400 mb-1.5 block">Rol</label>
-              <Select
-                value={form.rol}
-                onChange={(e) => setForm({ ...form, rol: e.target.value as Rol })}
-              >
-                <option value="admin">Administrador</option>
-                <option value="jefe">Jefe</option>
-                <option value="vendedor">Vendedor</option>
-              </Select>
+              {editId === usuarioActual.id && usuarioActual.rol === 'admin' ? (
+                <div className="flex h-11 items-center gap-2 rounded-xl border border-fuchsia-400/20 bg-fuchsia-500/10 px-3 text-sm font-semibold text-fuchsia-200">
+                  <Shield className="h-4 w-4" /> Administrador · Propietario
+                </div>
+              ) : (
+                <Select
+                  value={form.rol === 'admin' ? 'jefe' : form.rol}
+                  onChange={(e) => setForm({ ...form, rol: e.target.value as Rol })}
+                >
+                  <option value="jefe">Jefe</option>
+                  <option value="vendedor">Vendedor</option>
+                </Select>
+              )}
             </div>
             <div>
               <label className="text-xs text-slate-400 mb-1.5 block">
