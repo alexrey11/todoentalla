@@ -1,5 +1,5 @@
 // ============================================================
-// Auto-backup semanal a Filesystem (Documents)
+// Auto-backup semanal a almacenamiento privado de la aplicación
 // ============================================================
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Capacitor } from '@capacitor/core';
