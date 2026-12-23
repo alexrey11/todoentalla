@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
 import {
-    Plus, Pencil, Trash2, Check, AlertTriangle, Ruler, X,
+    Plus,
+    Pencil,
+    Trash2,
+    Check,
+    AlertTriangle,
+    Ruler
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
