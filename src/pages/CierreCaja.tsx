@@ -318,25 +318,16 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
       const id = await db.movimientosCaja.add(movimiento);
       setMovimientosCaja((prev) => [{ ...movimiento, id }, ...prev]);
       try {
-        await registrarLog('caja_movimiento', tipoMovimiento === 'ingreso' ? 'Ingreso manual de efectivo' : 'Retiro manual de efectivo', {
-          usuarioId: usuarioActual.id,
-          usuarioNombre: usuarioActual.nombre,
-          puntoDeVentaId: pdvActivo.id,
-          detalles: 'PDV: ' + pdvActivo.nombre + ' · Importe: 
-      setMontoMovimiento('');
-      setConceptoMovimiento('');
-      toast.ok(tipoMovimiento === 'ingreso' ? 'Ingreso registrado' : 'Retiro registrado', formatCurrency(monto));
-    } catch (e: any) {
-      console.error('[caja] Error registrando movimiento:', e);
-      toast.error('No se pudo registrar el movimiento', e?.message);
-    } finally {
-      guardandoMovimientoRef.current = false;
-      setGuardandoMovimiento(false);
-    }
-  };
-
- + monto.toFixed(2) + ' · Concepto: ' + concepto,
-        });
+        await registrarLog(
+          'caja_movimiento',
+          tipoMovimiento === 'ingreso' ? 'Ingreso manual de efectivo' : 'Retiro manual de efectivo',
+          {
+            usuarioId: usuarioActual.id,
+            usuarioNombre: usuarioActual.nombre,
+            puntoDeVentaId: pdvActivo.id,
+            detalles: 'PDV: ' + pdvActivo.nombre + ' · Importe: $' + monto.toFixed(2) + ' · Concepto: ' + concepto,
+          }
+        );
       } catch (errorLog) {
         console.warn('[caja] Movimiento guardado, pero falló la auditoría:', errorLog);
       }
@@ -347,6 +338,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
       console.error('[caja] Error registrando movimiento:', e);
       toast.error('No se pudo registrar el movimiento', e?.message);
     } finally {
+      guardandoMovimientoRef.current = false;
       setGuardandoMovimiento(false);
     }
   };
@@ -369,60 +361,70 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
     guardandoCierreRef.current = true;
     setGuardandoCierre(true);
     try {
-      const cierreId = await db.cierres.add({
-        fecha: new Date(),
-        totalVentas: resumen.totalVentas,
-        cantidadVentas: resumen.cantidadVentas,
-        montoReal: totalContado,
-        diferencia: arqueo.diferencia,
-        notas: notas.trim(),
-        realizadoPor,
-        ventasPorVendedor: resumen.vendedores.map((v) => ({
-          vendedor: v.nombre,
-          total: v.ventas,
-        })),
-        desgloseMetodosPago: resumen.metodos,
-        puntoDeVentaId: pdvActivo.id,
-        puntoDeVentaNombre: pdvActivo.nombre,
-        fondoInicial: fondo,
-        retiros: retirosValidados,
-        ingresosCaja,
-        efectivoEsperado: arqueo.efectivoEsperado,
-        ventasEfectivo: resumen.metodos.efectivo,
-        pagosFiadosEfectivo,
-        gastosEfectivo,
-        totalPiezas,
-        denominaciones: Object.fromEntries(
-          Object.entries(denominaciones).map(([valor, cantidad]) => [valor, Number(cantidad) || 0])
-        ),
-        movimientosCajaIds: movimientosCaja.flatMap((movimiento) => movimiento.id ? [movimiento.id] : []),
-      });
+      // El estado persistente se confirma primero para no guardar un cierre
+      // que luego aparezca como caja abierta si falla el almacenamiento local.
+      if (!cerrarCaja(pdvActivo.id, realizadoPor, notas.trim() || undefined)) {
+        throw new Error('No se pudo guardar el estado de cierre de la caja.');
+      }
+
+      let cierreId: number;
+      try {
+        cierreId = await db.cierres.add({
+          fecha: new Date(),
+          totalVentas: resumen.totalVentas,
+          cantidadVentas: resumen.cantidadVentas,
+          montoReal: totalContado,
+          diferencia: arqueo.diferencia,
+          notas: notas.trim(),
+          realizadoPor,
+          ventasPorVendedor: resumen.vendedores.map((v) => ({
+            vendedor: v.nombre,
+            total: v.ventas,
+          })),
+          desgloseMetodosPago: resumen.metodos,
+          puntoDeVentaId: pdvActivo.id,
+          puntoDeVentaNombre: pdvActivo.nombre,
+          fondoInicial: fondo,
+          retiros: retirosValidados,
+          ingresosCaja,
+          efectivoEsperado: arqueo.efectivoEsperado,
+          ventasEfectivo: resumen.metodos.efectivo,
+          pagosFiadosEfectivo,
+          gastosEfectivo,
+          totalPiezas,
+          denominaciones: Object.fromEntries(
+            Object.entries(denominaciones).map(([valor, cantidad]) => [valor, Number(cantidad) || 0])
+          ),
+          movimientosCajaIds: movimientosCaja.flatMap((movimiento) => movimiento.id ? [movimiento.id] : []),
+        });
+      } catch (errorPersistencia) {
+        const revertido = reabrirCaja(
+          pdvActivo.id,
+          realizadoPor,
+          'Se canceló el cierre porque no se pudo guardar en la base de datos.'
+        );
+        if (!revertido) {
+          console.error('[cierre] No se pudo revertir el estado local tras fallar el guardado.');
+        }
+        throw errorPersistencia;
+      }
 
       try {
         await registrarLog('caja_cerrada', 'Cierre de caja guardado', {
-        usuarioId: usuarioActual.id,
-        usuarioNombre: realizadoPor,
-        puntoDeVentaId: pdvActivo.id,
-        detalles: 'PDV: ' + pdvActivo.nombre + ' · Fondo: $' + fondo.toFixed(2) + ' · Ventas efectivo: $' + resumen.metodos.efectivo.toFixed(2) + ' · Pagos fiados: $' + pagosFiadosEfectivo.toFixed(2) + ' · Gastos efectivo: $' + gastosEfectivo.toFixed(2) + ' · Retiros: $' + retirosValidados.toFixed(2) + ' · Esperado: $' + arqueo.efectivoEsperado.toFixed(2) + ' · Contado: $' + totalContado.toFixed(2) + ' · Diferencia: $' + arqueo.diferencia.toFixed(2),
+          usuarioId: usuarioActual.id,
+          usuarioNombre: realizadoPor,
+          puntoDeVentaId: pdvActivo.id,
+          detalles: 'PDV: ' + pdvActivo.nombre + ' · Fondo: $' + fondo.toFixed(2) + ' · Ventas efectivo: $' + resumen.metodos.efectivo.toFixed(2) + ' · Pagos fiados: $' + pagosFiadosEfectivo.toFixed(2) + ' · Gastos efectivo: $' + gastosEfectivo.toFixed(2) + ' · Retiros: $' + retirosValidados.toFixed(2) + ' · Esperado: $' + arqueo.efectivoEsperado.toFixed(2) + ' · Contado: $' + totalContado.toFixed(2) + ' · Diferencia: $' + arqueo.diferencia.toFixed(2),
         });
       } catch (errorLog) {
         console.warn('[cierre] Cierre guardado, pero falló la auditoría:', errorLog);
       }
 
-      if (!cerrarCaja(pdvActivo.id, realizadoPor, notas.trim() || undefined)) {
-        console.warn('[cierre] El registro se guardó, pero no se pudo persistir el estado local de caja.');
-      }
-
       sonidos.exito();
-      toast.ok(
-        'Cierre guardado',
-        `Diferencia: $${arqueo.diferencia.toFixed(2)} CUP`
-      );
-
+      toast.ok('Cierre guardado', `Diferencia: $${arqueo.diferencia.toFixed(2)} CUP`);
       setCierreGuardadoId(cierreId);
       setMostrarModalCierre(false);
       setCajaCerrada(true);
-
       await cargarDatos();
       limpiarArqueo();
     } catch (e: any) {
