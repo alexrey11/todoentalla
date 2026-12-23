@@ -12,28 +12,22 @@ interface BackupRef {
 }
 
 async function listarBackupsOrdenados(): Promise<BackupRef[]> {
-    if (!Capacitor.isNativePlatform()) return [];
     const results: BackupRef[] = [];
 
-    // Buscar en Documents
-    try {
-        const r = await Filesystem.readdir({ path: CARPETA, directory: Directory.Documents });
-        r.files.forEach((f) => {
-            if (f.name.endsWith('.json')) results.push({ name: f.name, dir: Directory.Documents });
-        });
-    } catch { /* noop */ }
+    // Priorizar el almacenamiento privado de la aplicación.
+    for (const dir of [Directory.Data, Directory.Documents]) {
+        try {
+            const r = await Filesystem.readdir({ path: CARPETA, directory: dir });
+            r.files.forEach((f) => {
+                if (f.name.endsWith('.json') && !results.some((x) => x.name === f.name)) {
+                    results.push({ name: f.name, dir });
+                }
+            });
+        } catch {
+            // La carpeta puede no existir en uno de los directorios.
+        }
+    }
 
-    // Buscar en Data (evitar duplicados)
-    try {
-        const r = await Filesystem.readdir({ path: CARPETA, directory: Directory.Data });
-        r.files.forEach((f) => {
-            if (f.name.endsWith('.json') && !results.find((x) => x.name === f.name)) {
-                results.push({ name: f.name, dir: Directory.Data });
-            }
-        });
-    } catch { /* noop */ }
-
-    // Nombres tipo auto_2026-12-09.json → orden descendente = más reciente primero
     return results.sort((a, b) => b.name.localeCompare(a.name));
 }
 
