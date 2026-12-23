@@ -80,14 +80,14 @@ export async function restaurarUltimoBackup(): Promise<{
                 }
 
                 return { ok: true, archivo: backup.name };
-            } catch (e: any) {
-                errores.push(`${backup.name}: ${e?.message ?? 'error'}`);
+            } catch (e: unknown) {
+                errores.push(`${backup.name}: ${(e instanceof Error ? e.message : String(e)) ?? 'error'}`);
                 // Intentar siguiente backup
             }
         }
 
         return { ok: false, error: errores.join(' | ') };
-    } catch (e: any) {
-        return { ok: false, error: e?.message ?? 'Error desconocido' };
+    } catch (e: unknown) {
+        return { ok: false, error: (e instanceof Error ? e.message : String(e)) ?? 'Error desconocido' };
     }
 }
