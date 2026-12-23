@@ -541,7 +541,7 @@ function App() {
   const renderPage = () => {
     if (activePage === 'dashboard') return <Dashboard />;
     if (activePage === 'nueva-venta') return <NuevaVenta usuarioActual={usuarioActual} />;
-    if (activePage === 'historial') return <HistorialVentas />;
+    if (activePage === 'historial') return <HistorialVentas usuarioActual={usuarioActual} />;
     if (activePage === 'cierre') return <CierreCaja usuarioActual={usuarioActual} />;
     if (activePage === 'categorias') return <Categorias />;
     if (activePage === 'clientes') return <Clientes />;
