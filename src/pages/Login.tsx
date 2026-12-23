@@ -264,7 +264,7 @@ export default function Login({ onLogin }: LoginProps) {
           });
         }
 
-        const datos = {
+        const datos: Omit<Usuario, 'id'> = {
           nombre, pin: wizardPin, rol: 'admin',
           creadoEn: new Date(),
           puntosDeVentaIds: [pdvId],
