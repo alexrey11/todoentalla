@@ -333,14 +333,6 @@ function lanzarNotificacion(titulo: string, cuerpo: string) {
 //  🎯 SISTEMA DE ACCIONES
 // ═══════════════════════════════════════════════════════════════
 
-type TipoAccion =
-    | 'crear_producto'
-    | 'crear_gasto'
-    | 'crear_cliente'
-    | 'pago_fiado'
-    | 'cambiar_precio'
-    | 'ajustar_stock';
-
 type DatosCrearProducto = { categoriaId?: number; nombre: string; precioCompra?: number; precioVenta: number; stock?: number; stockMinimo?: number; unidad?: string };
 type DatosCrearGasto = { monto: number; categoria: CategoriaGasto; descripcion: string };
 type DatosCrearCliente = { nombre: string; telefono?: string; direccion?: string };
