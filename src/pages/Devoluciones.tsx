@@ -107,7 +107,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
 
   const ventasDisponibles = useMemo(() => ventas
     .filter(v => (!pdvActivo || v.puntoDeVentaId === pdvActivo.id) && !!v.items?.some((item, idx) => cantidadDisponible(v, item, idx) > 0))
-    .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()), [ventas, devoluciones, pdvActivo, cantidadDisponible]);
+    .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()), [ventas, pdvActivo, cantidadDisponible]);
 
   const ventaSeleccionada = useMemo(
     () => ventas.find((v) => v.id === Number(form.ventaId)),
