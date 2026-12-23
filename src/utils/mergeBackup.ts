@@ -14,7 +14,7 @@ export interface MergeReport {
     errores: string[];
 }
 
-export async function mergeBackup(datos: any): Promise<MergeReport> {
+export async function mergeBackup(datos: Record<string, unknown>): Promise<MergeReport> {
     const report: MergeReport = {
         nuevos: {},
         omitidos: {},
