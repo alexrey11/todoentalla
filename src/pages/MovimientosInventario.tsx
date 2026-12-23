@@ -118,6 +118,7 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
       const matchSearch =
         !q ||
         m.productoNombre.toLowerCase().includes(q) ||
+        (m.varianteNombre ?? '').toLowerCase().includes(q) ||
         m.motivo.toLowerCase().includes(q);
       return matchTipo && matchSearch;
     });
@@ -372,7 +373,7 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
                         </Badge>
                       </td>
                       <td className="py-3 px-3">
-                        <span className="text-sm font-medium text-slate-100">{mov.productoNombre}</span>
+                        <span className="text-sm font-medium text-slate-100">{mov.productoNombre}{mov.varianteNombre ? ` · ${mov.varianteNombre}` : ''}</span>
                       </td>
                       <td className="py-3 px-3 text-right">
                         <span
