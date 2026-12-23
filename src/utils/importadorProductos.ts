@@ -88,8 +88,8 @@ export async function importarProductosJSON(
             } as any);
             mapaCategorias.set(clave, id);
             resultado.categoriasCreadas++;
-        } catch (e: any) {
-            resultado.errores.push(`Categoría "${nombre}": ${e?.message}`);
+        } catch (e: unknown) {
+            resultado.errores.push(`Categoría "${nombre}": ${(e instanceof Error ? e.message : String(e))}`);
         }
     }
 
@@ -161,8 +161,8 @@ export async function importarProductosJSON(
             if (p.codigoBarras) codigosExistentes.add(p.codigoBarras);
             nombresExistentes.add(claveNombre);
             resultado.productosCreados++;
-        } catch (e: any) {
-            resultado.errores.push(`Producto "${p.nombre}": ${e?.message}`);
+        } catch (e: unknown) {
+            resultado.errores.push(`Producto "${p.nombre}": ${(e instanceof Error ? e.message : String(e))}`);
         }
     }
 
