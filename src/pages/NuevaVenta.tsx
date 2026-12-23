@@ -1075,7 +1075,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
       if (!resultado.ventaId) {
         toast.error(
-          'Stock insuficiente o actualizado',
+          'No se pudo validar la venta',
           `Revisa: ${resultado.problemasStock.slice(0, 3).join(', ')}${resultado.problemasStock.length > 3 ? '…' : ''}`
         );
         const productosActualizados = await db.productos
