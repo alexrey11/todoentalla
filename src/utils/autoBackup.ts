@@ -67,9 +67,9 @@ export async function runAutoBackup(): Promise<{ ok: boolean; reason?: string; p
 
         console.log(`[auto-backup] Guardado en ${destino}: ${CARPETA}/${nombre}`);
         return { ok: true, path: `${CARPETA}/${nombre} (${destino})` };
-    } catch (e: any) {
-        console.warn('[auto-backup] Error:', e);
-        return { ok: false, reason: e?.message ?? 'desconocido' };
+    } catch (error: unknown) {
+        console.warn('[auto-backup] Error:', error);
+        return { ok: false, reason: error instanceof Error ? error.message : 'desconocido' };
     }
 }
 
