@@ -7,9 +7,10 @@ import { registrarLog } from '../utils/logger';
 interface ActivarLicenciaProps {
     onActivar: () => void;
     bloqueada?: boolean;
+    onVolver?: () => void;
 }
 
-export default function ActivarLicencia({ onActivar, bloqueada = true }: ActivarLicenciaProps) {
+export default function ActivarLicencia({ onActivar, bloqueada = true, onVolver }: ActivarLicenciaProps) {
     const [codigo, setCodigo] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [cargando, setCargando] = useState(false);
@@ -169,6 +170,17 @@ export default function ActivarLicencia({ onActivar, bloqueada = true }: Activar
                     >
                         {ok ? '✅ Activada' : cargando ? 'Validando…' : '🔓 Activar Licencia'}
                     </button>
+
+                    {!bloqueada && onVolver && (
+                        <button
+                            type="button"
+                            onClick={onVolver}
+                            disabled={cargando || ok}
+                            className="mt-3 w-full rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-400 transition-colors hover:border-white/20 hover:text-white disabled:opacity-50"
+                        >
+                            Volver a las opciones de inicio
+                        </button>
+                    )}
 
                     <p className="cc-fade-up mt-5 text-center text-[10px] leading-relaxed text-gray-500" style={{ animationDelay: '0.3s' }}>
                         💡 Tu código funciona sin conexión a internet.<br />
