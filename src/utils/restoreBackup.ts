@@ -2,7 +2,7 @@
 // Restauración automática del backup más reciente
 // ============================================================
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
-import { Capacitor } from '@capacitor/core';
+
 
 const CARPETA = 'backups';
 
