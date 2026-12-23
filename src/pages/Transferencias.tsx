@@ -211,9 +211,33 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
             });
           }
 
-          let destino = await db.productos
-            .where({ puntoDeVentaId: destinoId, nombre: origen.nombre })
-            .first();
+          const productosMismoNombre = await db.productos
+            .where('puntoDeVentaId')
+            .equals(destinoId)
+            .filter((producto) => producto.nombre.trim().toLocaleLowerCase() === origen.nombre.trim().toLocaleLowerCase())
+            .toArray();
+
+          let destino: Producto | undefined;
+          const codigoOrigen = origen.codigoBarras?.trim();
+          if (codigoOrigen) {
+            destino = productosMismoNombre.find(
+              (producto) => producto.codigoBarras?.trim() === codigoOrigen
+            );
+            if (!destino && productosMismoNombre.length > 0) {
+              throw new Error('Hay productos con el mismo nombre pero distinto código de barras en destino. Revisa el catálogo antes de transferir.');
+            }
+          } else {
+            const candidatos = productosMismoNombre.filter(
+              (producto) =>
+                !producto.codigoBarras?.trim() &&
+                producto.categoriaId === categoriaIdDestino &&
+                Boolean(producto.tieneVariantes) === Boolean(varianteOrigen)
+            );
+            if (candidatos.length > 1) {
+              throw new Error('Hay varios productos sin código con ese nombre en destino. Añade códigos de barras para identificarlo antes de transferir.');
+            }
+            destino = candidatos[0];
+          }
 
           let stockAnteriorDestino = 0;
           let stockNuevoDestino = cantidad;
