@@ -115,8 +115,8 @@ export function Reportes({ usuarioActual }: ReportesProps) {
         setTimeout(() => setGenerado(null), 3000);
         toast.ok('PDF generado', nombre);
       }
-    } catch (e: any) {
-      toast.error('Error al generar PDF', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al generar PDF', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGenerando(null);
     }
@@ -157,8 +157,8 @@ export function Reportes({ usuarioActual }: ReportesProps) {
         setTimeout(() => setGenerado(null), 3000);
         toast.ok('CSV generado', nombre);
       }
-    } catch (e: any) {
-      toast.error('Error al generar CSV', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al generar CSV', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGenerando(null);
     }
