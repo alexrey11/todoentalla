@@ -217,13 +217,15 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
           puntoDeVentaId: pdvActivo.id,
         });
 
-        if (ventaActual.esFiado && ventaActual.clienteId && desgloseReembolso.fiado > 0) {
-          const cli = await db.clientes.get(ventaActual.clienteId);
-          if (cli) {
-            await db.clientes.update(cli.id!, {
-              saldoPendiente: Math.max(0, cli.saldoPendiente - Math.min(cli.saldoPendiente, desgloseReembolso.fiado)),
-            });
+        if (desgloseReembolso.fiado > 0) {
+          if (!ventaActual.clienteId) {
+            throw new Error('La venta tiene un importe fiado, pero no tiene un cliente asociado');
           }
+          const cli = await db.clientes.get(ventaActual.clienteId);
+          if (!cli) throw new Error('No se encuentra el cliente asociado al fiado; no se completó la devolución');
+          await db.clientes.update(cli.id!, {
+            saldoPendiente: Math.max(0, cli.saldoPendiente - Math.min(cli.saldoPendiente, desgloseReembolso.fiado)),
+          });
         }
 
         const todosLosItemsDevueltos = (ventaActual.items ?? []).every((item, idx) => {
