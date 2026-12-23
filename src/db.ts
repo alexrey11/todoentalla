@@ -260,6 +260,7 @@ export interface CierreCaja {
     ventasEfectivo?: number;
     pagosFiadosEfectivo?: number;
     gastosEfectivo?: number;
+    devolucionesEfectivo?: number;
     totalPiezas?: number;
     denominaciones?: Record<number, number>;
     movimientosCajaIds?: number[];
