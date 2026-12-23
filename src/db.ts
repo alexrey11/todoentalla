@@ -355,6 +355,7 @@ export interface LogSeguridad {
     usuarioId?: number;
     usuarioNombre?: string;
     detalles?: string;
+    puntoDeVentaId?: number;
     fecha: Date;
 }
 
