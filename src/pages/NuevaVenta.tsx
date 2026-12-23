@@ -361,30 +361,35 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const agregarAlCarrito = (producto: Producto, variante?: VarianteProducto): boolean => {
     const precio = precioPara(producto) + (variante?.precioExtra ?? 0);
     const stock = variante ? variante.stockActual : stockTotalProducto(producto);
-
-    if (!producto.esCompuesto && stock <= 0) {
-      sonidos.error();
-      toast.error(
-        'Sin stock',
-        `${producto.nombre}${variante ? ` (${variante.nombre})` : ''} no tiene stock disponible`
-      );
-      return false;
-    }
+    const permiteFraccion = permiteFracciones(producto.unidadMedida);
 
     const existente = carrito.find(
       (item) =>
         item.productoId === producto.id &&
         ((variante && item.varianteId === variante.id) || (!variante && !item.varianteId))
     );
+    const cantidadExistente = existente?.cantidad ?? 0;
+    const disponible = producto.esCompuesto ? Number.POSITIVE_INFINITY : stock - cantidadExistente;
+    const cantidadAAgregar = producto.esCompuesto
+      ? 1
+      : permiteFraccion
+        ? Math.min(1, disponible)
+        : 1;
 
-    if (existente && !producto.esCompuesto && existente.cantidad >= stock) {
+    if (
+      !producto.esCompuesto &&
+      (disponible <= 0 || (!permiteFraccion && disponible < 1) || cantidadAAgregar <= 0)
+    ) {
       sonidos.error();
-      toast.error('Stock insuficiente', `Solo quedan ${stock}`);
+      toast.error(
+        'Stock insuficiente',
+        `${producto.nombre}${variante ? ` (${variante.nombre})` : ''}: quedan ${Math.max(0, disponible)} disponibles`
+      );
       return false;
     }
 
     if (existente) {
-      const nuevaCantidad = existente.cantidad + 1;
+      const nuevaCantidad = existente.cantidad + cantidadAAgregar;
       setCarrito(
         carrito.map((item) =>
           item === existente
@@ -406,13 +411,13 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           productoId: producto.id!,
           productoNombre: producto.nombre,
           codigoBarras: variante?.codigoBarras || producto.codigoBarras,
-          cantidad: 1,
+          cantidad: cantidadAAgregar,
           precioUnitario: precio,
           precioCompra: producto.precioCompra ?? 0,
-          subtotal: precio,
+          subtotal: precio * cantidadAAgregar,
           descuentoPorcentaje: 0,
           unidadMedida: producto.unidadMedida,
-          permiteFracciones: permiteFracciones(producto.unidadMedida),
+          permiteFracciones: permiteFraccion,
           esCompuesto: producto.esCompuesto,
           componentes: producto.componentes,
           varianteId: variante?.id,
@@ -570,9 +575,15 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       ? producto.variantes?.find((v) => v.id === item.varianteId)?.stockActual ?? 0
       : stockTotalProducto(producto);
 
-    const nuevaCantidad = item.cantidad + delta;
+    let nuevaCantidad = item.cantidad + delta;
+    if (delta > 0 && item.permiteFracciones && nuevaCantidad > stock) {
+      nuevaCantidad = stock;
+    }
 
-    if (!item.esCompuesto && nuevaCantidad > stock) {
+    if (
+      !item.esCompuesto &&
+      (nuevaCantidad > stock || (delta > 0 && nuevaCantidad <= item.cantidad))
+    ) {
       sonidos.error();
       toast.error('Stock insuficiente', `Solo quedan ${stock}`);
       return;
