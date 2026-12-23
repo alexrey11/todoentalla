@@ -361,7 +361,7 @@ export async function compartirProyectoJSON(proyecto: ProyectoMigracion): Promis
                 });
                 return { ok: true, mensaje: 'Compartido', viaWebShare: true };
             }
-        } catch (e: any) {
+        } catch (e: unknown) {
             // Si el usuario cancela, no es un error real
             if (e?.name === 'AbortError') {
                 return { ok: false, mensaje: 'cancelado' };
