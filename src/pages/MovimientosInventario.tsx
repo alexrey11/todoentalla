@@ -214,8 +214,12 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
         }
 
         if (actualizado.tieneVariantes && variante) {
+          const variantesActualizadas = (actualizado.variantes ?? []).map(v =>
+            v.id === variante.id ? { ...v, stockActual: stockNuevo } : v
+          );
           await db.productos.update(actualizado.id!, {
-            variantes: (actualizado.variantes ?? []).map(v => v.id === variante.id ? { ...v, stockActual: stockNuevo } : v),
+            variantes: variantesActualizadas,
+            stockActual: variantesActualizadas.reduce((suma, v) => suma + v.stockActual, 0),
           });
         } else {
           await db.productos.update(actualizado.id!, { stockActual: stockNuevo });
