@@ -46,7 +46,7 @@ export function Proveedores({ usuarioActual }: ProveedoresProps) {
     try {
       const todos = await db.proveedores.toArray();
       setProveedores(todos.sort((a, b) => a.nombre.localeCompare(b.nombre)));
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[proveedores] Error:', e);
       toast.error('Error al cargar proveedores');
     }
@@ -129,9 +129,9 @@ export function Proveedores({ usuarioActual }: ProveedoresProps) {
 
       await recargar();
       setModalOpen(false);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[proveedores] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGuardando(false);
     }
@@ -156,9 +156,9 @@ export function Proveedores({ usuarioActual }: ProveedoresProps) {
       toast.ok('Proveedor eliminado');
       await recargar();
       setDeleteProveedor(null);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[proveedores] Error eliminando:', e);
-      toast.error('Error al eliminar', e?.message);
+      toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
     }
   }
 
