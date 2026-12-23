@@ -57,6 +57,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
   const { pdvActivo, modoTodos } = usePDV();
 
   const [ventas, setVentas] = useState<Venta[]>([]);
+  const [ventasEfectivoDia, setVentasEfectivoDia] = useState(0);
   const [gastos, setGastos] = useState<Gasto[]>([]);
   const [pagosFiadosHoy, setPagosFiadosHoy] = useState<PagoFiado[]>([]);
   const [movimientosCaja, setMovimientosCaja] = useState<MovimientoCaja[]>([]);
@@ -110,10 +111,15 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
         db.devoluciones.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
       ]);
 
-      const ventasHoy = todasVentas.filter((v) => {
-        const f = new Date(v.fecha);
-        return v.estado === 'completada' && f >= inicioHoy && f < finHoy;
+      const ventasDelDia = todasVentas.filter((venta) => {
+        const fechaVenta = new Date(venta.fecha);
+        return fechaVenta >= inicioHoy && fechaVenta < finHoy;
       });
+      const ventasEfectivoDelDia = ventasDelDia.reduce((total, venta) =>
+        total + (venta.metodosPago ?? []).filter((pago) => pago.tipo === 'efectivo').reduce((suma, pago) => suma + pago.montoEnCUP, 0), 0
+      );
+      setVentasEfectivoDia(ventasEfectivoDelDia);
+      const ventasHoy = ventasDelDia.filter((venta) => venta.estado === 'completada');
 
       const gastosHoy = todosGastos.filter((g) => {
         const f = new Date(g.fecha);
@@ -280,7 +286,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
 
     const efectivoEsperado =
       fondo +
-      resumen.metodos.efectivo +
+      ventasEfectivoDia +
       pagosFiadosEfectivo +
       ingresosCaja -
       gastosEfectivo -
@@ -290,7 +296,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
     const diferencia = totalContado - efectivoEsperado;
 
     return { fondo, retiros: ret, efectivoEsperado, totalContado, diferencia };
-  }, [fondoInicial, retirosCaja, ingresosCaja, totalContado, resumen.metodos.efectivo, pagosFiadosEfectivo, gastosEfectivo, devolucionesEfectivo]);
+  }, [fondoInicial, retirosCaja, ingresosCaja, totalContado, ventasEfectivoDia, pagosFiadosEfectivo, gastosEfectivo, devolucionesEfectivo]);
 
   // ===== HANDLERS =====
   const handleDenominacionChange = (valor: number, cantidad: string) => {
@@ -402,7 +408,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
           retiros: retirosValidados,
           ingresosCaja,
           efectivoEsperado: arqueo.efectivoEsperado,
-          ventasEfectivo: resumen.metodos.efectivo,
+          ventasEfectivo: ventasEfectivoDia,
           pagosFiadosEfectivo,
           gastosEfectivo,
           devolucionesEfectivo,
@@ -486,6 +492,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
           pagosFiadosEfectivo,
           ingresosCaja,
           retiros: arqueo.retiros,
+          efectivoVentasDia: ventasEfectivoDia,
           efectivoEsperado: arqueo.efectivoEsperado,
           efectivoReal: totalContado > 0 ? totalContado : undefined,
         }
@@ -1033,7 +1040,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
               </div>
             ) : (
               <div className="space-y-2 pt-2 border-t border-white/10 animate-fade-in">
-                <Row label="Ventas en efectivo" value={resumen.metodos.efectivo} />
+                <Row label="Ventas en efectivo" value={ventasEfectivoDia} />
                 <Row label="Pagos de fiados" value={pagosFiadosEfectivo} positive />
                 <Row label="Ingresos manuales" value={ingresosCaja} positive />
                 <Row label="Fondo inicial" value={arqueo.fondo} positive />
