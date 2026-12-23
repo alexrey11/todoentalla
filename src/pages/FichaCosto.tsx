@@ -236,7 +236,7 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
     const actualizarIngrediente = (
         idx: number,
         campo: keyof IngredienteForm,
-        valor: any
+        valor: string | number
     ) => {
         const copia = [...ingredientes];
         copia[idx] = { ...copia[idx], [campo]: valor };
