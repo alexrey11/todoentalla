@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   RotateCcw,
   Plus,
@@ -89,19 +89,25 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
     return devoluciones.filter(d => d.puntoDeVentaId === pdvActivo.id);
   }, [devoluciones, pdvActivo, modoTodos]);
 
-  const cantidadDevuelta = (ventaId: number, item: NonNullable<Venta['items']>[number], itemIndex: number) =>
-    devoluciones.filter(d => d.ventaId === ventaId && (
-      d.itemIndex !== undefined
-        ? d.itemIndex === itemIndex
-        : d.productoId === item.productoId && d.varianteId === item.varianteId
-    )).reduce((total, d) => total + d.cantidad, 0);
+  const cantidadDevuelta = useCallback((
+    ventaId: number,
+    item: NonNullable<Venta['items']>[number],
+    itemIndex: number
+  ) => devoluciones.filter(d => d.ventaId === ventaId && (
+    d.itemIndex !== undefined
+      ? d.itemIndex === itemIndex
+      : d.productoId === item.productoId && d.varianteId === item.varianteId
+  )).reduce((total, d) => total + d.cantidad, 0), [devoluciones]);
 
-  const cantidadDisponible = (venta: Venta, item: NonNullable<Venta['items']>[number], itemIndex: number) =>
-    Math.max(0, item.cantidad - cantidadDevuelta(venta.id!, item, itemIndex));
+  const cantidadDisponible = useCallback((
+    venta: Venta,
+    item: NonNullable<Venta['items']>[number],
+    itemIndex: number
+  ) => Math.max(0, item.cantidad - cantidadDevuelta(venta.id!, item, itemIndex)), [cantidadDevuelta]);
 
   const ventasDisponibles = useMemo(() => ventas
     .filter(v => (!pdvActivo || v.puntoDeVentaId === pdvActivo.id) && !!v.items?.some((item, idx) => cantidadDisponible(v, item, idx) > 0))
-    .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()), [ventas, devoluciones, pdvActivo]);
+    .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()), [ventas, devoluciones, pdvActivo, cantidadDisponible]);
 
   const ventaSeleccionada = useMemo(
     () => ventas.find((v) => v.id === Number(form.ventaId)),
