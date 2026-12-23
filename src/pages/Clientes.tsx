@@ -28,14 +28,14 @@ import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/compone
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db } from '@/db';
-import type { Cliente, Venta, PagoFiado } from '@/db';
+import type { Cliente, Venta, PagoFiado, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 
 type MetodoPagoFiado = 'efectivo' | 'transferencia' | 'tarjeta';
 
-export function Clientes() {
+export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
   const { pdvActivo } = usePDV();
 
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -315,14 +315,17 @@ export function Clientes() {
           montoEnCUP: monto,
           metodoPago: pagoForm.metodoPago,
           fecha: new Date(),
-          realizadoPor: 'Admin',
-          realizadoPorId: 0,
+          realizadoPor: usuarioActual.nombre,
+          realizadoPorId: usuarioActual.id ?? 0,
           puntoDeVentaId: pdvId,
           notas: pagoForm.notas.trim() || undefined,
         });
       });
 
-      await registrarLog('cliente_precio_especial', `Pago de fiado: ${nombreCliente}`, {
+      await registrarLog('pago_fiado', `Pago de fiado: ${nombreCliente}`, {
+        usuarioId: usuarioActual.id,
+        usuarioNombre: usuarioActual.nombre,
+        puntoDeVentaId: pdvId,
         detalles: `$${monto.toFixed(2)} · ${pagoForm.metodoPago}`,
       });
 
