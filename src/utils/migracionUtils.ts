@@ -363,7 +363,7 @@ export async function compartirProyectoJSON(proyecto: ProyectoMigracion): Promis
             }
         } catch (e: unknown) {
             // Si el usuario cancela, no es un error real
-            if (e?.name === 'AbortError') {
+            if (e instanceof Error && e.name === 'AbortError') {
                 return { ok: false, mensaje: 'cancelado' };
             }
             // Si falla, seguimos con fallback
