@@ -146,8 +146,8 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
       setProductos(prods.sort((a, b) => a.nombre.localeCompare(b.nombre)));
       setForm({ productoId: '', varianteId: '', tipo: 'entrada', cantidad: '', motivo: '' });
       setModalOpen(true);
-    } catch (e: any) {
-      toast.error('Error al cargar productos', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al cargar productos', (e instanceof Error ? e.message : String(e)));
     }
   };
 
@@ -245,8 +245,8 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
       toast.ok('Movimiento registrado', `${prod.nombre}: ${tipoConfig[form.tipo].label}`);
       setModalOpen(false);
       await recargar();
-    } catch (e: any) {
-      toast.error('Error al guardar', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
     } finally {
       guardandoRef.current = false;
       setGuardando(false);
