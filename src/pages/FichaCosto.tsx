@@ -251,7 +251,7 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
         setCostosAdicionales([...costosAdicionales, { concepto: '', monto: 0 }]);
     };
 
-    const actualizarCosto = (idx: number, campo: keyof CostoAdicional, valor: any) => {
+    const actualizarCosto = (idx: number, campo: keyof CostoAdicional, valor: string | number) => {
         const copia = [...costosAdicionales];
         copia[idx] = { ...copia[idx], [campo]: valor };
         setCostosAdicionales(copia);
