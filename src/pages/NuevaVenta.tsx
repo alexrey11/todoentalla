@@ -317,6 +317,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const combinadoCompleto =
     montoAPagar === 0 ||
     (pagosCombinadosValidos && Math.abs(pagosCombinadosTotal - montoAPagar) < 0.01);
+  const combinadoRequiereConfirmacion =
+    Number(pagoCombinado.tarjeta) > 0 || Number(pagoCombinado.transferencia) > 0;
+  const combinadoListo =
+    combinadoCompleto && (!combinadoRequiereConfirmacion || pagoExternoConfirmado);
 
   const pagoCubierto =
     montoAPagar === 0
@@ -324,12 +328,12 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       : metodoActivo === 'efectivo'
         ? efectivoNum >= montoAPagar
         : metodoActivo === 'combinado'
-          ? combinadoCompleto
+          ? combinadoListo
           : pagoExternoConfirmado;
 
   useEffect(() => {
     setPagoExternoConfirmado(false);
-  }, [montoAPagar, metodoActivo]);
+  }, [montoAPagar, metodoActivo, pagoCombinado.tarjeta, pagoCombinado.transferencia]);
 
   const clienteRequerido = fiadoNum > 0 || total === 0;
   const clienteValido = !clienteRequerido || Boolean(clienteSeleccionado);
@@ -1739,7 +1743,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 <div
                   className={cn(
                     'mt-3 rounded-lg p-3 text-center',
-                    combinadoCompleto
+                    combinadoListo
                       ? 'bg-emerald-500/10 border border-emerald-500/20'
                       : 'bg-slate-800/50 border border-white/10'
                   )}
@@ -1748,7 +1752,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   <p
                     className={cn(
                       'text-lg font-semibold tabular-nums',
-                      combinadoCompleto ? 'text-emerald-400' : 'text-slate-100'
+                      combinadoListo ? 'text-emerald-400' : 'text-slate-100'
                     )}
                   >
                     {formatCurrency(pagosCombinadosTotal)}
@@ -1757,6 +1761,22 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                     <p className="text-xs text-red-400 mt-1">
                       Faltan {formatCurrency(montoAPagar - pagosCombinadosTotal)}
                     </p>
+                  )}
+                  {combinadoCompleto && combinadoRequiereConfirmacion && (
+                    <div className="mt-3">
+                      <Button
+                        fullWidth
+                        size="sm"
+                        variant={pagoExternoConfirmado ? 'secondary' : 'primary'}
+                        onClick={() => setPagoExternoConfirmado(true)}
+                        aria-pressed={pagoExternoConfirmado}
+                        leftIcon={<Check className="w-4 h-4" />}
+                      >
+                        {pagoExternoConfirmado
+                          ? 'Pago externo verificado'
+                          : 'Confirmar tarjeta / transferencia'}
+                      </Button>
+                    </div>
                   )}
                 </div>
               </Card>
