@@ -1,5 +1,5 @@
 import {
-    ShoppingCart, Package, Users, BarChart3, Lock, WifiOff,
+    ShoppingCart, Package, Users, BarChart3, WifiOff,
     Gift, KeyRound, ArrowRight, Database, Sparkles,
 } from 'lucide-react';
 
