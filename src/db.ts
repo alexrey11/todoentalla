@@ -190,6 +190,13 @@ export interface Venta {
     totalConImpuesto?: number;
 }
 
+export interface DesgloseReembolso {
+    efectivo: number;
+    tarjeta: number;
+    transferencia: number;
+    fiado: number;
+}
+
 export interface Devolucion {
     id?: number;
     ventaId: number;
@@ -203,6 +210,7 @@ export interface Devolucion {
     fecha: Date;
     realizadoPor: string;
     montoReembolsado: number;
+    desgloseReembolso?: DesgloseReembolso;
     puntoDeVentaId: number;
 }
 
@@ -346,7 +354,8 @@ export type TipoLogSeguridad =
     | 'cliente_precio_especial' | 'venta_creada' | 'devolucion_registrada'
     | 'cotizacion_creada' | 'cotizacion_eliminada' | 'cotizacion_convertida'
     | 'conteo_inventario'
-    | 'caja_cerrada' | 'caja_reabierta' | 'caja_movimiento';
+    | 'caja_cerrada' | 'caja_reabierta' | 'caja_movimiento'
+    | 'venta_cancelada' | 'venta_devuelta';
 
 export interface LogSeguridad {
     id?: number;
