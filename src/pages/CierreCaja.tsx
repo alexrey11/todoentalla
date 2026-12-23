@@ -1035,6 +1035,8 @@ export function CierreCaja() {
             <Button
               onClick={confirmarCierre}
               leftIcon={<Save className="w-4 h-4" />}
+              disabled={guardandoCierre || cajaCerrada}
+              loading={guardandoCierre}
             >
               Guardar y cerrar
             </Button>
