@@ -477,6 +477,7 @@ function App() {
           <Suspense fallback={<PageLoader />}>
             <ActivarLicencia
               bloqueada={false}
+              onVolver={() => setEstado('bienvenida')}
               onActivar={async () => {
                 await refrescarInfoLicencia();
                 setEstado('login');
