@@ -315,7 +315,7 @@ export type TipoLogSeguridad =
     | 'transferencia_creada'
     | 'proveedor_creado' | 'proveedor_editado' | 'proveedor_eliminado'
     | 'compra_registrada' | 'compra_eliminada'
-    | 'cliente_precio_especial'
+    | 'cliente_precio_especial' | 'venta_creada'
     | 'cotizacion_creada' | 'cotizacion_eliminada' | 'cotizacion_convertida'
     | 'conteo_inventario';
 
