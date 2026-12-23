@@ -127,11 +127,10 @@ function App() {
       try {
         const state = await updateAppStateOnBoot();
 
-        // Contar datos "reales" (productos, ventas, clientes) que el seed NO crea.
-        const totalProductos = await db.productos.count();
-        const totalVentas = await db.ventas.count();
-        const totalClientes = await db.clientes.count();
-        const baseDeDatosVacia = totalProductos === 0 && totalVentas === 0 && totalClientes === 0;
+        // Comprobar todas las tablas: un PDV, usuario o movimiento parcial
+        // también significa que la base no está vacía y no debe sobrescribirse.
+        const cantidadesTablas = await Promise.all(db.tables.map((tabla) => tabla.count()));
+        const baseDeDatosVacia = cantidadesTablas.every((cantidad) => cantidad === 0);
 
         // Restauramos si:
         //  - Es un update conocido con DB vacía (state.isUpdate && vacía)
