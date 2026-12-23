@@ -21,7 +21,7 @@ import { Card, Button, Badge, Input, EmptyState, Modal } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db, stockTotalProducto } from '@/db';
-import type { Venta, Gasto, CierreCaja as Cierre, PagoFiado, MovimientoCaja, LogSeguridad } from '@/db';
+import type { Venta, Gasto, CierreCaja as Cierre, PagoFiado, MovimientoCaja, LogSeguridad, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { cargarPreferencias, type Preferencias, PREFERENCIAS_DEFAULT } from '@/utils/preferencias';
 import { toast } from '@/utils/toast';
@@ -53,7 +53,7 @@ const MONEDAS = [
   { valor: 1, label: '$1' },
 ];
 
-export function CierreCaja() {
+export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
   const { pdvActivo, modoTodos } = usePDV();
 
   const [ventas, setVentas] = useState<Venta[]>([]);
@@ -308,14 +308,15 @@ export function CierreCaja() {
         tipo: tipoMovimiento,
         monto,
         concepto,
-        registradoPor: prefs.pinMaestro ? 'Admin' : 'Cajero',
+        registradoPor: usuarioActual.nombre,
         puntoDeVentaId: pdvActivo.id,
         puntoDeVentaNombre: pdvActivo.nombre,
       };
       const id = await db.movimientosCaja.add(movimiento);
       setMovimientosCaja((prev) => [{ ...movimiento, id }, ...prev]);
       await registrarLog('caja_movimiento', tipoMovimiento === 'ingreso' ? 'Ingreso manual de efectivo' : 'Retiro manual de efectivo', {
-        usuarioNombre: prefs.pinMaestro ? 'Admin' : 'Cajero',
+        usuarioId: usuarioActual.id,
+        usuarioNombre: usuarioActual.nombre,
         puntoDeVentaId: pdvActivo.id,
         detalles: 'PDV: ' + pdvActivo.nombre + ' · Importe: $' + monto.toFixed(2) + ' · Concepto: ' + concepto,
       });
@@ -334,7 +335,7 @@ export function CierreCaja() {
     if (!pdvActivo?.id || cajaCerrada || guardandoCierre) return;
 
     const fondo = Number(fondoInicial || 0);
-    const realizadoPor = prefs.pinMaestro ? 'Admin' : 'Cajero';
+    const realizadoPor = usuarioActual.nombre;
     const retirosValidados = retirosCaja;
     if (!Number.isFinite(fondo) || fondo < 0 || !Number.isFinite(retirosValidados) || retirosValidados < 0) {
       toast.warn('Revisa el fondo inicial y los movimientos de efectivo: deben ser importes válidos y no negativos.');
@@ -377,6 +378,7 @@ export function CierreCaja() {
       });
 
       await registrarLog('caja_cerrada', 'Cierre de caja guardado', {
+        usuarioId: usuarioActual.id,
         usuarioNombre: realizadoPor,
         puntoDeVentaId: pdvActivo.id,
         detalles: 'PDV: ' + pdvActivo.nombre + ' · Fondo: $' + fondo.toFixed(2) + ' · Ventas efectivo: $' + resumen.metodos.efectivo.toFixed(2) + ' · Pagos fiados: $' + pagosFiadosEfectivo.toFixed(2) + ' · Gastos efectivo: $' + gastosEfectivo.toFixed(2) + ' · Retiros: $' + retirosValidados.toFixed(2) + ' · Esperado: $' + arqueo.efectivoEsperado.toFixed(2) + ' · Contado: $' + totalContado.toFixed(2) + ' · Diferencia: $' + arqueo.diferencia.toFixed(2),
@@ -582,7 +584,7 @@ export function CierreCaja() {
               <p className="text-xs text-amber-300/80 mt-0.5">
                 La caja ya fue cerrada. No puedes registrar ventas hasta reabrirla.
               </p>
-              {(prefs.autoLogoutMinutos === 0) && (
+              {usuarioActual.rol === 'admin' && (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -1273,6 +1275,10 @@ export function CierreCaja() {
             </Button>
             <Button
               onClick={async () => {
+                if (usuarioActual.rol !== 'admin') {
+                  toast.error('Solo el administrador propietario puede reabrir la caja.');
+                  return;
+                }
                 if (!motivoReapertura.trim()) {
                   toast.warn('Motivo requerido');
                   return;
@@ -1280,7 +1286,8 @@ export function CierreCaja() {
                 if (!pdvActivo?.id) return;
                 reabrirCaja(pdvActivo.id, 'Admin', motivoReapertura.trim());
                 await registrarLog('caja_reabierta', 'Caja reabierta', {
-                  usuarioNombre: 'Admin',
+                  usuarioId: usuarioActual.id,
+                  usuarioNombre: usuarioActual.nombre,
                   puntoDeVentaId: pdvActivo.id,
                   detalles: 'PDV: ' + pdvActivo.nombre + ' · Motivo: ' + motivoReapertura.trim(),
                 });
