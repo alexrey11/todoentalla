@@ -480,6 +480,12 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
           cantidadVentas: resumen.cantidadVentas,
           desglosePorMetodo,
           gastos: resumen.totalGastos,
+          gastosEfectivo,
+          devolucionesEfectivo,
+          fondoInicial: arqueo.fondo,
+          pagosFiadosEfectivo,
+          ingresosCaja,
+          retiros: arqueo.retiros,
           efectivoEsperado: arqueo.efectivoEsperado,
           efectivoReal: totalContado > 0 ? totalContado : undefined,
         }
