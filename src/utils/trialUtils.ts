@@ -2,7 +2,7 @@
 // Control de prueba de 15 días + activación de licencia
 // ============================================================
 import { db } from '../db';
-import { firmaInterna, validarCodigoLicencia, esCodigoMaster } from './licenciaUtils';
+import { firmaInterna, validarCodigoLicencia, esCodigoMaster, obtenerPlanLicencia, type PlanLicencia } from './licenciaUtils';
 
 const LS_TRIAL = 'cc.meta.v1';
 const LS_LIC = 'cc.lic.v1';
@@ -93,11 +93,33 @@ interface LicenciaGuardada {
     codigo: string;
     fechaActivacion: string;
     esMaster: boolean;
+    plan?: 'mensual' | 'anual';
+    fechaExpiracion?: string;
     firma: string;
 }
 
-const firmaLic = (codigo: string, fecha: string, esMaster: boolean) =>
-    firmaInterna(`LIC#${codigo}#${fecha}#${esMaster ? 'M' : 'R'}`);
+const firmaLic = (
+    codigo: string,
+    fecha: string,
+    esMaster: boolean,
+    plan?: 'mensual' | 'anual',
+    fechaExpiracion?: string,
+) => plan && fechaExpiracion
+    ? firmaInterna(`LIC2#${codigo}#${fecha}#${esMaster ? 'M' : 'R'}#${plan}#${fechaExpiracion}`)
+    : firmaInterna(`LIC#${codigo}#${fecha}#${esMaster ? 'M' : 'R'}`);
+
+const sumarDias = (fecha: Date, dias: number): Date => {
+    const resultado = new Date(fecha);
+    resultado.setDate(resultado.getDate() + dias);
+    return resultado;
+};
+
+const licenciaVigente = (lic: LicenciaGuardada | null): boolean => {
+    if (!lic) return false;
+    if (lic.esMaster || !lic.fechaExpiracion) return true;
+    const vencimiento = new Date(lic.fechaExpiracion).getTime();
+    return Number.isFinite(vencimiento) && Date.now() < vencimiento;
+};
 
 async function escribirLicencia(lic: LicenciaGuardada): Promise<void> {
     const json = JSON.stringify(lic);
@@ -122,12 +144,20 @@ async function escribirLicencia(lic: LicenciaGuardada): Promise<void> {
 }
 
 async function leerLicencia(): Promise<LicenciaGuardada | null> {
-    const validar = (l: LicenciaGuardada): boolean =>
-        !!l?.codigo &&
-        !!l.fechaActivacion &&
-        typeof l.esMaster === 'boolean' &&
-        l.firma === firmaLic(l.codigo, l.fechaActivacion, l.esMaster) &&
-        validarCodigoLicencia(l.codigo);
+    const validar = (l: LicenciaGuardada): boolean => {
+        if (!l?.codigo || !l.fechaActivacion || typeof l.esMaster !== 'boolean' || !validarCodigoLicencia(l.codigo)) {
+            return false;
+        }
+        if (l.plan) {
+            if ((l.plan !== 'mensual' && l.plan !== 'anual') || !l.fechaExpiracion) return false;
+            const expiracion = new Date(l.fechaExpiracion).getTime();
+            return Number.isFinite(expiracion)
+                && obtenerPlanLicencia(l.codigo) === l.plan
+                && l.firma === firmaLic(l.codigo, l.fechaActivacion, l.esMaster, l.plan, l.fechaExpiracion);
+        }
+        // Licencias antiguas y master conservan su firma original.
+        return !l.fechaExpiracion && l.firma === firmaLic(l.codigo, l.fechaActivacion, l.esMaster);
+    };
 
     try {
         const idb = await db.config.get(IDB_LIC);
@@ -153,7 +183,7 @@ async function leerLicencia(): Promise<LicenciaGuardada | null> {
 }
 
 export async function estaActivada(): Promise<boolean> {
-    return (await leerLicencia()) !== null;
+    return licenciaVigente(await leerLicencia());
 }
 
 export async function activarLicencia(codigo: string): Promise<{ ok: boolean; error?: string }> {
@@ -161,13 +191,21 @@ export async function activarLicencia(codigo: string): Promise<{ ok: boolean; er
     if (!validarCodigoLicencia(limpio)) {
         return { ok: false, error: 'Código inválido. Verifica que lo copiaste bien.' };
     }
-    const fecha = new Date().toISOString();
+    const ahora = new Date();
+    const fecha = ahora.toISOString();
     const esMaster = esCodigoMaster(limpio);
+    const planCodigo = obtenerPlanLicencia(limpio);
+    const plan = planCodigo === 'mensual' || planCodigo === 'anual' ? planCodigo : undefined;
+    const fechaExpiracion = plan
+        ? sumarDias(ahora, plan === 'mensual' ? 30 : 365).toISOString()
+        : undefined;
+
     await escribirLicencia({
         codigo: limpio,
         fechaActivacion: fecha,
         esMaster,
-        firma: firmaLic(limpio, fecha, esMaster),
+        ...(plan ? { plan, fechaExpiracion } : {}),
+        firma: firmaLic(limpio, fecha, esMaster, plan, fechaExpiracion),
     });
     return { ok: true };
 }
@@ -181,11 +219,15 @@ export async function obtenerInfoLicencia(): Promise<{
     codigo: string | null;
     fechaActivacion: string | null;
     diasRestantes: number;
-    trialIniciado: boolean;   // NUEVO
-    trialVencido: boolean;    // NUEVO
+    trialIniciado: boolean;
+    trialVencido: boolean;
+    plan: PlanLicencia | null;
+    fechaExpiracion: string | null;
+    diasLicenciaRestantes: number | null;
+    licenciaVencida: boolean;
 }> {
     const lic = await leerLicencia();
-    const trialReg = await leerTrial();  // ← NO crea, solo lee
+    const trialReg = await leerTrial();
 
     let dias: number;
     if (trialReg) {
@@ -198,14 +240,24 @@ export async function obtenerInfoLicencia(): Promise<{
         dias = DIAS_PRUEBA;     // no iniciado → potencial de 15
     }
 
+    const activa = licenciaVigente(lic);
+    const vencimiento = lic?.fechaExpiracion ? new Date(lic.fechaExpiracion).getTime() : null;
+    const diasLicenciaRestantes = vencimiento === null
+        ? null
+        : Math.max(0, Math.ceil((vencimiento - Date.now()) / 86_400_000));
+
     return {
-        activa: lic !== null,
+        activa,
         esMaster: lic?.esMaster ?? false,
         codigo: lic?.codigo ?? null,
         fechaActivacion: lic?.fechaActivacion ?? null,
         diasRestantes: dias,
         trialIniciado: trialReg !== null,
         trialVencido: trialReg !== null && dias === 0,
+        plan: lic?.plan ?? (lic?.esMaster ? 'master' : lic ? 'legacy' : null),
+        fechaExpiracion: lic?.fechaExpiracion ?? null,
+        diasLicenciaRestantes,
+        licenciaVencida: !!lic && !activa,
     };
 }
 
