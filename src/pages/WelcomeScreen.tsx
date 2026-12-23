@@ -1,6 +1,6 @@
 import {
     ShoppingCart, Package, Users, BarChart3, Lock, WifiOff,
-    Infinity as InfinityIcon, Gift, KeyRound, ArrowRight, Star, Database, Sparkles,
+    Gift, KeyRound, ArrowRight, Database, Sparkles,
 } from 'lucide-react';
 
 interface WelcomeScreenProps {
@@ -47,7 +47,7 @@ export default function WelcomeScreen({ onComenzarPrueba, onActivarLicencia }: W
                                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
                                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400" />
                             </span>
-                            Oferta de lanzamiento · 40% OFF
+                            CONFIGURACIÓN INICIAL EN MINUTOS
                         </span>
                     </div>
 
@@ -133,32 +133,17 @@ export default function WelcomeScreen({ onComenzarPrueba, onActivarLicencia }: W
                         Ya tengo un código de licencia
                     </button>
 
-                    {/* Prueba social */}
+                    {/* Nota de confianza sin métricas promocionales no verificadas */}
                     <div
-                        className="cc-fade-up mt-6 flex flex-col items-center gap-2"
+                        className="cc-fade-up mt-6 rounded-xl border border-white/10 bg-slate-800/30 px-4 py-3 text-center"
                         style={{ animationDelay: '0.6s' }}
                     >
-                        <div className="flex items-center gap-2">
-                            <div className="flex -space-x-2">
-                                {['MJ', 'CR', 'LP', 'AT'].map((ini, i) => (
-                                    <span
-                                        key={ini}
-                                        className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-slate-900 text-[9px] font-bold text-white ${['bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-violet-500'][i]
-                                            }`}
-                                    >
-                                        {ini}
-                                    </span>
-                                ))}
-                            </div>
-                            <span className="text-xs font-semibold text-slate-400">
-                                +120 negocios ya lo usan
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-0.5">
-                            {[...Array(5)].map((_, i) => (
-                                <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                            ))}
-                        </div>
+                        <p className="text-xs font-semibold text-slate-300">
+                            Empieza con tu primer punto de venta y configura tu negocio paso a paso.
+                        </p>
+                        <p className="mt-1 text-[11px] text-slate-500">
+                            No necesitas crear una cuenta en la nube para comenzar.
+                        </p>
                     </div>
 
                     <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[10px] leading-relaxed text-slate-500">
