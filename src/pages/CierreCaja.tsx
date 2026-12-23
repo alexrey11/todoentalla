@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Wallet,
   TrendingUp,
@@ -71,6 +71,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
   const [montoMovimiento, setMontoMovimiento] = useState('');
   const [conceptoMovimiento, setConceptoMovimiento] = useState('');
   const [guardandoMovimiento, setGuardandoMovimiento] = useState(false);
+  const guardandoMovimientoRef = useRef(false);
 
   const [mostrarMonedas, setMostrarMonedas] = useState(false);
   const [mostrarBilletesBajos, setMostrarBilletesBajos] = useState(false);
@@ -82,6 +83,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
 
   const [generando, setGenerando] = useState<'pdf' | 'compartir' | null>(null);
   const [guardandoCierre, setGuardandoCierre] = useState(false);
+  const guardandoCierreRef = useRef(false);
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
   const [cierreGuardadoId, setCierreGuardadoId] = useState<number | null>(null);
 
@@ -289,7 +291,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
   };
 
   const agregarMovimientoCaja = async () => {
-    if (!pdvActivo?.id || cajaCerrada || guardandoMovimiento) return;
+    if (!pdvActivo?.id || cajaCerrada || guardandoMovimientoRef.current) return;
     const monto = Number(montoMovimiento);
     const concepto = conceptoMovimiento.trim();
     if (!Number.isFinite(monto) || monto <= 0) {
@@ -301,6 +303,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
       return;
     }
 
+    guardandoMovimientoRef.current = true;
     setGuardandoMovimiento(true);
     try {
       const movimiento: MovimientoCaja = {
@@ -314,12 +317,29 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
       };
       const id = await db.movimientosCaja.add(movimiento);
       setMovimientosCaja((prev) => [{ ...movimiento, id }, ...prev]);
-      await registrarLog('caja_movimiento', tipoMovimiento === 'ingreso' ? 'Ingreso manual de efectivo' : 'Retiro manual de efectivo', {
-        usuarioId: usuarioActual.id,
-        usuarioNombre: usuarioActual.nombre,
-        puntoDeVentaId: pdvActivo.id,
-        detalles: 'PDV: ' + pdvActivo.nombre + ' · Importe: $' + monto.toFixed(2) + ' · Concepto: ' + concepto,
-      });
+      try {
+        await registrarLog('caja_movimiento', tipoMovimiento === 'ingreso' ? 'Ingreso manual de efectivo' : 'Retiro manual de efectivo', {
+          usuarioId: usuarioActual.id,
+          usuarioNombre: usuarioActual.nombre,
+          puntoDeVentaId: pdvActivo.id,
+          detalles: 'PDV: ' + pdvActivo.nombre + ' · Importe: 
+      setMontoMovimiento('');
+      setConceptoMovimiento('');
+      toast.ok(tipoMovimiento === 'ingreso' ? 'Ingreso registrado' : 'Retiro registrado', formatCurrency(monto));
+    } catch (e: any) {
+      console.error('[caja] Error registrando movimiento:', e);
+      toast.error('No se pudo registrar el movimiento', e?.message);
+    } finally {
+      guardandoMovimientoRef.current = false;
+      setGuardandoMovimiento(false);
+    }
+  };
+
+ + monto.toFixed(2) + ' · Concepto: ' + concepto,
+        });
+      } catch (errorLog) {
+        console.warn('[caja] Movimiento guardado, pero falló la auditoría:', errorLog);
+      }
       setMontoMovimiento('');
       setConceptoMovimiento('');
       toast.ok(tipoMovimiento === 'ingreso' ? 'Ingreso registrado' : 'Retiro registrado', formatCurrency(monto));
@@ -332,7 +352,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
   };
 
   const confirmarCierre = async () => {
-    if (!pdvActivo?.id || cajaCerrada || guardandoCierre) return;
+    if (!pdvActivo?.id || cajaCerrada || guardandoCierreRef.current) return;
 
     const fondo = Number(fondoInicial || 0);
     const realizadoPor = usuarioActual.nombre;
@@ -346,6 +366,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
       return;
     }
 
+    guardandoCierreRef.current = true;
     setGuardandoCierre(true);
     try {
       const cierreId = await db.cierres.add({
@@ -377,12 +398,16 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
         movimientosCajaIds: movimientosCaja.flatMap((movimiento) => movimiento.id ? [movimiento.id] : []),
       });
 
-      await registrarLog('caja_cerrada', 'Cierre de caja guardado', {
+      try {
+        await registrarLog('caja_cerrada', 'Cierre de caja guardado', {
         usuarioId: usuarioActual.id,
         usuarioNombre: realizadoPor,
         puntoDeVentaId: pdvActivo.id,
         detalles: 'PDV: ' + pdvActivo.nombre + ' · Fondo: $' + fondo.toFixed(2) + ' · Ventas efectivo: $' + resumen.metodos.efectivo.toFixed(2) + ' · Pagos fiados: $' + pagosFiadosEfectivo.toFixed(2) + ' · Gastos efectivo: $' + gastosEfectivo.toFixed(2) + ' · Retiros: $' + retirosValidados.toFixed(2) + ' · Esperado: $' + arqueo.efectivoEsperado.toFixed(2) + ' · Contado: $' + totalContado.toFixed(2) + ' · Diferencia: $' + arqueo.diferencia.toFixed(2),
-      });
+        });
+      } catch (errorLog) {
+        console.warn('[cierre] Cierre guardado, pero falló la auditoría:', errorLog);
+      }
 
       if (!cerrarCaja(pdvActivo.id, realizadoPor, notas.trim() || undefined)) {
         console.warn('[cierre] El registro se guardó, pero no se pudo persistir el estado local de caja.');
@@ -404,6 +429,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
       console.error('[cierre] Error guardando:', e);
       toast.error('Error al guardar', e?.message);
     } finally {
+      guardandoCierreRef.current = false;
       setGuardandoCierre(false);
     }
   };
@@ -1290,12 +1316,16 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
                   toast.error('No se pudo actualizar el estado de la caja. Inténtalo de nuevo.');
                   return;
                 }
-                await registrarLog('caja_reabierta', 'Caja reabierta', {
+                try {
+                  await registrarLog('caja_reabierta', 'Caja reabierta', {
                   usuarioId: usuarioActual.id,
                   usuarioNombre: usuarioActual.nombre,
                   puntoDeVentaId: pdvActivo.id,
                   detalles: 'PDV: ' + pdvActivo.nombre + ' · Motivo: ' + motivoReapertura.trim(),
-                });
+                  });
+                } catch (errorLog) {
+                  console.warn('[caja] Caja reabierta, pero falló la auditoría:', errorLog);
+                }
                 setCajaCerrada(false);
                 setModalReapertura(false);
                 setMotivoReapertura('');
