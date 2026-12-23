@@ -195,30 +195,49 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
           throw new Error('La variante original ya no existe; no se puede actualizar el inventario');
         }
 
-        const stockAnterior = variante ? variante.stockActual : prod.stockActual;
-        const stockNuevo = stockAnterior + cantidad;
         if (variante) {
+          const stockAnterior = variante.stockActual;
+          const stockNuevo = stockAnterior + cantidad;
           await db.productos.update(prod.id!, {
             variantes: (prod.variantes ?? []).map(v => v.id === variante.id ? { ...v, stockActual: stockNuevo } : v),
           });
+          await db.movimientosInventario.add({
+            productoId: prod.id!, productoNombre: prod.nombre, tipo: 'devolucion', cantidad,
+            motivo: `Devolución: ${form.motivo}`, fecha: new Date(), realizadoPor: usuarioActual.nombre,
+            stockAnterior, stockNuevo, puntoDeVentaId: pdvActivo.id,
+            varianteId: variante.id, varianteNombre: variante.nombre,
+          });
+        } else if (prod.esCompuesto && prod.componentes?.length) {
+          // Una venta de producto compuesto consume sus componentes; la devolución debe reponerlos.
+          for (const componente of prod.componentes) {
+            const productoComponente = await db.productos.get(componente.productoId);
+            if (!productoComponente || productoComponente.puntoDeVentaId !== pdvActivo.id ||
+                productoComponente.tieneVariantes || productoComponente.esCompuesto) {
+              throw new Error(`No se puede reponer el componente ${componente.productoNombre}; revisa la receta y el inventario`);
+            }
+            const cantidadRepuesta = componente.cantidad * cantidad;
+            const stockAnterior = productoComponente.stockActual;
+            const stockNuevo = stockAnterior + cantidadRepuesta;
+            await db.productos.update(productoComponente.id!, { stockActual: stockNuevo });
+            await db.movimientosInventario.add({
+              productoId: productoComponente.id!, productoNombre: productoComponente.nombre,
+              tipo: 'devolucion', cantidad: cantidadRepuesta,
+              motivo: `Devolución de ${prod.nombre}: ${form.motivo}`,
+              fecha: new Date(), realizadoPor: usuarioActual.nombre,
+              stockAnterior, stockNuevo, puntoDeVentaId: pdvActivo.id,
+            });
+          }
         } else {
           if (prod.tieneVariantes) throw new Error('La venta no identifica la variante; no se puede sumar al stock general');
+          const stockAnterior = prod.stockActual;
+          const stockNuevo = stockAnterior + cantidad;
           await db.productos.update(prod.id!, { stockActual: stockNuevo });
+          await db.movimientosInventario.add({
+            productoId: prod.id!, productoNombre: prod.nombre, tipo: 'devolucion', cantidad,
+            motivo: `Devolución: ${form.motivo}`, fecha: new Date(), realizadoPor: usuarioActual.nombre,
+            stockAnterior, stockNuevo, puntoDeVentaId: pdvActivo.id,
+          });
         }
-
-        await db.movimientosInventario.add({
-          productoId: prod.id!,
-          productoNombre: prod.nombre,
-          tipo: 'devolucion',
-          cantidad,
-          motivo: `Devolución: ${form.motivo}`,
-          fecha: new Date(),
-          realizadoPor: usuarioActual.nombre,
-          stockAnterior,
-          stockNuevo,
-          puntoDeVentaId: pdvActivo.id,
-          ...(variante ? { varianteId: variante.id, varianteNombre: variante.nombre } : {}),
-        });
 
         await db.devoluciones.add({
           ventaId: ventaActual.id!,
