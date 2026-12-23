@@ -190,6 +190,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
       return;
     }
 
+    const pdvId = pdvActivo.id;
     guardandoRef.current = true;
     setGuardando(true);
     setFormError('');
@@ -213,7 +214,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
           })), 
           total: modalTotal,
           metodoPago: metodoPago,
-          puntoDeVentaId: pdvActivo.id,
+          puntoDeVentaId: pdvId,
           puntoDeVentaNombre: pdvActivo.nombre,
           registradoPor: usuarioActual.nombre,
           registradoPorId: usuarioActual.id!,
@@ -259,7 +260,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
             realizadoPor: usuarioActual.nombre,
             stockAnterior,
             stockNuevo,
-            puntoDeVentaId: pdvActivo.id as number,
+            puntoDeVentaId: pdvId,
             ...(item.varianteId ? { varianteId: item.varianteId, varianteNombre: item.varianteNombre } : {}),
           });
         }
