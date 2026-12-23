@@ -20,14 +20,14 @@ import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, EmptyState, Modal } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
-import { db, stockTotalProducto } from '@/db';
+import { db } from '@/db';
 import type { Venta, Gasto, CierreCaja as Cierre, PagoFiado, MovimientoCaja, LogSeguridad, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { cargarPreferencias, type Preferencias, PREFERENCIAS_DEFAULT } from '@/utils/preferencias';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 import { sonidos } from '@/utils/sonidos';
-import { estaCajaCerrada, reabrirCaja, obtenerEstadoCaja, cerrarCaja } from '@/utils/estadoCaja';
+import { estaCajaCerrada, reabrirCaja, cerrarCaja } from '@/utils/estadoCaja';
 import { guardarArchivo, compartirArchivo } from '@/utils/descargas';
 import { reporteCierreCaja } from '@/utils/reportePDF';
 
@@ -85,7 +85,6 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
   const [guardandoCierre, setGuardandoCierre] = useState(false);
   const guardandoCierreRef = useRef(false);
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
-  const [cierreGuardadoId, setCierreGuardadoId] = useState<number | null>(null);
 
   // ===== CARGA DE DATOS =====
   const cargarDatos = async () => {
@@ -140,7 +139,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
         (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
       );
       setCierresAnteriores(todosCierres.slice(0, 5));
-    } catch (e: any) {
+    } catch (e) {
       console.error('[cierre] Error cargando:', e);
       toast.error('Error al cargar datos');
     } finally {
@@ -334,9 +333,9 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
       setMontoMovimiento('');
       setConceptoMovimiento('');
       toast.ok(tipoMovimiento === 'ingreso' ? 'Ingreso registrado' : 'Retiro registrado', formatCurrency(monto));
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[caja] Error registrando movimiento:', e);
-      toast.error('No se pudo registrar el movimiento', e?.message);
+      toast.error('No se pudo registrar el movimiento', e instanceof Error ? e.message : undefined);
     } finally {
       guardandoMovimientoRef.current = false;
       setGuardandoMovimiento(false);
@@ -420,14 +419,13 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
 
       sonidos.exito();
       toast.ok('Cierre guardado', `Diferencia: $${arqueo.diferencia.toFixed(2)} CUP`);
-      setCierreGuardadoId(cierreId);
       setMostrarModalCierre(false);
       setCajaCerrada(true);
       await cargarDatos();
       limpiarArqueo();
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[cierre] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', e instanceof Error ? e.message : undefined);
     } finally {
       guardandoCierreRef.current = false;
       setGuardandoCierre(false);
@@ -480,9 +478,9 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
       } else if (!res.mensaje.includes('cancelado')) {
         toast.error('Error al guardar PDF', res.mensaje);
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[cierre] Error PDF:', e);
-      toast.error('Error al generar PDF', e?.message);
+      toast.error('Error al generar PDF', e instanceof Error ? e.message : undefined);
     } finally {
       setGenerando(null);
     }
