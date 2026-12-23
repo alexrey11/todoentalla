@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search,
   ScanLine,
@@ -100,6 +100,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const [ultimaVenta, setUltimaVenta] = useState<Venta | null>(null);
   const [ventaParaTicket, setVentaParaTicket] = useState<Venta | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [registrandoVenta, setRegistrandoVenta] = useState(false);
+  const registrandoVentaRef = useRef(false);
 
   // ===== CARGA INICIAL =====
   useEffect(() => {
@@ -276,7 +278,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     (parseFloat(pagoCombinado.efectivo) || 0) +
     (parseFloat(pagoCombinado.tarjeta) || 0) +
     (parseFloat(pagoCombinado.transferencia) || 0);
-  const combinadoCompleto = pagosCombinadosTotal >= montoAPagar && pagosCombinadosTotal > 0;
+  const combinadoCompleto =
+    montoAPagar === 0 || Math.abs(pagosCombinadosTotal - montoAPagar) < 0.01;
 
   const pagoCubierto =
     montoAPagar === 0
@@ -660,6 +663,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   };
 
   const registrarVenta = async (forzarTicket = false) => {
+    // Evita que dos pulsaciones rápidas creen dos ventas iguales.
+    if (registrandoVentaRef.current) return;
+
     if (!pdvActivo?.id) {
       toast.error('Sin punto de venta');
       return;
@@ -677,48 +683,12 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       return;
     }
     if (montoAPagar > 0 && !pagoCubierto) {
-      toast.warn('Pago incompleto', 'Falta cubrir el monto a cobrar');
+      toast.warn('Pago incompleto', 'Revisa el importe recibido o los métodos de pago');
       return;
     }
 
-    try {
-      const productosFrescos = await db.productos
-        .where('puntoDeVentaId')
-        .equals(pdvActivo.id)
-        .toArray();
-
-      const sinStock: string[] = [];
-      carrito.forEach((item) => {
-        const prod = productosFrescos.find((p) => p.id === item.productoId);
-        if (!prod) return;
-        if (prod.esCompuesto) return;
-
-        const stockDisponible = item.varianteId
-          ? prod.variantes?.find((v) => v.id === item.varianteId)?.stockActual ?? 0
-          : stockTotalProducto(prod);
-
-        if (stockDisponible < item.cantidad) {
-          sinStock.push(
-            `${item.productoNombre} (disponible: ${stockDisponible}, en carrito: ${item.cantidad})`
-          );
-        }
-      });
-
-      if (sinStock.length > 0) {
-        toast.error(
-          'Stock cambió',
-          `Revisa: ${sinStock.slice(0, 3).join(', ')}${sinStock.length > 3 ? '…' : ''}`
-        );
-        setProductos(
-          productosFrescos.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto)
-        );
-        return;
-      }
-    } catch (e) {
-      console.error('[nueva-venta] Error validando stock:', e);
-      toast.error('Error al validar stock');
-      return;
-    }
+    registrandoVentaRef.current = true;
+    setRegistrandoVenta(true);
 
     try {
       const metodosPago: MetodoPago[] = [];
@@ -775,94 +745,233 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         puntoDeVentaNombre: pdvActivo.nombre,
       };
 
-      const ventaId = await db.ventas.add(venta);
-
-      for (const item of carrito) {
-        const prod = await db.productos.get(item.productoId);
-        if (!prod) continue;
-
-        if (item.varianteId && prod.variantes) {
-          const variantesActualizadas = prod.variantes.map((v) =>
-            v.id === item.varianteId
-              ? { ...v, stockActual: Math.max(0, v.stockActual - item.cantidad) }
-              : v
+      // Venta, inventario, movimientos y saldo del cliente se confirman juntos.
+      // Si cualquier escritura falla, Dexie revierte toda la operación.
+      const resultado = await db.transaction(
+        'rw',
+        db.ventas,
+        db.productos,
+        db.movimientosInventario,
+        db.clientes,
+        async () => {
+          const productosPdv = await db.productos
+            .where('puntoDeVentaId')
+            .equals(pdvActivo.id)
+            .toArray();
+          const productosPorId = new Map<number, Producto>(
+            productosPdv.map((producto) => [producto.id!, producto])
           );
-          const stockTotal = variantesActualizadas.reduce((s, v) => s + v.stockActual, 0);
-          await db.productos.update(prod.id!, {
-            variantes: variantesActualizadas,
-            stockActual: stockTotal,
-          });
-          await db.movimientosInventario.add({
-            productoId: prod.id!,
-            productoNombre: `${prod.nombre} (${item.varianteNombre})`,
-            tipo: 'salida',
-            cantidad: item.cantidad,
-            motivo: 'Venta',
-            fecha: new Date(),
-            realizadoPor: usuarioActual.nombre,
-            stockAnterior:
-              prod.variantes.find((v) => v.id === item.varianteId)?.stockActual ?? 0,
-            stockNuevo: Math.max(
-              0,
-              (prod.variantes.find((v) => v.id === item.varianteId)?.stockActual ?? 0) -
-              item.cantidad
-            ),
-            puntoDeVentaId: pdvActivo.id,
-            varianteId: item.varianteId,
-            varianteNombre: item.varianteNombre,
-          });
-        } else if (prod.esCompuesto && prod.componentes) {
-          for (const comp of prod.componentes) {
-            const compProd = await db.productos.get(comp.productoId);
-            if (!compProd) continue;
-            const cant = comp.cantidad * item.cantidad;
-            const stockNuevo = Math.max(0, compProd.stockActual - cant);
-            await db.productos.update(compProd.id!, { stockActual: stockNuevo });
-            await db.movimientosInventario.add({
-              productoId: compProd.id!,
-              productoNombre: compProd.nombre,
-              tipo: 'salida',
-              cantidad: cant,
-              motivo: `Consumido en venta de ${prod.nombre}`,
-              fecha: new Date(),
-              realizadoPor: usuarioActual.nombre,
-              stockAnterior: compProd.stockActual,
-              stockNuevo,
-              puntoDeVentaId: pdvActivo.id,
+
+          const obtenerProducto = async (id: number) => {
+            const cacheado = productosPorId.get(id);
+            if (cacheado) return cacheado;
+            const producto = await db.productos.get(id);
+            if (producto) productosPorId.set(id, producto);
+            return producto;
+          };
+
+          const requerimientos = new Map<
+            string,
+            { productoId: number; varianteId?: string; cantidad: number; nombre: string; esVariante: boolean }
+          >();
+          const problemasStock: string[] = [];
+
+          const acumularRequerimiento = (
+            productoId: number,
+            cantidad: number,
+            nombre: string,
+            varianteId?: string
+          ) => {
+            const esVariante = Boolean(varianteId);
+            const key = esVariante
+              ? `variante:${productoId}:${varianteId}`
+              : `producto:${productoId}`;
+            const actual = requerimientos.get(key);
+            requerimientos.set(key, {
+              productoId,
+              varianteId,
+              cantidad: (actual?.cantidad ?? 0) + cantidad,
+              nombre,
+              esVariante,
+            });
+          };
+
+          // Agrupa cantidades repetidas para no validar cada línea contra el
+          // mismo stock completo (incluye ingredientes de productos compuestos).
+          for (const item of carrito) {
+            if (!Number.isFinite(item.cantidad) || item.cantidad <= 0) {
+              problemasStock.push(`${item.productoNombre}: cantidad inválida`);
+              continue;
+            }
+
+            const producto = await obtenerProducto(item.productoId);
+            if (!producto) {
+              problemasStock.push(`${item.productoNombre}: producto no encontrado`);
+              continue;
+            }
+
+            if (item.varianteId) {
+              acumularRequerimiento(
+                producto.id!,
+                item.cantidad,
+                `${producto.nombre} (${item.varianteNombre ?? 'variante'})`,
+                item.varianteId
+              );
+            } else if (producto.esCompuesto && producto.componentes?.length) {
+              for (const componente of producto.componentes) {
+                const productoComponente = await obtenerProducto(componente.productoId);
+                if (!productoComponente) {
+                  problemasStock.push(`${componente.productoNombre}: componente no encontrado`);
+                  continue;
+                }
+                acumularRequerimiento(
+                  productoComponente.id!,
+                  componente.cantidad * item.cantidad,
+                  productoComponente.nombre
+                );
+              }
+            } else if (producto.tieneVariantes) {
+              problemasStock.push(`${producto.nombre}: selecciona una variante`);
+            } else if (!producto.esCompuesto) {
+              acumularRequerimiento(producto.id!, item.cantidad, producto.nombre);
+            }
+          }
+
+          for (const requerimiento of requerimientos.values()) {
+            const producto = await obtenerProducto(requerimiento.productoId);
+            const variante = requerimiento.esVariante
+              ? producto?.variantes?.find((v) => v.id === requerimiento.varianteId)
+              : undefined;
+            const disponible = requerimiento.esVariante
+              ? variante?.stockActual ?? 0
+              : producto?.stockActual ?? 0;
+
+            if (!producto || disponible + 0.000001 < requerimiento.cantidad) {
+              problemasStock.push(
+                `${requerimiento.nombre} (disponible: ${disponible}, necesario: ${requerimiento.cantidad})`
+              );
+            }
+          }
+
+          if (problemasStock.length > 0) {
+            return { ventaId: null as number | null, problemasStock };
+          }
+
+          const ventaId = await db.ventas.add(venta);
+
+          for (const item of carrito) {
+            const producto = await db.productos.get(item.productoId);
+            if (!producto) throw new Error(`No se encontró el producto ${item.productoNombre}`);
+
+            if (item.varianteId) {
+              const variante = producto.variantes?.find((v) => v.id === item.varianteId);
+              if (!variante) throw new Error(`No se encontró la variante de ${producto.nombre}`);
+
+              const stockNuevoVariante = variante.stockActual - item.cantidad;
+              const variantesActualizadas = producto.variantes!.map((v) =>
+                v.id === item.varianteId ? { ...v, stockActual: stockNuevoVariante } : v
+              );
+              const stockTotal = variantesActualizadas.reduce((s, v) => s + v.stockActual, 0);
+
+              await db.productos.update(producto.id!, {
+                variantes: variantesActualizadas,
+                stockActual: stockTotal,
+              });
+              await db.movimientosInventario.add({
+                productoId: producto.id!,
+                productoNombre: `${producto.nombre} (${item.varianteNombre})`,
+                tipo: 'salida',
+                cantidad: item.cantidad,
+                motivo: 'Venta',
+                fecha: new Date(),
+                realizadoPor: usuarioActual.nombre,
+                stockAnterior: variante.stockActual,
+                stockNuevo: stockNuevoVariante,
+                puntoDeVentaId: pdvActivo.id,
+                varianteId: item.varianteId,
+                varianteNombre: item.varianteNombre,
+              });
+            } else if (producto.esCompuesto && producto.componentes) {
+              for (const componente of producto.componentes) {
+                const productoComponente = await db.productos.get(componente.productoId);
+                if (!productoComponente) {
+                  throw new Error(`No se encontró el componente ${componente.productoNombre}`);
+                }
+                const cantidadConsumida = componente.cantidad * item.cantidad;
+                const stockNuevo = productoComponente.stockActual - cantidadConsumida;
+
+                await db.productos.update(productoComponente.id!, { stockActual: stockNuevo });
+                await db.movimientosInventario.add({
+                  productoId: productoComponente.id!,
+                  productoNombre: productoComponente.nombre,
+                  tipo: 'salida',
+                  cantidad: cantidadConsumida,
+                  motivo: `Consumido en venta de ${producto.nombre}`,
+                  fecha: new Date(),
+                  realizadoPor: usuarioActual.nombre,
+                  stockAnterior: productoComponente.stockActual,
+                  stockNuevo,
+                  puntoDeVentaId: pdvActivo.id,
+                });
+              }
+            } else {
+              const stockNuevo = producto.stockActual - item.cantidad;
+              await db.productos.update(producto.id!, { stockActual: stockNuevo });
+              await db.movimientosInventario.add({
+                productoId: producto.id!,
+                productoNombre: producto.nombre,
+                tipo: 'salida',
+                cantidad: item.cantidad,
+                motivo: 'Venta',
+                fecha: new Date(),
+                realizadoPor: usuarioActual.nombre,
+                stockAnterior: producto.stockActual,
+                stockNuevo,
+                puntoDeVentaId: pdvActivo.id,
+              });
+            }
+          }
+
+          if (fiadoNum > 0 && clienteSeleccionado?.id) {
+            const clienteActual = await db.clientes.get(clienteSeleccionado.id);
+            if (!clienteActual) throw new Error('No se encontró el cliente seleccionado');
+            await db.clientes.update(clienteActual.id!, {
+              saldoPendiente: clienteActual.saldoPendiente + fiadoNum,
             });
           }
-        } else {
-          await db.productos.update(prod.id!, {
-            stockActual: Math.max(0, prod.stockActual - item.cantidad),
-          });
-          await db.movimientosInventario.add({
-            productoId: prod.id!,
-            productoNombre: prod.nombre,
-            tipo: 'salida',
-            cantidad: item.cantidad,
-            motivo: 'Venta',
-            fecha: new Date(),
-            realizadoPor: usuarioActual.nombre,
-            stockAnterior: prod.stockActual,
-            stockNuevo: Math.max(0, prod.stockActual - item.cantidad),
-            puntoDeVentaId: pdvActivo.id,
-          });
+
+          return { ventaId, problemasStock: [] as string[] };
         }
+      );
+
+      if (!resultado.ventaId) {
+        toast.error(
+          'Stock insuficiente o actualizado',
+          `Revisa: ${resultado.problemasStock.slice(0, 3).join(', ')}${resultado.problemasStock.length > 3 ? '…' : ''}`
+        );
+        const productosActualizados = await db.productos
+          .where('puntoDeVentaId')
+          .equals(pdvActivo.id)
+          .toArray();
+        setProductos(productosActualizados.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto));
+        return;
       }
 
-      if (fiadoNum > 0 && clienteSeleccionado) {
-        await db.clientes.update(clienteSeleccionado.id!, {
-          saldoPendiente: clienteSeleccionado.saldoPendiente + fiadoNum,
+      const ventaId = resultado.ventaId;
+
+      // El registro de auditoría no debe convertir una venta ya confirmada
+      // en un falso error de cobro si falla por separado.
+      try {
+        await registrarLog('backup_exportado', `Venta #${ventaId} registrada`, {
+          usuarioId: usuarioActual.id,
+          usuarioNombre: usuarioActual.nombre,
+          detalles: `Total: $${total.toFixed(2)}${fiadoNum > 0 ? ` (Fiado: $${fiadoNum.toFixed(2)})` : ''}`,
         });
+      } catch (errorLog) {
+        console.warn('[nueva-venta] No se pudo registrar la auditoría de la venta:', errorLog);
       }
 
-      await registrarLog('backup_exportado', `Venta #${ventaId} registrada`, {
-        usuarioId: usuarioActual.id,
-        usuarioNombre: usuarioActual.nombre,
-        detalles: `Total: $${total.toFixed(2)}${fiadoNum > 0 ? ` (Fiado: $${fiadoNum.toFixed(2)})` : ''}`,
-      });
-
-      const ventaGuardada = await db.ventas.get(ventaId);
+      const ventaGuardada: Venta = { ...venta, id: ventaId };
 
       sonidos.exito();
       toast.ok(
@@ -870,21 +979,29 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         `$${total.toFixed(2)} CUP${vuelto > 0 ? ` · Vuelto: $${vuelto.toFixed(2)}` : ''}${fiadoNum > 0 ? ` · Fiado: $${fiadoNum.toFixed(2)}` : ''}`
       );
 
-      const prods = await db.productos
-        .where('puntoDeVentaId')
-        .equals(pdvActivo.id)
-        .toArray();
-      setProductos(prods.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto));
+      try {
+        const productosActualizados = await db.productos
+          .where('puntoDeVentaId')
+          .equals(pdvActivo.id)
+          .toArray();
+        setProductos(productosActualizados.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto));
+      } catch (errorRecarga) {
+        console.warn('[nueva-venta] No se pudo actualizar la lista de productos:', errorRecarga);
+      }
 
-      setUltimaVenta(ventaGuardada ?? null);
+      setUltimaVenta(ventaGuardada);
       setPaso('confirmacion');
 
-      if ((forzarTicket || prefs.ticketAutomatico) && ventaGuardada) {
+      if ((forzarTicket || prefs.ticketAutomatico)) {
         setVentaParaTicket(ventaGuardada);
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[nueva-venta] Error registrando:', e);
-      toast.error('Error al registrar venta', e?.message);
+      const mensaje = e instanceof Error ? e.message : 'Error inesperado';
+      toast.error('Error al registrar venta', mensaje);
+    } finally {
+      registrandoVentaRef.current = false;
+      setRegistrandoVenta(false);
     }
   };
 
@@ -1467,7 +1584,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               <Button
                 size="lg"
                 variant="secondary"
-                disabled={!puedeRegistrar}
+                disabled={!puedeRegistrar || registrandoVenta}
+                loading={registrandoVenta}
                 onClick={() => registrarVenta(true)}
                 aria-label="Facturar e imprimir"
               >
@@ -1475,7 +1593,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               </Button>
               <Button
                 size="lg"
-                disabled={!puedeRegistrar}
+                disabled={!puedeRegistrar || registrandoVenta}
+                loading={registrandoVenta}
                 onClick={() => registrarVenta(false)}
                 leftIcon={<Check className="w-5 h-5" />}
                 className="whitespace-nowrap"
