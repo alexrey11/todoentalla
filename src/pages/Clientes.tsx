@@ -21,10 +21,9 @@ import {
   Clock,
   ShoppingBag,
   History,
-  Store,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
+import { Card, Button, Badge, Input, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db } from '@/db';
@@ -82,7 +81,7 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
       setClientes(cls.sort((a, b) => a.nombre.localeCompare(b.nombre)));
       setVentas(vts);
       setPagosFiados(pgs);
-    } catch (e: any) {
+    } catch (error: unknown) {
       console.error('[clientes] Error recargando:', e);
       toast.error('Error al cargar clientes');
     }
@@ -210,9 +209,9 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
       }
       await recargar();
       setModalCliente(false);
-    } catch (e: any) {
+    } catch (error: unknown) {
       console.error('[clientes] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', error instanceof Error ? error.message : undefined);
     } finally {
       setGuardando(false);
     }
@@ -252,9 +251,9 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
       toast.ok('Cliente eliminado', cli.nombre);
       await recargar();
       setDeleteId(null);
-    } catch (e: any) {
+    } catch (error: unknown) {
       console.error('[clientes] Error eliminando:', e);
-      toast.error('Error al eliminar', e?.message);
+      toast.error('Error al eliminar', error instanceof Error ? error.message : undefined);
     }
   };
 
@@ -341,9 +340,9 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
         actual ? { ...actual, saldoPendiente: nuevoSaldo } : actual
       );
       setModalPago(false);
-    } catch (e: any) {
+    } catch (error: unknown) {
       console.error('[clientes] Error en pago:', e);
-      toast.error('Error al registrar pago', e?.message);
+      toast.error('Error al registrar pago', error instanceof Error ? error.message : undefined);
       await recargar();
     } finally {
       registrandoPagoRef.current = false;
