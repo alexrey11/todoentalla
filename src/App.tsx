@@ -284,6 +284,37 @@ function App() {
     };
   }, [usuarioActual, prefs.autoLogoutMinutos]);
 
+  // ===== VENCIMIENTO EN TIEMPO DE EJECUCIÓN =====
+  // No mantener una sesión abierta indefinidamente si vence el plan o la prueba.
+  useEffect(() => {
+    if (!usuarioActual || estado !== 'app') return;
+
+    let comprobando = false;
+    const comprobarAcceso = async () => {
+      if (comprobando) return;
+      comprobando = true;
+      try {
+        const info = await obtenerInfoLicencia();
+        const puedeContinuar = info.activa || (info.trialIniciado && info.diasRestantes > 0);
+        if (!puedeContinuar) {
+          setUsuarioActual(null);
+          setActivePage('dashboard');
+          setMostrarLoginKiosco(false);
+          setEstado('bloqueado');
+        }
+      } catch (error) {
+        // Un fallo temporal de lectura no debe cerrar la sesión de forma inesperada.
+        console.warn('[licencia] No se pudo comprobar el vencimiento:', error);
+      } finally {
+        comprobando = false;
+      }
+    };
+
+    void comprobarAcceso();
+    const intervalo = window.setInterval(comprobarAcceso, 60_000);
+    return () => window.clearInterval(intervalo);
+  }, [usuarioActual, estado]);
+
   // ===== VALIDAR PERMISOS DEL VENDEDOR =====
   useEffect(() => {
     if (!usuarioActual || usuarioActual.rol !== 'vendedor') return;
