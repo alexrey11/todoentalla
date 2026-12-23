@@ -1167,7 +1167,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           usuarioId: usuarioActual.id,
           usuarioNombre: usuarioActual.nombre,
           puntoDeVentaId: pdvId,
-          detalles: `Total: ${total.toFixed(2)}${fiadoNum > 0 ? ` (Fiado: $${fiadoNum.toFixed(2)})` : ''}`,
+          detalles: `Total: $${total.toFixed(2)}${fiadoNum > 0 ? ` (Fiado: $${fiadoNum.toFixed(2)})` : ''}`,
         });
       } catch (errorLog) {
         console.warn('[nueva-venta] No se pudo registrar la auditoría de la venta:', errorLog);
