@@ -93,11 +93,11 @@ export default function WelcomeScreen({ onComenzarPrueba, onActivarLicencia }: W
                         className="cc-fade-up mb-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-xl border border-white/10 bg-slate-800/30 px-4 py-3 text-[11px] font-semibold text-slate-300 md:text-xs"
                         style={{ animationDelay: '0.4s' }}
                     >
-                        <span className="flex items-center gap-1.5"><Lock className="h-3.5 w-3.5 text-emerald-400" /> Pago único</span>
+                        <span className="flex items-center gap-1.5"><KeyRound className="h-3.5 w-3.5 text-emerald-400" /> Activación por código</span>
                         <span className="h-3 w-px bg-white/10" />
                         <span className="flex items-center gap-1.5"><WifiOff className="h-3.5 w-3.5 text-emerald-400" /> Sin internet</span>
                         <span className="h-3 w-px bg-white/10" />
-                        <span className="flex items-center gap-1.5"><InfinityIcon className="h-3.5 w-3.5 text-emerald-400" /> Licencia de por vida</span>
+                        <span className="flex items-center gap-1.5"><Database className="h-3.5 w-3.5 text-emerald-400" /> Datos en tu dispositivo</span>
                     </div>
 
                     {/* CTA principal */}
