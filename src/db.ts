@@ -612,7 +612,7 @@ export class CuentaClaraDB extends Dexie {
             await tx.table('devoluciones').toCollection().modify({ puntoDeVentaId: pdvId });
             await tx.table('movimientosInventario').toCollection().modify({ puntoDeVentaId: pdvId });
             await tx.table('cierres').toCollection().modify({ puntoDeVentaId: pdvId, puntoDeVentaNombre: '🏪 Principal' });
-            await tx.table('usuarios').toCollection().modify((u: any) => { u.puntosDeVentaIds = [pdvId]; });
+            await tx.table('usuarios').toCollection().modify(u => { u.puntosDeVentaIds = [pdvId]; });
         });
 
         this.version(12).stores({
