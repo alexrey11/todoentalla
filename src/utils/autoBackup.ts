@@ -37,7 +37,7 @@ async function recolectarDatos() {
     return {
         _meta: {
             app: 'TodoenTalla',
-            version: 1,
+            version: 2,
             fecha: new Date().toISOString(),
             auto: true,
         },
@@ -68,9 +68,10 @@ export async function runAutoBackup(): Promise<{ ok: boolean; reason?: string; p
     if (!Capacitor.isNativePlatform()) return { ok: false, reason: 'solo nativo' };
 
     try {
-        const ultimo = localStorage.getItem(CLAVE_ULTIMO);
+        let ultimo: string | null = null;
+        try { ultimo = localStorage.getItem(CLAVE_ULTIMO); } catch { /* continuar sin preferencia local */ }
         const ahora = Date.now();
-        if (ultimo && ahora - Number(ultimo) < INTERVALO_MS) {
+        if (ultimo && Number.isFinite(Number(ultimo)) && ahora - Number(ultimo) < INTERVALO_MS) {
             return { ok: false, reason: 'demasiado pronto' };
         }
 
@@ -80,7 +81,7 @@ export async function runAutoBackup(): Promise<{ ok: boolean; reason?: string; p
         const nombre = `auto_${fecha}.json`;
 
         const destino = await escribirBackupPrivado(nombre, json);
-        localStorage.setItem(CLAVE_ULTIMO, String(ahora));
+        try { localStorage.setItem(CLAVE_ULTIMO, String(ahora)); } catch { /* el backup ya quedó guardado */ }
 
         console.log(`[auto-backup] Guardado en ${destino}: ${CARPETA}/${nombre}`);
         return { ok: true, path: `${CARPETA}/${nombre} (${destino})` };
