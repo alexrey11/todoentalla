@@ -5,7 +5,11 @@ type Respuesta =
   | { ok: true; nombresHojas: string[]; hojas: Record<string, string[][]> }
   | { ok: false; error: string };
 
-const contexto = self as unknown as DedicatedWorkerGlobalScope;
+const contexto = self as unknown as {
+  onmessage: ((event: MessageEvent<Solicitud>) => void) | null;
+  postMessage: (message: Respuesta) => void;
+  close: () => void;
+};
 
 contexto.onmessage = (event: MessageEvent<Solicitud>) => {
   try {
