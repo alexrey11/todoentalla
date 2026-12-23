@@ -17,6 +17,7 @@ type SpeechRecognitionLike = {
     onerror: ((event: SpeechRecognitionErrorLike) => void) | null;
     onend: (() => void) | null;
     start: () => void;
+    stop: () => void;
 };
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 type WindowWithSpeechRecognition = Window & {
