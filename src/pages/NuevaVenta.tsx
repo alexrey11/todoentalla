@@ -897,6 +897,17 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               problemasStock.push(`${producto.nombre}: pertenece a otro punto de venta`);
               continue;
             }
+            if (!permiteFracciones(producto.unidadMedida) && !Number.isInteger(item.cantidad)) {
+              problemasStock.push(`${producto.nombre}: debe venderse en unidades enteras`);
+              continue;
+            }
+            if (
+              producto.esCompuesto &&
+              (!producto.componentes?.length || producto.tieneVariantes)
+            ) {
+              problemasStock.push(`${producto.nombre}: receta vacía o incompatible con variantes`);
+              continue;
+            }
 
             if (item.varianteId) {
               acumularRequerimiento(
@@ -914,6 +925,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 }
                 if (productoComponente.puntoDeVentaId !== pdvId) {
                   problemasStock.push(`${productoComponente.nombre}: componente de otro punto de venta`);
+                  continue;
+                }
+                if (!Number.isFinite(componente.cantidad) || componente.cantidad <= 0) {
+                  problemasStock.push(`${productoComponente.nombre}: cantidad de receta inválida`);
                   continue;
                 }
                 if (productoComponente.tieneVariantes) {
