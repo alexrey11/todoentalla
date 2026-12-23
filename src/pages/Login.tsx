@@ -254,7 +254,7 @@ export default function Login({ onLogin }: LoginProps) {
       // Crear el primer usuario y asociarlo al PDV inicial en una sola transacción.
       // App ya prepara un PDV principal al arrancar; reutilizarlo evita duplicados.
       const nuevo = await db.transaction('rw', db.puntosDeVenta, db.usuarios, async () => {
-        let pdv = await db.puntosDeVenta.filter(p => p.activo).first();
+        const pdv = await db.puntosDeVenta.filter(p => p.activo).first();
         let pdvId = pdv?.id;
         if (!pdvId) {
           pdvId = await db.puntosDeVenta.add({
