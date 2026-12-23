@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   History,
   Search,
@@ -21,11 +21,12 @@ import { Card, Button, Badge, Input, Select, EmptyState, Modal } from '@/compone
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db, stockTotalProducto } from '@/db';
-import type { Venta } from '@/db';
+import type { Venta, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 import TicketPreview from '@/components/TicketPreview';
+import { calcularDesgloseReembolso, reintegrarStockItemVenta } from '@/utils/reintegrarStockVenta';
 
 type EstadoVenta = 'completada' | 'cancelada' | 'devuelta' | 'error';
 
@@ -46,7 +47,7 @@ const metodoIcon: Record<string, typeof CreditCard> = {
   fiado: Users,
 };
 
-export function HistorialVentas() {
+export function HistorialVentas({ usuarioActual }: { usuarioActual: Usuario }) {
   const { pdvActivo, modoTodos } = usePDV();
 
   const [ventas, setVentas] = useState<Venta[]>([]);
@@ -69,6 +70,7 @@ export function HistorialVentas() {
   const [razonDevolucion, setRazonDevolucion] = useState('');
 
   const [procesando, setProcesando] = useState(false);
+  const procesandoRef = useRef(false);
 
   // ===== CARGA =====
   const recargar = async () => {
@@ -135,110 +137,20 @@ export function HistorialVentas() {
 
   // ===== CANCELAR VENTA =====
   const cancelarVenta = async () => {
-    if (!modalCancelar) return;
+    if (!modalCancelar || procesandoRef.current) return;
+    if (usuarioActual.rol !== 'admin' && usuarioActual.rol !== 'jefe') {
+      toast.error('Acción restringida', 'Solo un administrador o jefe puede cancelar ventas.');
+      return;
+    }
     if (!razonCancelacion.trim()) {
       toast.warn('Motivo requerido');
       return;
     }
 
+    const venta = modalCancelar.venta;
+    procesandoRef.current = true;
     setProcesando(true);
     try {
-      const venta = modalCancelar.venta;
-      const items = venta.items ?? [];
-
-      // 🛡️ Transacción: reintegrar stock + ajustar fiado + cambiar estado
-      await db.transaction(
-        'rw',
-        db.ventas,
-        db.productos,
-        db.clientes,
-        db.movimientosInventario,
-        async () => {
-          // 1) Reintegrar stock
-          for (const item of items) {
-            const prod = await db.productos.get(item.productoId);
-            if (!prod) continue;
-
-            // Variantes
-            if (item.varianteId && prod.variantes) {
-              const variantesAct = prod.variantes.map((v) =>
-                v.id === item.varianteId
-                  ? { ...v, stockActual: v.stockActual + item.cantidad }
-                  : v
-              );
-              const stockTotal = variantesAct.reduce((s, v) => s + v.stockActual, 0);
-              await db.productos.update(prod.id!, {
-                variantes: variantesAct,
-                stockActual: stockTotal,
-              });
-            } else {
-              await db.productos.update(prod.id!, {
-                stockActual: prod.stockActual + item.cantidad,
-              });
-            }
-
-            // Movimiento
-            await db.movimientosInventario.add({
-              productoId: prod.id!,
-              productoNombre: item.productoNombre,
-              tipo: 'entrada',
-              cantidad: item.cantidad,
-              motivo: `Cancelación venta #${venta.id}`,
-              fecha: new Date(),
-              realizadoPor: 'Admin',
-              stockAnterior: prod.stockActual,
-              stockNuevo: prod.stockActual + item.cantidad,
-              puntoDeVentaId: venta.puntoDeVentaId,
-            });
-          }
-
-          // 2) Si es fiado, restar del saldo
-          if (venta.esFiado && venta.clienteId) {
-            const cli = await db.clientes.get(venta.clienteId);
-            if (cli) {
-              await db.clientes.update(venta.clienteId, {
-                saldoPendiente: Math.max(0, cli.saldoPendiente - venta.total),
-              });
-            }
-          }
-
-          // 3) Cambiar estado
-          await db.ventas.update(venta.id!, {
-            estado: 'cancelada',
-            notaCancelacion: razonCancelacion.trim(),
-          });
-        }
-      );
-
-      await registrarLog('usuario_eliminado', `Venta #${venta.id} cancelada`, {
-        detalles: `Total: $${venta.total.toFixed(2)} · Motivo: ${razonCancelacion}`,
-      });
-
-      toast.ok('Venta cancelada', `#${venta.id} · Stock reintegrado`);
-      await recargar();
-      setModalCancelar(null);
-      setRazonCancelacion('');
-    } catch (e: any) {
-      console.error('[historial] Error cancelando:', e);
-      toast.error('Error al cancelar', e?.message);
-    } finally {
-      setProcesando(false);
-    }
-  };
-
-  // ===== DEVOLVER VENTA =====
-  const devolverVenta = async () => {
-    if (!modalDevolver) return;
-    if (!razonDevolucion.trim()) {
-      toast.warn('Motivo requerido');
-      return;
-    }
-
-    setProcesando(true);
-    try {
-      const venta = modalDevolver.venta;
-      const items = venta.items ?? [];
-
       await db.transaction(
         'rw',
         db.ventas,
@@ -247,83 +159,205 @@ export function HistorialVentas() {
         db.devoluciones,
         db.movimientosInventario,
         async () => {
-          // 1) Reintegrar stock + crear devolución por cada item
-          for (const item of items) {
-            const prod = await db.productos.get(item.productoId);
-            if (!prod) continue;
+          const ventaActual = await db.ventas.get(venta.id!);
+          if (!ventaActual || ventaActual.estado !== 'completada') {
+            throw new Error('La venta ya no está disponible para cancelar');
+          }
+          if (pdvActivo?.id && ventaActual.puntoDeVentaId !== pdvActivo.id) {
+            throw new Error('La venta no pertenece al punto de venta seleccionado');
+          }
 
-            if (item.varianteId && prod.variantes) {
-              const variantesAct = prod.variantes.map((v) =>
-                v.id === item.varianteId
-                  ? { ...v, stockActual: v.stockActual + item.cantidad }
-                  : v
-              );
-              const stockTotal = variantesAct.reduce((s, v) => s + v.stockActual, 0);
-              await db.productos.update(prod.id!, {
-                variantes: variantesAct,
-                stockActual: stockTotal,
-              });
-            } else {
-              await db.productos.update(prod.id!, {
-                stockActual: prod.stockActual + item.cantidad,
-              });
-            }
+          const devolucionesExistentes = await db.devoluciones.where('ventaId').equals(ventaActual.id!).toArray();
+          if (devolucionesExistentes.length > 0) {
+            throw new Error('Esta venta ya tiene devoluciones parciales. Usa el flujo de devoluciones para completar el proceso.');
+          }
+
+          const items = ventaActual.items ?? [];
+          const subtotalVenta = items.reduce((suma, item) => suma + item.subtotal, 0);
+          let fiadoAjustar = 0;
+
+          for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
+            const item = items[itemIndex];
+            const montoItem = subtotalVenta > 0
+              ? item.subtotal * (ventaActual.total / subtotalVenta)
+              : 0;
+            const desgloseReembolso = calcularDesgloseReembolso(ventaActual, montoItem);
+            fiadoAjustar += desgloseReembolso.fiado;
+
+            await reintegrarStockItemVenta(
+              item,
+              ventaActual,
+              'entrada',
+              `Cancelación de venta #${ventaActual.id}: ${razonCancelacion.trim()}`,
+              usuarioActual.nombre
+            );
 
             await db.devoluciones.add({
-              ventaId: venta.id!,
+              ventaId: ventaActual.id!,
+              itemIndex,
               productoId: item.productoId,
               productoNombre: item.productoNombre,
+              ...(item.varianteId ? { varianteId: item.varianteId, varianteNombre: item.varianteNombre } : {}),
               cantidad: item.cantidad,
-              motivo: razonDevolucion.trim(),
+              motivo: `Cancelación: ${razonCancelacion.trim()}`,
               fecha: new Date(),
-              realizadoPor: 'Admin',
-              montoReembolsado: item.subtotal,
-              puntoDeVentaId: venta.puntoDeVentaId,
-            });
-
-            await db.movimientosInventario.add({
-              productoId: prod.id!,
-              productoNombre: item.productoNombre,
-              tipo: 'devolucion',
-              cantidad: item.cantidad,
-              motivo: `Devolución venta #${venta.id}`,
-              fecha: new Date(),
-              realizadoPor: 'Admin',
-              stockAnterior: prod.stockActual,
-              stockNuevo: prod.stockActual + item.cantidad,
-              puntoDeVentaId: venta.puntoDeVentaId,
+              realizadoPor: usuarioActual.nombre,
+              montoReembolsado: montoItem,
+              desgloseReembolso,
+              puntoDeVentaId: ventaActual.puntoDeVentaId,
             });
           }
 
-          // 2) Si es fiado, restar del saldo
-          if (venta.esFiado && venta.clienteId) {
-            const cli = await db.clientes.get(venta.clienteId);
-            if (cli) {
-              await db.clientes.update(venta.clienteId, {
-                saldoPendiente: Math.max(0, cli.saldoPendiente - venta.total),
+          if (ventaActual.clienteId && fiadoAjustar > 0) {
+            const cliente = await db.clientes.get(ventaActual.clienteId);
+            if (cliente) {
+              await db.clientes.update(cliente.id!, {
+                saldoPendiente: Math.max(0, cliente.saldoPendiente - Math.min(cliente.saldoPendiente, fiadoAjustar)),
               });
             }
           }
 
-          // 3) Cambiar estado
-          await db.ventas.update(venta.id!, {
-            estado: 'devuelta',
+          await db.ventas.update(ventaActual.id!, {
+            estado: 'cancelada',
+            notaCancelacion: razonCancelacion.trim(),
           });
         }
       );
 
-      await registrarLog('usuario_editado', `Venta #${venta.id} devuelta`, {
-        detalles: `Total: $${venta.total.toFixed(2)} · Motivo: ${razonDevolucion}`,
+      await registrarLog('venta_cancelada', `Venta #${venta.id} cancelada`, {
+        usuarioId: usuarioActual.id,
+        usuarioNombre: usuarioActual.nombre,
+        puntoDeVentaId: venta.puntoDeVentaId,
+        detalles: `Total: $${venta.total.toFixed(2)} · Motivo: ${razonCancelacion.trim()}`,
       });
 
-      toast.ok('Devolución registrada', `#${venta.id} · Stock reintegrado`);
+      toast.ok('Venta cancelada', `#${venta.id} · Stock y reembolso registrados`);
+      await recargar();
+      setModalCancelar(null);
+      setRazonCancelacion('');
+    } catch (e: unknown) {
+      console.error('[historial] Error cancelando:', e);
+      toast.error('Error al cancelar', e instanceof Error ? e.message : undefined);
+    } finally {
+      procesandoRef.current = false;
+      setProcesando(false);
+    }
+  };
+
+  // ===== DEVOLVER VENTA =====
+  const devolverVenta = async () => {
+    if (!modalDevolver || procesandoRef.current) return;
+    if (usuarioActual.rol !== 'admin' && usuarioActual.rol !== 'jefe') {
+      toast.error('Acción restringida', 'Solo un administrador o jefe puede devolver ventas desde el historial.');
+      return;
+    }
+    if (!razonDevolucion.trim()) {
+      toast.warn('Motivo requerido');
+      return;
+    }
+
+    const venta = modalDevolver.venta;
+    procesandoRef.current = true;
+    setProcesando(true);
+    try {
+      await db.transaction(
+        'rw',
+        db.ventas,
+        db.productos,
+        db.clientes,
+        db.devoluciones,
+        db.movimientosInventario,
+        async () => {
+          const ventaActual = await db.ventas.get(venta.id!);
+          if (!ventaActual || ventaActual.estado !== 'completada') {
+            throw new Error('La venta ya no está disponible para devolver');
+          }
+          if (pdvActivo?.id && ventaActual.puntoDeVentaId !== pdvActivo.id) {
+            throw new Error('La venta no pertenece al punto de venta seleccionado');
+          }
+
+          const items = ventaActual.items ?? [];
+          const devolucionesVenta = await db.devoluciones.where('ventaId').equals(ventaActual.id!).toArray();
+          const subtotalVenta = items.reduce((suma, item) => suma + item.subtotal, 0);
+          let fiadoAjustar = 0;
+          let cantidadDevueltaEnEstaOperacion = 0;
+
+          for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
+            const item = items[itemIndex];
+            const yaDevuelto = devolucionesVenta
+              .filter((devolucion) => devolucion.itemIndex !== undefined
+                ? devolucion.itemIndex === itemIndex
+                : devolucion.productoId === item.productoId && devolucion.varianteId === item.varianteId)
+              .reduce((suma, devolucion) => suma + devolucion.cantidad, 0);
+            const pendiente = Math.max(0, item.cantidad - yaDevuelto);
+            if (pendiente <= 1e-9) continue;
+
+            const itemPendiente = { ...item, cantidad: pendiente };
+            const subtotalDevuelto = item.cantidad > 0 ? item.subtotal * (pendiente / item.cantidad) : 0;
+            const montoReembolsado = subtotalVenta > 0
+              ? subtotalDevuelto * (ventaActual.total / subtotalVenta)
+              : 0;
+            const desgloseReembolso = calcularDesgloseReembolso(ventaActual, montoReembolsado);
+            fiadoAjustar += desgloseReembolso.fiado;
+
+            await reintegrarStockItemVenta(
+              itemPendiente,
+              ventaActual,
+              'devolucion',
+              `Devolución de venta #${ventaActual.id}: ${razonDevolucion.trim()}`,
+              usuarioActual.nombre
+            );
+
+            await db.devoluciones.add({
+              ventaId: ventaActual.id!,
+              itemIndex,
+              productoId: item.productoId,
+              productoNombre: item.productoNombre,
+              ...(item.varianteId ? { varianteId: item.varianteId, varianteNombre: item.varianteNombre } : {}),
+              cantidad: pendiente,
+              motivo: razonDevolucion.trim(),
+              fecha: new Date(),
+              realizadoPor: usuarioActual.nombre,
+              montoReembolsado,
+              desgloseReembolso,
+              puntoDeVentaId: ventaActual.puntoDeVentaId,
+            });
+            cantidadDevueltaEnEstaOperacion += pendiente;
+          }
+
+          if (cantidadDevueltaEnEstaOperacion <= 0) {
+            throw new Error('Todos los artículos de esta venta ya fueron devueltos');
+          }
+
+          if (ventaActual.clienteId && fiadoAjustar > 0) {
+            const cliente = await db.clientes.get(ventaActual.clienteId);
+            if (cliente) {
+              await db.clientes.update(cliente.id!, {
+                saldoPendiente: Math.max(0, cliente.saldoPendiente - Math.min(cliente.saldoPendiente, fiadoAjustar)),
+              });
+            }
+          }
+
+          await db.ventas.update(ventaActual.id!, { estado: 'devuelta' });
+        }
+      );
+
+      await registrarLog('venta_devuelta', `Venta #${venta.id} devuelta`, {
+        usuarioId: usuarioActual.id,
+        usuarioNombre: usuarioActual.nombre,
+        puntoDeVentaId: venta.puntoDeVentaId,
+        detalles: `Total: $${venta.total.toFixed(2)} · Motivo: ${razonDevolucion.trim()}`,
+      });
+
+      toast.ok('Devolución registrada', `#${venta.id} · Stock y reembolso registrados`);
       await recargar();
       setModalDevolver(null);
       setRazonDevolucion('');
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[historial] Error devolviendo:', e);
-      toast.error('Error al devolver', e?.message);
+      toast.error('Error al devolver', e instanceof Error ? e.message : undefined);
     } finally {
+      procesandoRef.current = false;
       setProcesando(false);
     }
   };
