@@ -193,8 +193,11 @@ export interface Venta {
 export interface Devolucion {
     id?: number;
     ventaId: number;
+    itemIndex?: number;
     productoId: number;
     productoNombre: string;
+    varianteId?: string;
+    varianteNombre?: string;
     cantidad: number;
     motivo: string;
     fecha: Date;
