@@ -266,7 +266,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
             <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center">
               <Package className="w-5 h-5 text-slate-400" />
             </div>
-            <span className="text-xs text-slate-400">Total productos</span>
+            <span className="text-xs text-slate-400">Artículos y variantes</span>
           </div>
           <p className="text-xl font-semibold text-white tabular-nums">{resumen.total}</p>
         </Card>
@@ -325,7 +325,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
 
       {/* Tabla de conteo */}
       <Card padding="sm" className="mt-4">
-        {productosVisibles.length > 0 ? (
+        {filasFiltradas.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -338,19 +338,22 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {productosVisibles.map((p) => {
-                  const diff = getDiferencia(p);
-                  const valorFila = filas[p.id!] ?? '';
+                {filasFiltradas.map((fila) => {
+                  const p = fila.producto;
+                  const diff = getDiferencia(fila);
+                  const valorFila = filas[fila.key] ?? '';
                   return (
-                    <tr key={p.id} className="hover:bg-white/5 transition-colors duration-100">
+                    <tr key={fila.key} className="hover:bg-white/5 transition-colors duration-100">
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center shrink-0">
                             <Package className="w-4 h-4 text-slate-500" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-slate-100 truncate">{p.nombre}</p>
-                            <p className="text-xs text-slate-500 tabular-nums">{p.codigoBarras}</p>
+                            <p className="text-sm font-medium text-slate-100 truncate">
+                              {p.nombre}{fila.varianteNombre ? ` · ${fila.varianteNombre}` : ''}
+                            </p>
+                            <p className="text-xs text-slate-500 tabular-nums">{fila.codigoBarras}</p>
                           </div>
                         </div>
                       </td>
@@ -358,17 +361,18 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
                         <span className="text-xs text-slate-400">{getNombreCategoria(p.categoriaId)}</span>
                       </td>
                       <td className="py-3 px-3 text-right">
-                        <span className="text-sm font-medium text-slate-200 tabular-nums">{p.stockActual}</span>
+                        <span className="text-sm font-medium text-slate-200 tabular-nums">{fila.stockActual}</span>
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex justify-center">
                           <Input
                             type="number"
                             value={valorFila}
-                            onChange={(e) => actualizarConteo(p.id!, e.target.value)}
+                            onChange={(e) => actualizarConteo(fila.key, e.target.value)}
                             placeholder="—"
                             className="w-20 text-center tabular-nums"
                             min="0"
+                            step={p.permiteFracciones ? 'any' : 1}
                           />
                         </div>
                       </td>
