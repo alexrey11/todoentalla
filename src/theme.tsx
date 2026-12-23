@@ -64,7 +64,6 @@ export function MetricCard({
     label,
     value,
     sub,
-    tile,
 }: {
     icon: string;
     label: string;
