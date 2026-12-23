@@ -409,6 +409,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     for (const item of items) {
       const prod = productos.find((p) => p.id === item.productoId);
       if (!prod) continue;
+      if (prod.tieneVariantes) {
+        noAgregados.push(`${prod.nombre} (elige una variante)`);
+        continue;
+      }
 
       const cantidadSolicitada = Number(item.cantidad);
       const permiteFraccion = permiteFracciones(prod.unidadMedida);
@@ -482,7 +486,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       sonidos.agregar();
     }
     if (noAgregados.length > 0) {
-      toast.warn('Sin stock o cantidad inválida', `No se agregaron: ${noAgregados.join(', ')}`);
+      toast.warn('Algunos productos no se agregaron', `${noAgregados.join(', ')}`);
     }
   };
 
