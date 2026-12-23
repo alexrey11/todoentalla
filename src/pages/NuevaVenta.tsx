@@ -106,7 +106,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   useEffect(() => {
     (async () => {
       try {
-        const [cats, clis, tasasData, p] = await Promise.all([
+        const [cats, clis, p] = await Promise.all([
           db.categorias.toArray(),
           db.clientes.toArray(),
           cargarPreferencias(),
