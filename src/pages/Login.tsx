@@ -244,7 +244,7 @@ export default function Login({ onLogin }: LoginProps) {
       error(`El PIN debe tener ${prefs.pinLongitud} dígitos`);
       return;
     }
-    const pinRepetido = /^(\\d)\\1+$/.test(wizardPin);
+    const pinRepetido = /^(\d)\1+$/.test(wizardPin);
     const pinAscendente = wizardPin.split('').every((d, i, a) => i === 0 || Number(d) === Number(a[i - 1]) + 1);
     const pinDescendente = wizardPin.split('').every((d, i, a) => i === 0 || Number(d) === Number(a[i - 1]) - 1);
     if (pinRepetido || pinAscendente || pinDescendente) {
