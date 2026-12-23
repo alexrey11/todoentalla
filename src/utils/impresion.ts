@@ -283,28 +283,27 @@ export function generarTextoPlanoTicket(datos: DatosTicket): string {
     const tieneImpuesto = venta.impuestoMonto && venta.impuestoMonto > 0;
     const totalFinal = venta.totalConImpuesto ?? venta.total;
     if (totalDescuento > 0) {
-        texto += 'Subtotal: 
-        texto += 'Descuento: -
+        texto += 'Subtotal: $' + subtotal.toFixed(2) + '\n';
+        texto += 'Descuento: -$' + totalDescuento.toFixed(2) + '\n';
     }
     if (tieneImpuesto) {
-        texto += 'Base: 
-        texto += 'Impuesto (' + venta.impuestoPorcentaje + '%): +
+        texto += 'Base: $' + baseImponible.toFixed(2) + '\n';
+        texto += 'Impuesto (' + venta.impuestoPorcentaje + '%): +$' + venta.impuestoMonto!.toFixed(2) + '\n';
     }
     texto += `\x1B\x45\x01`;
-    texto += 'TOTAL: 
+    texto += 'TOTAL: $' + totalFinal.toFixed(2) + ' CUP\n';
     texto += `\x1B\x45\x00`;
     texto += `${lineaDoble}\n`;
-
     (venta.metodosPago || []).forEach(mp => {
         const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
         texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
     });
-    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += 'VUELTO: 
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += 'VUELTO: $' + venta.vueltoCUP.toFixed(2) + '\n';
     if (venta.esFiado) {
         const montoFiado = (venta.metodosPago || [])
             .filter(mp => mp.tipo === 'fiado')
             .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
-        texto += '\n*** VENTA FIADA: 
+        texto += '\n*** VENTA FIADA: $' + montoFiado.toFixed(2) + ' ***\n';
     }
     texto += `${lineaDoble}\n`;
     texto += `\x1B\x61\x01`;
