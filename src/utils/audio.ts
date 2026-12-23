@@ -8,7 +8,7 @@ function getContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (audioContext) return audioContext;
     try {
-        const Ctx = (window.AudioContext || (window as any).webkitAudioContext);
+        const Ctx = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!Ctx) return null;
         audioContext = new Ctx();
         return audioContext;
