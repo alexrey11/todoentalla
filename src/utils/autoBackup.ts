@@ -10,41 +10,23 @@ const INTERVALO_MS = 7 * 24 * 60 * 60 * 1000; // 7 días
 const CARPETA = 'backups';
 
 async function recolectarDatos() {
-    const [
-        categorias, productos, ventas, clientes, usuarios, tasasCambio,
-        puntosDeVenta, proveedores, compras, gastos, movimientosInventario,
-        cierres, devoluciones, cotizaciones, pagosFiados, movimientosCaja, logsSeguridad,
-    ] = await Promise.all([
-        db.categorias.toArray(),
-        db.productos.toArray(),
-        db.ventas.toArray(),
-        db.clientes.toArray(),
-        db.usuarios.toArray(),
-        db.tasasCambio.toArray(),
-        db.puntosDeVenta.toArray(),
-        db.proveedores.toArray(),
-        db.compras.toArray(),
-        db.gastos.toArray(),
-        db.movimientosInventario.toArray(),
-        db.cierres.toArray(),
-        db.devoluciones.toArray(),
-        db.cotizaciones.toArray(),
-        db.pagosFiados.toArray(),
-        db.movimientosCaja.toArray(),
-        db.logsSeguridad.toArray(),
-    ]);
+    const tablas = db.tables;
+    return db.transaction('r', ...tablas, async () => {
+        const datos: Record<string, unknown> = {};
+        for (const tabla of tablas) {
+            datos[tabla.name] = await tabla.toArray();
+        }
 
-    return {
-        _meta: {
-            app: 'TodoenTalla',
-            version: 2,
-            fecha: new Date().toISOString(),
-            auto: true,
-        },
-        categorias, productos, ventas, clientes, usuarios, tasasCambio,
-        puntosDeVenta, proveedores, compras, gastos, movimientosInventario,
-        cierres, devoluciones, cotizaciones, pagosFiados, movimientosCaja, logsSeguridad,
-    };
+        return {
+            _meta: {
+                app: 'TodoenTalla',
+                version: 3,
+                fecha: new Date().toISOString(),
+                auto: true,
+            },
+            ...datos,
+        };
+    });
 }
 
 async function escribirBackupPrivado(nombre: string, data: string): Promise<string> {
