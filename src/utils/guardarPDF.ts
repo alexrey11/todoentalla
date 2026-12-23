@@ -89,8 +89,7 @@ export async function guardarPDF({
             } catch (shareErr: unknown) {
                 // Si el usuario canceló el diálogo, no es un error real
                 const esCancelado =
-                    shareErr?.message?.toLowerCase().includes('cancel') ||
-                    shareErr?.message?.toLowerCase().includes('abort');
+                    shareErr instanceof Error && /cancel|abort/i.test(shareErr.message);
                 if (!esCancelado) {
                     console.warn('[guardarPDF] Error al compartir:', shareErr);
                 }
