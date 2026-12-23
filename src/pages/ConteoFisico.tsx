@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   ClipboardCheck,
   Save,
@@ -95,13 +95,13 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
     }];
   }), [productos]);
 
-  const getDiferencia = (fila: FilaConteo): number | null => {
+  const getDiferencia = useCallback((fila: FilaConteo): number | null => {
     const valor = filas[fila.key];
     if (valor === undefined || valor.trim() === '') return null;
     const fisico = Number(valor);
     if (!Number.isFinite(fisico) || fisico < 0) return null;
     return fisico - fila.stockActual;
-  };
+  }, [filas]);
 
   const filasFiltradas = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();
@@ -118,7 +118,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
       if (filtroDiferencia === 'sobrante') return diff !== null && diff > 0;
       return true;
     });
-  }, [filasConteo, search, filtroCategoria, filtroDiferencia, filas]);
+  }, [filasConteo, search, filtroCategoria, filtroDiferencia, filas, getDiferencia]);
 
   const resumen = useMemo(() => {
     let conDiferencia = 0;
@@ -135,7 +135,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
       }
     });
     return { total: filasConteo.length, contados, conDiferencia, totalAjustes };
-  }, [filas, filasConteo]);
+  }, [filas, filasConteo, getDiferencia]);
 
   const actualizarConteo = (key: string, valor: string) => {
     setFilas((prev) => ({ ...prev, [key]: valor }));
