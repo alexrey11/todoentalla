@@ -203,40 +203,55 @@ export function imprimirTicket(datos: DatosTicket): void {
     const html = generarHTMLTicket(datos);
     const iframe = document.createElement('iframe');
 
-    // 🛠️ FIX: El iframe DEBE tener tamaño real (aunque esté fuera de pantalla) 
-    // para que Android WebView calcule bien la altura y no corte el ticket.
+    iframe.setAttribute('title', 'Documento de impresión de ticket');
+    iframe.setAttribute('aria-hidden', 'true');
     iframe.style.position = 'fixed';
     iframe.style.left = '-9999px';
     iframe.style.top = '0';
     iframe.style.width = '80mm';
     iframe.style.height = '100vh';
     iframe.style.border = 'none';
+    iframe.style.visibility = 'hidden';
     document.body.appendChild(iframe);
 
     const doc = iframe.contentDocument || iframe.contentWindow?.document;
     if (!doc) {
-        document.body.removeChild(iframe);
-        alert('No se pudo generar el ticket');
+        iframe.remove();
+        alert('No se pudo generar el ticket. Puedes copiarlo o usar RawBT en Android.');
         return;
     }
+
     doc.open();
     doc.write(html);
     doc.close();
 
-    // Le damos medio segundo para que el WebView procese el HTML
-    setTimeout(() => {
+    let limpieza: ReturnType<typeof setTimeout> | undefined;
+    const limpiar = () => {
+        if (limpieza) clearTimeout(limpieza);
+        iframe.remove();
+    };
+
+    const intentarImprimir = () => {
         try {
-            iframe.contentWindow?.focus();
-            iframe.contentWindow?.print();
-        } catch (e) {
-            console.error('[impresion] Error:', e);
-            alert('No se pudo abrir el diálogo de impresión');
-        } finally {
-            setTimeout(() => {
-                if (document.body.contains(iframe)) document.body.removeChild(iframe);
-            }, 5000);
+            const ventana = iframe.contentWindow;
+            if (!ventana) throw new Error('Ventana de impresión no disponible');
+            ventana.focus();
+            ventana.print();
+            limpieza = setTimeout(limpiar, 15000);
+        } catch (error) {
+            console.error('[impresion] Error:', error);
+            limpiar();
+            alert('No se pudo abrir la impresión del ticket. En Android puedes usar RawBT o copiar el ticket.');
         }
-    }, 500);
+    };
+
+    iframe.onload = () => {
+        // Dar tiempo a WebView/Chrome a calcular estilos y tamaño del rollo.
+        setTimeout(intentarImprimir, 350);
+    };
+
+    // srcDoc/HTML write puede disparar load antes o después de asignar onload.
+    setTimeout(intentarImprimir, 700);
 }
 
 export function generarTextoPlanoTicket(datos: DatosTicket): string {
