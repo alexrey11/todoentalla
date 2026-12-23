@@ -254,6 +254,7 @@ export interface CierreCaja {
     gastosEfectivo?: number;
     totalPiezas?: number;
     denominaciones?: Record<number, number>;
+    movimientosCajaIds?: number[];
 }
 
 /** Movimiento manual de efectivo registrado durante una jornada de caja. */
