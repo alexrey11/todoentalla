@@ -101,6 +101,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const [cargando, setCargando] = useState(true);
   const [registrandoVenta, setRegistrandoVenta] = useState(false);
   const registrandoVentaRef = useRef(false);
+  const ultimoEscaneoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ===== CARGA INICIAL =====
   useEffect(() => {
@@ -184,6 +185,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       window.dispatchEvent(
         new CustomEvent('carrito-actualizado', { detail: { count: 0 } })
       );
+      if (ultimoEscaneoTimeoutRef.current) {
+        clearTimeout(ultimoEscaneoTimeoutRef.current);
+      }
     };
   }, []);
 
@@ -752,7 +756,13 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     } catch (e) {
       console.error('[nueva-venta] Error escaneo:', e);
     }
-    setTimeout(() => setUltimoEscaneo(null), 3000);
+    if (ultimoEscaneoTimeoutRef.current) {
+      clearTimeout(ultimoEscaneoTimeoutRef.current);
+    }
+    ultimoEscaneoTimeoutRef.current = setTimeout(() => {
+      setUltimoEscaneo(null);
+      ultimoEscaneoTimeoutRef.current = null;
+    }, 3000);
   };
 
   // ===== PAGO =====
