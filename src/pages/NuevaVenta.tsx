@@ -894,7 +894,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 realizadoPor: usuarioActual.nombre,
                 stockAnterior: variante.stockActual,
                 stockNuevo: stockNuevoVariante,
-                puntoDeVentaId: pdvActivo.id,
+                puntoDeVentaId: pdvId,
                 varianteId: item.varianteId,
                 varianteNombre: item.varianteNombre,
               });
@@ -918,7 +918,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   realizadoPor: usuarioActual.nombre,
                   stockAnterior: productoComponente.stockActual,
                   stockNuevo,
-                  puntoDeVentaId: pdvActivo.id,
+                  puntoDeVentaId: pdvId,
                 });
               }
             } else {
@@ -934,7 +934,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 realizadoPor: usuarioActual.nombre,
                 stockAnterior: producto.stockActual,
                 stockNuevo,
-                puntoDeVentaId: pdvActivo.id,
+                puntoDeVentaId: pdvId,
               });
             }
           }
@@ -958,7 +958,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         );
         const productosActualizados = await db.productos
           .where('puntoDeVentaId')
-          .equals(pdvActivo.id)
+          .equals(pdvId)
           .toArray();
         setProductos(productosActualizados.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto));
         return;
@@ -989,7 +989,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       try {
         const productosActualizados = await db.productos
           .where('puntoDeVentaId')
-          .equals(pdvActivo.id)
+          .equals(pdvId)
           .toArray();
         setProductos(productosActualizados.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto));
       } catch (errorRecarga) {
