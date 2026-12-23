@@ -45,28 +45,17 @@ async function recolectarDatos() {
     };
 }
 
-async function escribirConFallback(nombre: string, data: string): Promise<string> {
-    // Intentar Documents (visible al usuario en algunos dispositivos)
-    try {
-        await Filesystem.writeFile({
-            path: `${CARPETA}/${nombre}`,
-            data,
-            directory: Directory.Documents,
-            encoding: Encoding.UTF8,
-            recursive: true,
-        });
-        return 'documents';
-    } catch {
-        // Fallback a Data (app-privada, siempre funciona)
-        await Filesystem.writeFile({
-            path: `${CARPETA}/${nombre}`,
-            data,
-            directory: Directory.Data,
-            encoding: Encoding.UTF8,
-            recursive: true,
-        });
-        return 'data';
-    }
+async function escribirBackupPrivado(nombre: string, data: string): Promise<string> {
+    // El backup incluye usuarios, PIN y datos de clientes: no debe quedar
+    // en Documents, donde otras aplicaciones pueden acceder al archivo.
+    await Filesystem.writeFile({
+        path: `${CARPETA}/${nombre}`,
+        data,
+        directory: Directory.Data,
+        encoding: Encoding.UTF8,
+        recursive: true,
+    });
+    return 'data';
 }
 
 /**
@@ -88,7 +77,7 @@ export async function runAutoBackup(): Promise<{ ok: boolean; reason?: string; p
         const fecha = new Date().toISOString().split('T')[0];
         const nombre = `auto_${fecha}.json`;
 
-        const destino = await escribirConFallback(nombre, json);
+        const destino = await escribirBackupPrivado(nombre, json);
         localStorage.setItem(CLAVE_ULTIMO, String(ahora));
 
         console.log(`[auto-backup] Guardado en ${destino}: ${CARPETA}/${nombre}`);
