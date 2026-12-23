@@ -200,7 +200,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
 
       await db.transaction('rw', db.compras, db.productos, db.movimientosInventario, async () => {
         const compraData: any = {
-          fecha: new Date(fecha),
+          fecha: new Date(`${fecha}T12:00:00`),
           proveedorId: prov.id!,
           proveedorNombre: prov.nombre,
           items: items.map(i => ({
@@ -251,7 +251,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
             tipo: 'compra',
             cantidad: item.cantidad,
             motivo: `Compra a ${prov.nombre} (#${compraId})`,
-            fecha: new Date(fecha),
+            fecha: new Date(`${fecha}T12:00:00`),
             realizadoPor: usuarioActual.nombre,
             stockAnterior,
             stockNuevo,
