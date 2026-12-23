@@ -191,6 +191,8 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
           throw new Error('El producto no existe en este punto de venta; no se registró la devolución');
         }
         const variante = itemActual.varianteId ? prod.variantes?.find(v => v.id === itemActual.varianteId) : undefined;
+        const recetaDeVenta = itemActual.componentes ?? prod.componentes;
+        const eraCompuesto = itemActual.esCompuesto ?? prod.esCompuesto;
         if (itemActual.varianteId && (!prod.tieneVariantes || !variante)) {
           throw new Error('La variante original ya no existe; no se puede actualizar el inventario');
         }
@@ -207,9 +209,10 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
             stockAnterior, stockNuevo, puntoDeVentaId: pdvActivo.id,
             varianteId: variante.id, varianteNombre: variante.nombre,
           });
-        } else if (prod.esCompuesto && prod.componentes?.length) {
-          // Una venta de producto compuesto consume sus componentes; la devolución debe reponerlos.
-          for (const componente of prod.componentes) {
+        } else if (eraCompuesto) {
+          // Reponer la receta guardada en la venta, no una receta que pudo cambiar después.
+          if (!recetaDeVenta?.length) throw new Error('La venta no conserva la receta original; no se modificó el inventario');
+          for (const componente of recetaDeVenta) {
             const productoComponente = await db.productos.get(componente.productoId);
             if (!productoComponente || productoComponente.puntoDeVentaId !== pdvActivo.id ||
                 productoComponente.tieneVariantes || productoComponente.esCompuesto) {
