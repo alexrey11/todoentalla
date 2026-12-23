@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   RotateCcw,
   Plus,
@@ -14,7 +14,7 @@ import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
-import { db } from '@/db';
+import { db, permiteFracciones } from '@/db';
 import type { Venta, Producto, Devolucion, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
@@ -54,6 +54,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false);
 
   const [form, setForm] = useState({
     ventaId: '',
@@ -88,16 +89,19 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
     return devoluciones.filter(d => d.puntoDeVentaId === pdvActivo.id);
   }, [devoluciones, pdvActivo, modoTodos]);
 
-  const ventasDisponibles = useMemo(() => {
-    const ventasConDevolucion = new Set(devoluciones.map((d) => d.ventaId));
-    return ventas
-      .filter(
-        (v) =>
-          (!pdvActivo || v.puntoDeVentaId === pdvActivo.id) &&
-          !ventasConDevolucion.has(v.id!)
-      )
-      .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
-  }, [ventas, devoluciones, pdvActivo]);
+  const cantidadDevuelta = (ventaId: number, item: NonNullable<Venta['items']>[number], itemIndex: number) =>
+    devoluciones.filter(d => d.ventaId === ventaId && (
+      d.itemIndex !== undefined
+        ? d.itemIndex === itemIndex
+        : d.productoId === item.productoId && d.varianteId === item.varianteId
+    )).reduce((total, d) => total + d.cantidad, 0);
+
+  const cantidadDisponible = (venta: Venta, item: NonNullable<Venta['items']>[number], itemIndex: number) =>
+    Math.max(0, item.cantidad - cantidadDevuelta(venta.id!, item, itemIndex));
+
+  const ventasDisponibles = useMemo(() => ventas
+    .filter(v => (!pdvActivo || v.puntoDeVentaId === pdvActivo.id) && !!v.items?.some((item, idx) => cantidadDisponible(v, item, idx) > 0))
+    .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()), [ventas, devoluciones, pdvActivo]);
 
   const ventaSeleccionada = useMemo(
     () => ventas.find((v) => v.id === Number(form.ventaId)),
@@ -109,14 +113,16 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
     return ventaSeleccionada.items[parseInt(form.itemIndex, 10)] ?? null;
   }, [ventaSeleccionada, form.itemIndex]);
 
-  const formValido =
-    form.ventaId &&
-    form.itemIndex !== '' &&
-    itemSeleccionado &&
-    form.cantidad &&
-    parseInt(form.cantidad, 10) > 0 &&
-    parseInt(form.cantidad, 10) <= itemSeleccionado.cantidad &&
-    form.motivo;
+  const itemIndexSeleccionado = form.itemIndex === '' ? -1 : Number(form.itemIndex);
+  const cantidadDisponibleSeleccionada = ventaSeleccionada && itemSeleccionado && itemIndexSeleccionado >= 0
+    ? cantidadDisponible(ventaSeleccionada, itemSeleccionado, itemIndexSeleccionado)
+    : 0;
+  const cantidadSolicitada = Number(form.cantidad);
+  const formValido = !!form.ventaId && form.itemIndex !== '' && !!itemSeleccionado &&
+    Number.isFinite(cantidadSolicitada) && cantidadSolicitada > 0 &&
+    cantidadSolicitada <= cantidadDisponibleSeleccionada &&
+    (itemSeleccionado?.permiteFracciones !== false || permiteFracciones(itemSeleccionado?.unidadMedida) || Number.isInteger(cantidadSolicitada)) &&
+    !!form.motivo;
 
   const devolucionesFiltradas = useMemo(() => {
     let lista = devolucionesPDV;
@@ -394,7 +400,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
                 <option value="">Seleccionar producto…</option>
                 {ventaSeleccionada.items.map((item, idx) => (
                   <option key={idx} value={String(idx)}>
-                    {item.productoNombre} — {item.cantidad} u — {formatCurrency(item.precioUnitario)} CUP/u
+                    {item.productoNombre}{item.varianteNombre ? ` · ${item.varianteNombre}` : ''} — Pendiente: {cantidadDisponible(ventaSeleccionada, item, idx)} de {item.cantidad} u — {formatCurrency(item.precioUnitario)} CUP/u
                   </option>
                 ))}
               </Select>
@@ -412,11 +418,12 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
                     onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
                     placeholder="0"
                     min="1"
-                    max={itemSeleccionado.cantidad}
+                    max={cantidadDisponibleSeleccionada}
+                    step={itemSeleccionado.permiteFracciones !== false && permiteFracciones(itemSeleccionado.unidadMedida) ? 'any' : 1}
                     className="tabular-nums"
                     autoFocus
                   />
-                  <p className="text-xs text-slate-500 mt-1.5">Máximo: {itemSeleccionado.cantidad} u.</p>
+                  <p className="text-xs text-slate-500 mt-1.5">Pendiente: {cantidadDisponibleSeleccionada} u.</p>
                 </div>
                 <div>
                   <label className="text-xs text-slate-400 mb-1.5 block">Motivo</label>
