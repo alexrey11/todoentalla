@@ -2210,7 +2210,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
                 }
 
                 const itemsCarrito: ItemParaCarrito[] = resueltos.map(r => ({
-                    productoId: r.producto.id,
+                    productoId: r.producto.id!,
                     cantidad: r.cantidad,
                 }));
 
