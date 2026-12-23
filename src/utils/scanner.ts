@@ -6,6 +6,9 @@
 let buffer = '';
 let ultimaTeclaTiempo = 0;
 let ultimoCaracterTiempo = 0;
+let secuenciaRapida = true;
+let campoEditableOrigen: HTMLInputElement | HTMLTextAreaElement | null = null;
+let valorOriginalCampo = '';
 const VELOCIDAD_MINIMA_MS = 50;
 const PAUSA_REINICIO_MS = 100;
 const MIN_CODIGO = 3;
@@ -30,6 +33,9 @@ function limpiarBuffer(): void {
   buffer = '';
   ultimaTeclaTiempo = 0;
   ultimoCaracterTiempo = 0;
+  secuenciaRapida = true;
+  campoEditableOrigen = null;
+  valorOriginalCampo = '';
 }
 
 function notificarCodigo(codigo: string): void {
@@ -38,11 +44,21 @@ function notificarCodigo(codigo: string): void {
   listeners.forEach((listener) => listener(limpio));
 }
 
-function esCampoEditable(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  return target.matches('input, textarea, select') ||
-    Boolean(target.closest('[contenteditable="true"], [data-scanner-ignore="true"]'));
+function obtenerCampoEditable(target: EventTarget | null): HTMLInputElement | HTMLTextAreaElement | null {
+  if (!(target instanceof HTMLElement) || target.closest('[data-scanner-ignore="true"]')) return null;
+  if (target instanceof HTMLTextAreaElement) return target;
+  if (target instanceof HTMLInputElement && ['text', 'search'].includes(target.type)) return target;
+  return null;
+}
+
+function restaurarCampoEditable(): void {
+  if (!campoEditableOrigen) return;
+  const setter = Object.getOwnPropertyDescriptor(
+    campoEditableOrigen instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype,
+    'value'
+  )?.set;
+  setter?.call(campoEditableOrigen, valorOriginalCampo);
+  campoEditableOrigen.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 function crearCampoCaptura(): HTMLInputElement {
@@ -99,9 +115,19 @@ export function iniciarEscuchaBluetooth(): () => void {
       return;
     }
 
-    if (e.key.length !== 1 || targetEsCampo && !vieneDelCampoScanner) return;
+    if (e.key.length !== 1) return;
+    if (e.target instanceof HTMLElement &&
+      e.target.closest('[contenteditable="true"], [data-scanner-ignore="true"]')) {
+      limpiarBuffer();
+      return;
+    }
 
     const intervalo = ahora - ultimaTeclaTiempo;
+    if (buffer.length > 0 && intervalo >= VELOCIDAD_MINIMA_MS) secuenciaRapida = false;
+    if (buffer.length === 0 && campoActual) {
+      campoEditableOrigen = campoActual;
+      valorOriginalCampo = campoActual.value;
+    }
     ultimaTeclaTiempo = ahora;
     buffer += e.key;
 
