@@ -73,7 +73,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const [search, setSearch] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState<string | 'todas'>('todas');
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
-  const [descuentoGlobal, setDescuentoGlobal] = useState(0);
+  const [descuentoGlobalPorcentaje, setDescuentoGlobalPorcentaje] = useState(0);
   const [clienteId, setClienteId] = useState<number | ''>('');
   const [montoFiado, setMontoFiado] = useState('');
   const [notas, setNotas] = useState('');
@@ -272,6 +272,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   );
 
   const subtotal = carrito.reduce((s, item) => s + item.subtotal, 0);
+  const descuentoGlobal = (subtotal * descuentoGlobalPorcentaje) / 100;
   const baseImponible = Math.max(0, subtotal - descuentoGlobal);
   const impuestoPct = pdvActivo?.impuestoPorcentaje ?? 0;
   const impuesto = Math.round(baseImponible * (impuestoPct / 100));
@@ -335,7 +336,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   const seleccionarCliente = (nuevoClienteId: number | '') => {
     const nuevoCliente = clientes.find((cliente) => cliente.id === nuevoClienteId) ?? null;
-    const porcentajeDescuentoGlobal = subtotal > 0 ? descuentoGlobal / subtotal : 0;
     const carritoActualizado = carrito.map((item) => {
       const producto = productos.find((p) => p.id === item.productoId);
       if (!producto) return item;
@@ -357,7 +357,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
     setClienteId(nuevoClienteId);
     setCarrito(carritoActualizado);
-    setDescuentoGlobal(nuevoSubtotal * porcentajeDescuentoGlobal);
   };
 
   const agregarAlCarrito = (producto: Producto, variante?: VarianteProducto): boolean => {
@@ -664,7 +663,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   const limpiarCarrito = () => {
     setCarrito([]);
-    setDescuentoGlobal(0);
+    setDescuentoGlobalPorcentaje(0);
     setClienteId('');
     setMontoFiado('');
     setEfectivoRecibido('');
@@ -813,6 +812,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         items: carrito,
         total,
         subtotalSinDescuento: subtotal,
+        descuentoGlobalPorcentaje: descuentoGlobalPorcentaje || undefined,
         descuentoGlobalMonto: descuentoGlobal || undefined,
         impuestoPorcentaje: impuestoPct || undefined,
         impuestoMonto: impuesto || undefined,
@@ -2333,7 +2333,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               <button
                 key={pct}
                 onClick={() => {
-                  setDescuentoGlobal((subtotal * pct) / 100);
+                  setDescuentoGlobalPorcentaje(pct);
                   setModalDescuentoGlobal(false);
                 }}
                 className="rounded-lg border border-white/10 bg-slate-800/60 py-3 text-sm font-medium text-slate-100 hover:border-blue-500/40 transition-colors"
