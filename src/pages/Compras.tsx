@@ -73,7 +73,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
       setCompras(c.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()));
       setProveedores(p.sort((a, b) => a.nombre.localeCompare(b.nombre)));
       setProductos(prods.filter(prod => !prod.esCompuesto));
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[compras] Error:', e);
       toast.error('Error al cargar datos');
     }
@@ -283,9 +283,9 @@ export function Compras({ usuarioActual }: ComprasProps) {
       await recargar();
       setModalOpen(false);
 
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[compras] Error guardando:', e);
-      setFormError(e?.message || 'Error al registrar la compra');
+      setFormError((e instanceof Error ? e.message : String(e)) || 'Error al registrar la compra');
     } finally {
       guardandoRef.current = false;
       setGuardando(false);
