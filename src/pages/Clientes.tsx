@@ -275,6 +275,7 @@ export function Clientes() {
       toast.error('Selecciona un punto de venta para registrar el cobro');
       return;
     }
+    const pdvId = pdvActivo.id;
 
     const monto = Number(pagoForm.monto);
     if (!Number.isFinite(monto) || monto <= 0) {
@@ -316,7 +317,7 @@ export function Clientes() {
           fecha: new Date(),
           realizadoPor: 'Admin',
           realizadoPorId: 0,
-          puntoDeVentaId: pdvActivo.id,
+          puntoDeVentaId: pdvId,
           notas: pagoForm.notas.trim() || undefined,
         });
       });
