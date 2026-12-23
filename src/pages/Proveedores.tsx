@@ -11,8 +11,8 @@ import {
   User,
 } from 'lucide-react';
 import { PageHeader } from '@/layout/PageHeader';
-import { Card, Button, Badge, Input, Modal, EmptyState } from '@/components/ui';
-import { cn } from '@/utils/cn';
+import { Card, Button, Input, Modal, EmptyState } from '@/components/ui';
+
 import { db } from '@/db';
 import type { Proveedor, Usuario } from '@/db';
 import { toast } from '@/utils/toast';
