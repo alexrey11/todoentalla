@@ -103,6 +103,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const [registrandoVenta, setRegistrandoVenta] = useState(false);
   const registrandoVentaRef = useRef(false);
   const ultimoEscaneoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const procesarCodigoEscaneadoRef = useRef<(codigo: string) => void>(() => {});
 
   // ===== CARGA INICIAL =====
   useEffect(() => {
@@ -246,13 +247,12 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   // ===== ESCÁNER USB / BLUETOOTH HID (lector teclado) =====
   useEffect(() => {
     const cleanup = iniciarEscuchaBluetooth();
-    const unsub = onScanBluetooth((codigo) => procesarCodigoEscaneado(codigo));
+    const unsub = onScanBluetooth((codigo) => procesarCodigoEscaneadoRef.current(codigo));
     return () => {
-      if (typeof cleanup === 'function') cleanup();
+      cleanup();
       unsub();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productos, carrito]);
+  }, []);
 
   // ===== ESCUCHAR A CLARA =====
   useEffect(() => {
@@ -787,6 +787,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       ultimoEscaneoTimeoutRef.current = null;
     }, 3000);
   };
+  procesarCodigoEscaneadoRef.current = procesarCodigoEscaneado;
 
   // ===== PAGO =====
   const iniciarPago = () => {
