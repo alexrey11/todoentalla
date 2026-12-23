@@ -236,9 +236,10 @@ export async function obtenerInfoLicencia(): Promise<{
     let dias: number;
     if (trialReg) {
         const fecha = new Date(trialReg.fecha);
-        const usados = isNaN(fecha.getTime())
-            ? DIAS_PRUEBA + 1   // registro corrupto → tratamos como vencido
-            : Math.floor((Date.now() - fecha.getTime()) / 86_400_000);
+        const diferencia = Date.now() - fecha.getTime();
+        const usados = !Number.isFinite(fecha.getTime()) || diferencia < 0
+            ? DIAS_PRUEBA + 1   // fecha inválida o reloj atrasado → prueba vencida
+            : Math.floor(diferencia / 86_400_000);
         dias = Math.max(0, DIAS_PRUEBA - usados);
     } else {
         dias = DIAS_PRUEBA;     // no iniciado → potencial de 15
@@ -285,7 +286,8 @@ export async function diasRestantesPrueba(): Promise<number> {
     const reg = await leerTrial();
     if (!reg) return DIAS_PRUEBA;    // no iniciado
     const fecha = new Date(reg.fecha);
-    if (isNaN(fecha.getTime())) return 0;
-    const usados = Math.floor((Date.now() - fecha.getTime()) / 86_400_000);
+    const diferencia = Date.now() - fecha.getTime();
+    if (!Number.isFinite(fecha.getTime()) || diferencia < 0) return 0;
+    const usados = Math.floor(diferencia / 86_400_000);
     return Math.max(0, DIAS_PRUEBA - usados);
 }
