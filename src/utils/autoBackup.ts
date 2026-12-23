@@ -92,15 +92,16 @@ export async function runAutoBackup(): Promise<{ ok: boolean; reason?: string; p
 
 /** Lista los backups existentes (para UI futura de "ver backups"). */
 export async function listarBackups(): Promise<string[]> {
-    try {
-        const r = await Filesystem.readdir({ path: CARPETA, directory: Directory.Documents });
-        return r.files.map((f) => f.name);
-    } catch {
+    const nombres = new Set<string>();
+    for (const directory of [Directory.Documents, Directory.Data]) {
         try {
-            const r = await Filesystem.readdir({ path: CARPETA, directory: Directory.Data });
-            return r.files.map((f) => f.name);
+            const resultado = await Filesystem.readdir({ path: CARPETA, directory });
+            resultado.files.forEach((archivo) => {
+                if (archivo.name.endsWith('.json')) nombres.add(archivo.name);
+            });
         } catch {
-            return [];
+            // La carpeta puede no existir en uno de los directorios.
         }
     }
+    return Array.from(nombres).sort((a, b) => b.localeCompare(a));
 }
