@@ -81,7 +81,7 @@ export function parsearProyectoDesdeJSON(texto: string):
         ? (datosObj.categorias as Record<string, unknown>[]).map((c) => ({
             nombre: String(c?.nombre ?? '').trim(),
             descripcion: c?.descripcion ? String(c.descripcion).trim() : undefined,
-        })).filter((c: any) => c.nombre)
+        })).filter(c => c.nombre)
         : [];
 
     // Si no vinieron categorías declaradas, las deducimos de los productos
