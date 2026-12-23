@@ -60,6 +60,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
   const [gastos, setGastos] = useState<Gasto[]>([]);
   const [pagosFiadosHoy, setPagosFiadosHoy] = useState<PagoFiado[]>([]);
   const [movimientosCaja, setMovimientosCaja] = useState<MovimientoCaja[]>([]);
+  const [devolucionesEfectivo, setDevolucionesEfectivo] = useState(0);
   const [reaperturas, setReaperturas] = useState<LogSeguridad[]>([]);
   const [cierresAnteriores, setCierresAnteriores] = useState<Cierre[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -99,13 +100,14 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
       const finHoy = new Date(inicioHoy);
       finHoy.setDate(finHoy.getDate() + 1);
 
-      const [todasVentas, todosGastos, todosPagos, todosCierres, todosMovimientosCaja, todosLogs] = await Promise.all([
+      const [todasVentas, todosGastos, todosPagos, todosCierres, todosMovimientosCaja, todosLogs, todasDevoluciones] = await Promise.all([
         db.ventas.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.gastos.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.pagosFiados.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.cierres.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.movimientosCaja.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.logsSeguridad.toArray(),
+        db.devoluciones.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
       ]);
 
       const ventasHoy = todasVentas.filter((v) => {
@@ -131,6 +133,20 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
         return f >= inicioHoy && f < finHoy;
       }).sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
       setMovimientosCaja(movimientosHoy);
+      const devolucionesHoy = todasDevoluciones.filter((d) => {
+        const fechaDevolucion = new Date(d.fecha);
+        return fechaDevolucion >= inicioHoy && fechaDevolucion < finHoy;
+      });
+      const ventasPorId = new Map(todasVentas.map((venta) => [venta.id, venta]));
+      const reembolsosEfectivo = devolucionesHoy.reduce((total, devolucion) => {
+        if (devolucion.desgloseReembolso) return total + devolucion.desgloseReembolso.efectivo;
+        const venta = ventasPorId.get(devolucion.ventaId);
+        const pagos = venta?.metodosPago ?? [];
+        const totalPagado = pagos.reduce((suma, pago) => suma + pago.montoEnCUP, 0);
+        const efectivoOriginal = pagos.filter((pago) => pago.tipo === 'efectivo').reduce((suma, pago) => suma + pago.montoEnCUP, 0);
+        return total + (totalPagado > 0 ? devolucion.montoReembolsado * efectivoOriginal / totalPagado : 0);
+      }, 0);
+      setDevolucionesEfectivo(reembolsosEfectivo);
       const reaperturasPdv = todosLogs.filter((l) => l.tipo === 'caja_reabierta' && l.puntoDeVentaId === pdvActivo.id)
         .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
       setReaperturas(reaperturasPdv.slice(0, 5));
@@ -268,12 +284,13 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
       pagosFiadosEfectivo +
       ingresosCaja -
       gastosEfectivo -
+      devolucionesEfectivo -
       ret;
 
     const diferencia = totalContado - efectivoEsperado;
 
     return { fondo, retiros: ret, efectivoEsperado, totalContado, diferencia };
-  }, [fondoInicial, retirosCaja, ingresosCaja, totalContado, resumen.metodos.efectivo, pagosFiadosEfectivo, gastosEfectivo]);
+  }, [fondoInicial, retirosCaja, ingresosCaja, totalContado, resumen.metodos.efectivo, pagosFiadosEfectivo, gastosEfectivo, devolucionesEfectivo]);
 
   // ===== HANDLERS =====
   const handleDenominacionChange = (valor: number, cantidad: string) => {
@@ -388,6 +405,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
           ventasEfectivo: resumen.metodos.efectivo,
           pagosFiadosEfectivo,
           gastosEfectivo,
+          devolucionesEfectivo,
           totalPiezas,
           denominaciones: Object.fromEntries(
             Object.entries(denominaciones).map(([valor, cantidad]) => [valor, Number(cantidad) || 0])
@@ -1014,6 +1032,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
                 <Row label="Ingresos manuales" value={ingresosCaja} positive />
                 <Row label="Fondo inicial" value={arqueo.fondo} positive />
                 <Row label="Gastos en efectivo" value={-gastosEfectivo} negative />
+                <Row label="Devoluciones en efectivo" value={-devolucionesEfectivo} negative />
                 <Row label="Retiros manuales" value={-arqueo.retiros} negative />
                 <div className="pt-2 border-t border-white/10">
                   <Row label="Esperado en caja" value={arqueo.efectivoEsperado} bold />
@@ -1128,6 +1147,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
                         {' · Fondo '}{formatCurrency(c.fondoInicial ?? 0)}
                         {' · Ingresos '}{formatCurrency(c.ingresosCaja ?? 0)}
                         {' · Retiros '}{formatCurrency(c.retiros ?? 0)}
+                        {' · Devoluciones '}{formatCurrency(c.devolucionesEfectivo ?? 0)}
                       </p>
                     )}
                   </div>
