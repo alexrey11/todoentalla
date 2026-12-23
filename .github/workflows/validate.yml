@@ -42,9 +42,8 @@ jobs:
       - name: TypeScript
         run: npm run typecheck
 
-      - name: ESLint (legacy issues reported, non-blocking)
+      - name: ESLint
         run: npm run lint
-        continue-on-error: true
 
       - name: Production build
         run: npm run build
