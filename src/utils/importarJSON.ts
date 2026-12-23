@@ -122,11 +122,13 @@ export async function validarJSON(
         resultado.errorGeneral = 'El archivo no es un objeto JSON válido.';
         return resultado;
     }
-    if (!Array.isArray(datos.productos)) {
+    const datosObj = datos as Record<string, unknown>;
+    if (!Array.isArray(datosObj.productos)) {
         resultado.errorGeneral = 'Falta el array "productos" o no es un array.';
         return resultado;
     }
-    if (datos.productos.length === 0) {
+    const productosRaw = datosObj.productos as unknown[];
+    if (productosRaw.length === 0) {
         resultado.errorGeneral = 'No hay productos para importar.';
         return resultado;
     }
@@ -150,7 +152,7 @@ export async function validarJSON(
 
     // 4. Categorías nuevas que aparecen en el JSON
     const categoriasNuevasSet = new Set<string>();
-    (datos.categorias || []).forEach((c: unknown) => {
+    (Array.isArray(datosObj.categorias) ? datosObj.categorias as unknown[] : []).forEach((c: unknown) => {
         const categoria = c && typeof c === 'object' ? c as Record<string, unknown> : {};
         const nombre = String(categoria.nombre ?? '').trim();
         if (nombre && !nombresCategoriasExistentes.has(nombre.toLowerCase())) {
@@ -161,7 +163,7 @@ export async function validarJSON(
     // 5. Validar cada fila
     const codigosEnArchivo = new Map<string, number>();
 
-    datos.productos.forEach((productoRaw: unknown, idx: number) => {
+    productosRaw.forEach((productoRaw: unknown, idx: number) => {
         const prod = productoRaw && typeof productoRaw === 'object' ? productoRaw as Record<string, unknown> : {};
         const problemas: string[] = [];
         const advertencias: string[] = [];
