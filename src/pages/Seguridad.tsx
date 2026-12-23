@@ -18,6 +18,7 @@ const tipoConfig: Record<
   login_ok: { label: 'Login OK', variant: 'success' },
   login_fallido: { label: 'Login fallido', variant: 'danger' },
   logout: { label: 'Cierre de sesión', variant: 'default' },
+  venta_creada: { label: 'Venta registrada', variant: 'success' },
   venta_cancelada: { label: 'Venta cancelada', variant: 'danger' },
   backup_exportado: { label: 'Backup exportado', variant: 'info' },
   backup_importado: { label: 'Backup importado', variant: 'info' },
