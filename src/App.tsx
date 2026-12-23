@@ -467,7 +467,6 @@ function App() {
               bloqueada={false}
               onVolver={() => setEstado('bienvenida')}
               onActivar={async () => {
-                await refrescarInfoLicencia();
                 setEstado('login');
               }}
             />
@@ -486,8 +485,7 @@ function App() {
             <ActivarLicencia
               bloqueada={true}
               onActivar={async () => {
-                await refrescarInfoLicencia();
-                setEstado('login');
+                    setEstado('login');
               }}
             />
           </Suspense>
