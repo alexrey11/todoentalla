@@ -125,8 +125,8 @@ export function Mesas({ usuarioActual }: MesasProps) {
             }
             setMesaAbrir(null);
             toast.ok('Mesa abierta', `Mesa ${mesaAbrir.numero}`);
-        } catch (e: any) {
-            toast.error('Error', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error', (e instanceof Error ? e.message : String(e)));
         }
     };
 
@@ -149,8 +149,8 @@ export function Mesas({ usuarioActual }: MesasProps) {
             toast.ok('Añadido', prod.nombre);
             setModalProd(false);
             setBuscarProd('');
-        } catch (e: any) {
-            toast.error('Error', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error', (e instanceof Error ? e.message : String(e)));
         }
     };
 
@@ -176,8 +176,8 @@ export function Mesas({ usuarioActual }: MesasProps) {
             setPedidoActivo(null);
             setModalFusion(false);
             toast.ok('Mesas fusionadas');
-        } catch (e: any) {
-            toast.error('Error', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error', (e instanceof Error ? e.message : String(e)));
         }
     };
 
@@ -188,8 +188,8 @@ export function Mesas({ usuarioActual }: MesasProps) {
             await recargar();
             setModalTransferir(false);
             toast.ok('Mesa transferida');
-        } catch (e: any) {
-            toast.error('Error', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error', (e instanceof Error ? e.message : String(e)));
         }
     };
 
@@ -252,8 +252,8 @@ export function Mesas({ usuarioActual }: MesasProps) {
             setPedidoActivo(null);
             setModalCobrar(false);
             toast.ok('Cobrado', `Mesa ${pedidoActivo.mesaNumero} liberada`);
-        } catch (e: any) {
-            toast.error('Error al cobrar', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error al cobrar', (e instanceof Error ? e.message : String(e)));
         } finally {
             setProcesando(false);
         }
