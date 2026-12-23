@@ -889,7 +889,11 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           }
 
           if (problemasStock.length > 0) {
-            return { ventaId: null as number | null, problemasStock };
+            return {
+              ventaId: null as number | null,
+              problemasStock,
+              saldoClienteActualizado: undefined as number | undefined,
+            };
           }
 
           const ventaId = await db.ventas.add(venta);
@@ -967,15 +971,17 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             }
           }
 
+          let saldoClienteActualizado: number | undefined;
           if (fiadoNum > 0 && clienteSeleccionado?.id) {
             const clienteActual = await db.clientes.get(clienteSeleccionado.id);
             if (!clienteActual) throw new Error('No se encontró el cliente seleccionado');
+            saldoClienteActualizado = clienteActual.saldoPendiente + fiadoNum;
             await db.clientes.update(clienteActual.id!, {
-              saldoPendiente: clienteActual.saldoPendiente + fiadoNum,
+              saldoPendiente: saldoClienteActualizado,
             });
           }
 
-          return { ventaId, problemasStock: [] as string[] };
+          return { ventaId, problemasStock: [] as string[], saldoClienteActualizado };
         }
       );
 
@@ -993,6 +999,15 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       }
 
       const ventaId = resultado.ventaId;
+      if (resultado.saldoClienteActualizado !== undefined && clienteSeleccionado?.id !== undefined) {
+        setClientes((prev) =>
+          prev.map((cliente) =>
+            cliente.id === clienteSeleccionado.id
+              ? { ...cliente, saldoPendiente: resultado.saldoClienteActualizado! }
+              : cliente
+          )
+        );
+      }
 
       // El registro de auditoría no debe convertir una venta ya confirmada
       // en un falso error de cobro si falla por separado.
