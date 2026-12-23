@@ -28,14 +28,22 @@ export function calcularDesgloseReembolso(venta: Venta, importe: number): Desglo
   const centimosObjetivo = Math.max(0, Math.round(importe * 100));
   if (totalPagado <= 0 || centimosObjetivo === 0) return resultado;
 
-  let centimosAsignados = 0;
-  TIPOS_REEMBOLSO.forEach((tipo, indice) => {
-    const centimos = indice === TIPOS_REEMBOLSO.length - 1
-      ? centimosObjetivo - centimosAsignados
-      : Math.round(centimosObjetivo * (totales[tipo] / totalPagado));
-    resultado[tipo] = centimos / 100;
-    centimosAsignados += centimos;
+  const asignaciones = TIPOS_REEMBOLSO.map((tipo) => {
+    const exacto = centimosObjetivo * (totales[tipo] / totalPagado);
+    const base = Math.floor(exacto);
+    return { tipo, centimos: base, resto: exacto - base };
   });
+  let pendientes = centimosObjetivo - asignaciones.reduce((suma, item) => suma + item.centimos, 0);
+  asignaciones
+    .sort((a, b) => b.resto - a.resto)
+    .forEach((item) => {
+      if (pendientes <= 0) return;
+      item.centimos += 1;
+      pendientes -= 1;
+    });
+  for (const item of asignaciones) {
+    resultado[item.tipo] = item.centimos / 100;
+  }
 
   return resultado;
 }
