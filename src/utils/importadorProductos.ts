@@ -85,7 +85,7 @@ export async function importarProductosJSON(
                 nombre,
                 descripcion,
                 creadoEn: new Date(),
-            } as any);
+            });
             mapaCategorias.set(clave, id);
             resultado.categoriasCreadas++;
         } catch (e: unknown) {
@@ -152,7 +152,7 @@ export async function importarProductosJSON(
                 precioVenta: p.precioVenta ?? 0,
                 stockActual: p.stockActual ?? 0,
                 stockMinimo: p.stockMinimo ?? 0,
-                unidadMedida: (p.unidadMedida ?? 'unidad') as any,
+                unidadMedida: p.unidadMedida ?? 'unidad',
                 codigoBarras: p.codigoBarras?.trim() || undefined,
                 fechaCreacion: new Date(),
                 variantes: [],
