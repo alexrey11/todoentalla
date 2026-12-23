@@ -41,3 +41,71 @@
 @media (max-width: 1023px) {
   .app-main:has(.pos-screen) { padding-top: max(0.75rem, env(safe-area-inset-top)); }
 }
+
+
+/* Product catalog polish: consistent media, tactile feedback and visible keyboard focus. */
+.pos-screen .pos-product-card {
+  min-height: 100%;
+  background: linear-gradient(155deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.pos-screen .pos-product-card:has(.pos-product-media img) .pos-product-media {
+  background: #0f172a;
+}
+
+.pos-screen .pos-product-media {
+  display: flex;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(59, 130, 246, 0.12), transparent 68%),
+    linear-gradient(145deg, #1e293b, #0f172a);
+}
+
+.pos-screen .pos-product-media img {
+  display: block;
+  transition: transform 220ms ease;
+}
+
+.pos-screen .pos-product-card:focus-within {
+  border-color: rgba(96, 165, 250, 0.8);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pos-screen .pos-product-card:hover {
+    border-color: rgba(96, 165, 250, 0.55);
+    box-shadow: 0 8px 24px rgba(2, 6, 23, 0.28);
+    transform: translateY(-2px);
+  }
+
+  .pos-screen .pos-product-card:hover .pos-product-media img {
+    transform: scale(1.035);
+  }
+}
+
+.pos-screen button:focus-visible {
+  outline: 2px solid rgba(96, 165, 250, 0.95);
+  outline-offset: 2px;
+}
+
+.pos-screen .overflow-x-auto {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.pos-screen .overflow-x-auto::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pos-screen .pos-product-card,
+  .pos-screen .pos-product-media img {
+    transition: none;
+  }
+}
