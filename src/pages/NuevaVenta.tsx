@@ -333,6 +333,30 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     return precioParaCliente(producto, clienteSeleccionado);
   };
 
+  const seleccionarCliente = (nuevoClienteId: number | '') => {
+    const nuevoCliente = clientes.find((cliente) => cliente.id === nuevoClienteId) ?? null;
+    setClienteId(nuevoClienteId);
+    setCarrito((prev) =>
+      prev.map((item) => {
+        const producto = productos.find((p) => p.id === item.productoId);
+        if (!producto) return item;
+        const variante = item.varianteId
+          ? producto.variantes?.find((v) => v.id === item.varianteId)
+          : undefined;
+        const precioUnitario =
+          precioParaCliente(producto, nuevoCliente) + (variante?.precioExtra ?? 0);
+        return {
+          ...item,
+          precioUnitario,
+          subtotal:
+            item.cantidad *
+            precioUnitario *
+            (1 - (item.descuentoPorcentaje ?? 0) / 100),
+        };
+      })
+    );
+  };
+
   const agregarAlCarrito = (producto: Producto, variante?: VarianteProducto): boolean => {
     const precio = precioPara(producto) + (variante?.precioExtra ?? 0);
     const stock = variante ? variante.stockActual : stockTotalProducto(producto);
@@ -1452,7 +1476,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                         <Select
                           value={String(clienteId)}
                           onChange={(e) =>
-                            setClienteId(e.target.value ? Number(e.target.value) : '')
+                            seleccionarCliente(e.target.value ? Number(e.target.value) : '')
                           }
                           className={fiadoNum > 0 && !clienteId ? 'border-amber-500/60' : ''}
                         >
@@ -2021,7 +2045,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 <Select
                   value={String(clienteId)}
                   onChange={(e) =>
-                    setClienteId(e.target.value ? Number(e.target.value) : '')
+                    seleccionarCliente(e.target.value ? Number(e.target.value) : '')
                   }
                 >
                   <option value="">Sin cliente</option>
@@ -2132,7 +2156,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               <Select
                 value={String(clienteId)}
                 onChange={(e) =>
-                  setClienteId(e.target.value ? Number(e.target.value) : '')
+                  seleccionarCliente(e.target.value ? Number(e.target.value) : '')
                 }
               >
                 <option value="">Sin cliente</option>
