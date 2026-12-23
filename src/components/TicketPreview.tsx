@@ -4,6 +4,7 @@ import { generarHTMLTicket, imprimirConRawBT, imprimirTicket } from '../utils/im
 import { Capacitor } from '@capacitor/core';
 import {
     impresoraGuardada,
+    olvidarImpresora,
     imprimirTicketTermico,
     imprimirPruebaTermica,
     listarImpresoras,
@@ -71,6 +72,12 @@ export default function TicketPreview({
         } catch (error) {
             setMensajeImpresora(mensajeErrorImpresora(error));
         }
+    };
+
+    const handleOlvidarImpresora = () => {
+        olvidarImpresora();
+        setImpresora(null);
+        setMensajeImpresora('Impresora desvinculada de esta app. Puedes buscar y seleccionar otra.');
     };
 
     const handleImprimirPrueba = async () => {
@@ -244,6 +251,15 @@ export default function TicketPreview({
                                         })}
                                     </div>
                                 )}
+                                {impresora && (
+                                    <button
+                                        onClick={handleOlvidarImpresora}
+                                        disabled={imprimiendoDirecto || imprimiendoPrueba}
+                                        className="mt-2 w-full rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 disabled:opacity-50"
+                                    >
+                                        Olvidar impresora seleccionada
+                                    </button>
+                                )}
                                 <button
                                     onClick={handleImprimirPrueba}
                                     disabled={imprimiendoPrueba || imprimiendoDirecto || !impresora}
@@ -253,7 +269,7 @@ export default function TicketPreview({
                                 </button>
                                 <button
                                     onClick={handleImprimirDirecto}
-                                    disabled={imprimiendoDirecto || !impresora}
+                                    disabled={imprimiendoDirecto || imprimiendoPrueba || !impresora}
                                     className="mt-3 w-full rounded-lg bg-emerald-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-50"
                                 >
                                     {imprimiendoDirecto ? 'Enviando ticket…' : 'Imprimir directamente'}
