@@ -1153,7 +1153,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       // El registro de auditoría no debe convertir una venta ya confirmada
       // en un falso error de cobro si falla por separado.
       try {
-        await registrarLog('backup_exportado', `Venta #${ventaId} registrada`, {
+        await registrarLog('venta_creada', `Venta #${ventaId} registrada`, {
           usuarioId: usuarioActual.id,
           usuarioNombre: usuarioActual.nombre,
           detalles: `Total: $${total.toFixed(2)}${fiadoNum > 0 ? ` (Fiado: $${fiadoNum.toFixed(2)})` : ''}`,
