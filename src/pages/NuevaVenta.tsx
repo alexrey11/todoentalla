@@ -332,38 +332,37 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       return;
     }
 
-    let agregado = false;
+    const existente = carrito.find(
+      (item) =>
+        item.productoId === producto.id &&
+        ((variante && item.varianteId === variante.id) || (!variante && !item.varianteId))
+    );
 
-    setCarrito((prev) => {
-      const existing = prev.find(
-        (item) =>
-          item.productoId === producto.id &&
-          ((variante && item.varianteId === variante.id) || (!variante && !item.varianteId))
-      );
+    if (existente && !producto.esCompuesto && existente.cantidad >= stock) {
+      sonidos.error();
+      toast.error('Stock insuficiente', `Solo quedan ${stock}`);
+      return;
+    }
 
-      if (existing) {
-        if (!producto.esCompuesto && existing.cantidad >= stock) {
-          toast.error('Stock insuficiente', `Solo quedan ${stock}`);
-          return prev;
-        }
-        agregado = true;
-        return prev.map((item) =>
-          item === existing
+    if (existente) {
+      const nuevaCantidad = existente.cantidad + 1;
+      setCarrito(
+        carrito.map((item) =>
+          item === existente
             ? {
-              ...item,
-              cantidad: item.cantidad + 1,
-              subtotal:
-                (item.cantidad + 1) *
-                item.precioUnitario *
-                (1 - (item.descuentoPorcentaje ?? 0) / 100),
-            }
+                ...item,
+                cantidad: nuevaCantidad,
+                subtotal:
+                  nuevaCantidad *
+                  item.precioUnitario *
+                  (1 - (item.descuentoPorcentaje ?? 0) / 100),
+              }
             : item
-        );
-      }
-
-      agregado = true;
-      return [
-        ...prev,
+        )
+      );
+    } else {
+      setCarrito([
+        ...carrito,
         {
           productoId: producto.id!,
           productoNombre: producto.nombre,
@@ -379,96 +378,96 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           componentes: producto.componentes,
           varianteId: variante?.id,
           varianteNombre: variante?.nombre,
-          imagen: producto.imagen, // 👈 miniatura en el carrito
+          imagen: producto.imagen,
         },
-      ];
-    });
+      ]);
+    }
 
-    if (agregado) sonidos.agregar();
+    sonidos.agregar();
   };
 
   const agregarMultiplesAlCarrito = (items: { productoId: number; cantidad: number }[]) => {
+    const nuevo = [...carrito];
     let algunoAgregado = false;
     const noAgregados: string[] = [];
 
-    setCarrito((prev) => {
-      const nuevo = [...prev];
-      for (const item of items) {
-        const prod = productos.find((p) => p.id === item.productoId);
-        if (!prod) continue;
+    for (const item of items) {
+      const prod = productos.find((p) => p.id === item.productoId);
+      if (!prod) continue;
 
-        const cantidadSolicitada = Number(item.cantidad);
-        const permiteFraccion = permiteFracciones(prod.unidadMedida);
-        if (
-          !Number.isFinite(cantidadSolicitada) ||
-          cantidadSolicitada <= 0 ||
-          (!permiteFraccion && !Number.isInteger(cantidadSolicitada))
-        ) {
-          noAgregados.push(prod.nombre);
-          continue;
-        }
-
-        const precio = precioPara(prod);
-        const stock = stockTotalProducto(prod);
-
-        if (!prod.esCompuesto && stock <= 0) {
-          noAgregados.push(prod.nombre);
-          continue;
-        }
-
-        const idx = nuevo.findIndex((i) => i.productoId === prod.id && !i.varianteId);
-
-        if (idx >= 0) {
-          const existente = nuevo[idx];
-          const cantidadAcumulada = existente.cantidad + cantidadSolicitada;
-          const nuevaCantidad = prod.esCompuesto
-            ? cantidadAcumulada
-            : Math.min(cantidadAcumulada, stock);
-          if (nuevaCantidad > existente.cantidad) {
-            nuevo[idx] = {
-              ...existente,
-              cantidad: nuevaCantidad,
-              subtotal:
-                nuevaCantidad *
-                existente.precioUnitario *
-                (1 - (existente.descuentoPorcentaje ?? 0) / 100),
-            };
-            algunoAgregado = true;
-          } else {
-            noAgregados.push(prod.nombre);
-          }
-        } else {
-          const cantidad = prod.esCompuesto
-            ? cantidadSolicitada
-            : Math.min(cantidadSolicitada, stock);
-          if (cantidad <= 0) {
-            noAgregados.push(prod.nombre);
-            continue;
-          }
-          nuevo.push({
-            productoId: prod.id!,
-            productoNombre: prod.nombre,
-            codigoBarras: prod.codigoBarras,
-            cantidad,
-            precioUnitario: precio,
-            precioCompra: prod.precioCompra ?? 0,
-            subtotal: precio * cantidad,
-            descuentoPorcentaje: 0,
-            unidadMedida: prod.unidadMedida,
-            permiteFracciones: permiteFraccion,
-            esCompuesto: prod.esCompuesto,
-            componentes: prod.componentes,
-            imagen: prod.imagen,
-          });
-          algunoAgregado = true;
-        }
+      const cantidadSolicitada = Number(item.cantidad);
+      const permiteFraccion = permiteFracciones(prod.unidadMedida);
+      if (
+        !Number.isFinite(cantidadSolicitada) ||
+        cantidadSolicitada <= 0 ||
+        (!permiteFraccion && !Number.isInteger(cantidadSolicitada))
+      ) {
+        noAgregados.push(prod.nombre);
+        continue;
       }
-      return nuevo;
-    });
 
-    if (algunoAgregado) sonidos.agregar();
+      const precio = precioPara(prod);
+      const stock = stockTotalProducto(prod);
+
+      if (!prod.esCompuesto && stock <= 0) {
+        noAgregados.push(prod.nombre);
+        continue;
+      }
+
+      const idx = nuevo.findIndex((i) => i.productoId === prod.id && !i.varianteId);
+
+      if (idx >= 0) {
+        const existente = nuevo[idx];
+        const cantidadAcumulada = existente.cantidad + cantidadSolicitada;
+        const nuevaCantidad = prod.esCompuesto
+          ? cantidadAcumulada
+          : Math.min(cantidadAcumulada, stock);
+        if (nuevaCantidad > existente.cantidad) {
+          nuevo[idx] = {
+            ...existente,
+            cantidad: nuevaCantidad,
+            subtotal:
+              nuevaCantidad *
+              existente.precioUnitario *
+              (1 - (existente.descuentoPorcentaje ?? 0) / 100),
+          };
+          algunoAgregado = true;
+        } else {
+          noAgregados.push(prod.nombre);
+        }
+      } else {
+        const cantidad = prod.esCompuesto
+          ? cantidadSolicitada
+          : Math.min(cantidadSolicitada, stock);
+        if (cantidad <= 0) {
+          noAgregados.push(prod.nombre);
+          continue;
+        }
+        nuevo.push({
+          productoId: prod.id!,
+          productoNombre: prod.nombre,
+          codigoBarras: prod.codigoBarras,
+          cantidad,
+          precioUnitario: precio,
+          precioCompra: prod.precioCompra ?? 0,
+          subtotal: precio * cantidad,
+          descuentoPorcentaje: 0,
+          unidadMedida: prod.unidadMedida,
+          permiteFracciones: permiteFraccion,
+          esCompuesto: prod.esCompuesto,
+          componentes: prod.componentes,
+          imagen: prod.imagen,
+        });
+        algunoAgregado = true;
+      }
+    }
+
+    if (algunoAgregado) {
+      setCarrito(nuevo);
+      sonidos.agregar();
+    }
     if (noAgregados.length > 0) {
-      toast.warn('Sin stock', `No se agregaron: ${noAgregados.join(', ')}`);
+      toast.warn('Sin stock o cantidad inválida', `No se agregaron: ${noAgregados.join(', ')}`);
     }
   };
 
