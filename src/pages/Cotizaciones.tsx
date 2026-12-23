@@ -168,9 +168,9 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
       toast.ok('Cotización creada', numero);
       await recargar();
       setModalOpen(false);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[cotizaciones] Error:', e);
-      toast.error('Error al crear', e?.message);
+      toast.error('Error al crear', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGuardando(false);
     }
@@ -187,7 +187,7 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
         direccionNegocio: pdvActivo?.direccion,
       });
 
-      const nombreArchivo = `${cot.numero.replace(/[^\w\-]+/g, '_')}_${cot.clienteNombre.replace(/[^\w\-]+/g, '_')}.pdf`;
+      const nombreArchivo = `${cot.numero.replace(/[^\w-]+/g, '_')}_${cot.clienteNombre.replace(/[^\w-]+/g, '_')}.pdf`;
 
       const res = await guardarPDF({
         nombreArchivo,
@@ -200,9 +200,9 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
       } else {
         toast.error('Error al guardar PDF', res.error || res.mensaje);
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error(e);
-      toast.error('Error al generar PDF', e?.message);
+      toast.error('Error al generar PDF', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGenerandoPDFId(null);
     }
@@ -228,8 +228,8 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
       if (onIrAVista) {
         setTimeout(() => onIrAVista('nueva-venta'), 800);
       }
-    } catch (e: any) {
-      toast.error('Error al convertir', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al convertir', (e instanceof Error ? e.message : String(e)));
     }
   };
 
@@ -240,8 +240,8 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
       toast.ok('Cotización eliminada');
       await recargar();
       setDeleteId(null);
-    } catch (e: any) {
-      toast.error('Error al eliminar', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
     }
   };
 
