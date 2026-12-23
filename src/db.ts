@@ -244,6 +244,15 @@ export interface CierreCaja {
     };
     puntoDeVentaId: number;
     puntoDeVentaNombre: string;
+    /** Desglose del arqueo guardado para poder auditar el cierre posteriormente. */
+    fondoInicial?: number;
+    retiros?: number;
+    efectivoEsperado?: number;
+    ventasEfectivo?: number;
+    pagosFiadosEfectivo?: number;
+    gastosEfectivo?: number;
+    totalPiezas?: number;
+    denominaciones?: Record<number, number>;
 }
 
 export type CategoriaGasto =
@@ -322,7 +331,8 @@ export type TipoLogSeguridad =
     | 'compra_registrada' | 'compra_eliminada'
     | 'cliente_precio_especial' | 'venta_creada' | 'devolucion_registrada'
     | 'cotizacion_creada' | 'cotizacion_eliminada' | 'cotizacion_convertida'
-    | 'conteo_inventario';
+    | 'conteo_inventario'
+    | 'caja_cerrada' | 'caja_reabierta';
 
 export interface LogSeguridad {
     id?: number;
