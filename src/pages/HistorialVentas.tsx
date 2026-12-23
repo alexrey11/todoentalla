@@ -208,13 +208,15 @@ export function HistorialVentas({ usuarioActual }: { usuarioActual: Usuario }) {
             });
           }
 
-          if (ventaActual.clienteId && fiadoAjustar > 0) {
-            const cliente = await db.clientes.get(ventaActual.clienteId);
-            if (cliente) {
-              await db.clientes.update(cliente.id!, {
-                saldoPendiente: Math.max(0, cliente.saldoPendiente - Math.min(cliente.saldoPendiente, fiadoAjustar)),
-              });
+          if (fiadoAjustar > 0) {
+            if (!ventaActual.clienteId) {
+              throw new Error('La venta tiene un importe fiado, pero no tiene un cliente asociado');
             }
+            const cliente = await db.clientes.get(ventaActual.clienteId);
+            if (!cliente) throw new Error('No se encuentra el cliente asociado al fiado; no se completó la operación');
+            await db.clientes.update(cliente.id!, {
+              saldoPendiente: Math.max(0, cliente.saldoPendiente - Math.min(cliente.saldoPendiente, fiadoAjustar)),
+            });
           }
 
           await db.ventas.update(ventaActual.id!, {
@@ -329,13 +331,15 @@ export function HistorialVentas({ usuarioActual }: { usuarioActual: Usuario }) {
             throw new Error('Todos los artículos de esta venta ya fueron devueltos');
           }
 
-          if (ventaActual.clienteId && fiadoAjustar > 0) {
-            const cliente = await db.clientes.get(ventaActual.clienteId);
-            if (cliente) {
-              await db.clientes.update(cliente.id!, {
-                saldoPendiente: Math.max(0, cliente.saldoPendiente - Math.min(cliente.saldoPendiente, fiadoAjustar)),
-              });
+          if (fiadoAjustar > 0) {
+            if (!ventaActual.clienteId) {
+              throw new Error('La venta tiene un importe fiado, pero no tiene un cliente asociado');
             }
+            const cliente = await db.clientes.get(ventaActual.clienteId);
+            if (!cliente) throw new Error('No se encuentra el cliente asociado al fiado; no se completó la operación');
+            await db.clientes.update(cliente.id!, {
+              saldoPendiente: Math.max(0, cliente.saldoPendiente - Math.min(cliente.saldoPendiente, fiadoAjustar)),
+            });
           }
 
           await db.ventas.update(ventaActual.id!, { estado: 'devuelta' });
