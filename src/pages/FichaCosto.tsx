@@ -190,8 +190,8 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
             toast.ok('Receta guardada', recetaActiva.nombre);
             await recargar();
             setVista('lista');
-        } catch (e: any) {
-            toast.error('Error al guardar', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
         } finally {
             setGuardando(false);
         }
@@ -216,8 +216,8 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
             window.dispatchEvent(new Event('productos-cambiados'));
 
             setVista('lista');
-        } catch (e: any) {
-            toast.error('Error al producir', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error al producir', (e instanceof Error ? e.message : String(e)));
         } finally {
             setProduciendo(false);
         }
