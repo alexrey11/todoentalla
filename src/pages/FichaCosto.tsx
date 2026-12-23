@@ -5,10 +5,9 @@ import {
     Trash2,
     Calculator,
     ArrowLeft,
-    Package,
     DollarSign,
     Truck,
-    Check,
+    Check
 } from 'lucide-react';
 import { Card, Button, Input, Select, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
