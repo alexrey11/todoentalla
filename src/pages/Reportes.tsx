@@ -1,19 +1,18 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-  FileBarChart,
-  Download,
-  FileText,
-  FileSpreadsheet,
-  Package,
-  Wallet,
-  TrendingUp,
-  Users,
-  DollarSign,
-  AlertTriangle,
-  Check,
+    FileBarChart,
+    Download,
+    FileText,
+    FileSpreadsheet,
+    Package,
+    TrendingUp,
+    Users,
+    DollarSign,
+    AlertTriangle,
+    Check
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { Card, Button, Badge, EmptyState } from '@/components/ui';
+import { Card, Button, Badge } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db, stockTotalProducto } from '@/db';
