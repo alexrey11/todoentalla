@@ -31,7 +31,7 @@ import { cn } from '@/utils/cn';
 import { formatCurrency, formatCurrencyWithSymbol } from '@/utils/format';
 import { PageHeader } from '@/layout/PageHeader';
 import { db, stockTotalProducto } from '@/db';
-import type { Cliente, Venta, Producto, Gasto } from '@/db';
+import type { Cliente, Cliente, Venta, Producto, Gasto } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 
 ChartJS.register(
