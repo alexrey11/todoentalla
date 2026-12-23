@@ -672,7 +672,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     // Evita que dos pulsaciones rápidas creen dos ventas iguales.
     if (registrandoVentaRef.current) return;
 
-    if (!pdvActivo?.id) {
+    const pdvId = pdvActivo?.id;
+    if (!pdvId) {
       toast.error('Sin punto de venta');
       return;
     }
@@ -747,7 +748,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         clienteId: clienteSeleccionado?.id,
         clienteNombre: clienteSeleccionado?.nombre,
         vueltoCUP: metodoActivo === 'efectivo' && vuelto > 0 ? vuelto : 0,
-        puntoDeVentaId: pdvActivo.id,
+        puntoDeVentaId: pdvId,
         puntoDeVentaNombre: pdvActivo.nombre,
       };
 
@@ -762,7 +763,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         async () => {
           const productosPdv = await db.productos
             .where('puntoDeVentaId')
-            .equals(pdvActivo.id)
+            .equals(pdvId)
             .toArray();
           const productosPorId = new Map<number, Producto>(
             productosPdv.map((producto) => [producto.id!, producto] as [number, Producto])
