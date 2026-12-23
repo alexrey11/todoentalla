@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import {
     impresoraGuardada,
     imprimirTicketTermico,
+    imprimirPruebaTermica,
     listarImpresoras,
     mensajeErrorImpresora,
     seleccionarImpresora,
@@ -32,6 +33,7 @@ export default function TicketPreview({
     const [impresoras, setImpresoras] = useState<ImpresoraTermica[]>([]);
     const [buscandoImpresoras, setBuscandoImpresoras] = useState(false);
     const [imprimiendoDirecto, setImprimiendoDirecto] = useState(false);
+    const [imprimiendoPrueba, setImprimiendoPrueba] = useState(false);
     const [mensajeImpresora, setMensajeImpresora] = useState<string | null>(null);
     const esAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
@@ -68,6 +70,23 @@ export default function TicketPreview({
             setMensajeImpresora(`Impresora seleccionada: ${dispositivo.name}`);
         } catch (error) {
             setMensajeImpresora(mensajeErrorImpresora(error));
+        }
+    };
+
+    const handleImprimirPrueba = async () => {
+        if (!impresora) {
+            setMensajeImpresora('Busca y selecciona una impresora primero.');
+            return;
+        }
+        setImprimiendoPrueba(true);
+        setMensajeImpresora(null);
+        try {
+            await imprimirPruebaTermica(impresora);
+            setMensajeImpresora('Prueba enviada. Comprueba que el papel haya salido correctamente.');
+        } catch (error) {
+            setMensajeImpresora(mensajeErrorImpresora(error));
+        } finally {
+            setImprimiendoPrueba(false);
         }
     };
 
@@ -225,6 +244,13 @@ export default function TicketPreview({
                                         })}
                                     </div>
                                 )}
+                                <button
+                                    onClick={handleImprimirPrueba}
+                                    disabled={imprimiendoPrueba || imprimiendoDirecto || !impresora}
+                                    className="mt-3 w-full rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-sm font-semibold text-sky-200 disabled:opacity-50"
+                                >
+                                    {imprimiendoPrueba ? 'Enviando prueba…' : 'Probar conexión e imprimir prueba'}
+                                </button>
                                 <button
                                     onClick={handleImprimirDirecto}
                                     disabled={imprimiendoDirecto || !impresora}
