@@ -89,7 +89,7 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
     setEditId(usuario.id!);
     setForm({
       nombre: usuario.nombre,
-      pin: usuario.pin,
+      pin: '',
       rol: usuario.rol,
       puntosDeVentaIds: [...(usuario.puntosDeVentaIds || [])],
       comisionPorcentaje: String(usuario.comisionPorcentaje || 0),
@@ -107,19 +107,52 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
   };
 
   const guardar = async () => {
-    if (!form.nombre.trim() || !form.pin.trim()) {
-      toast.warn('Nombre y PIN son obligatorios');
+    const nombre = form.nombre.trim();
+    const pin = form.pin.trim();
+    const usuarioEditado = editId ? usuarios.find(u => u.id === editId) : undefined;
+    const pinFinal = pin || usuarioEditado?.pin || '';
+
+    if (!nombre) {
+      toast.warn('El nombre es obligatorio');
+      return;
+    }
+    if (!editId && !pin) {
+      toast.warn('El PIN es obligatorio para crear un usuario');
+      return;
+    }
+    if (pin && !/^\d{4,8}$/.test(pin)) {
+      toast.warn('El PIN debe contener entre 4 y 8 dígitos');
+      return;
+    }
+    if (pin && (/^(\d)\1+$/.test(pin) || /^(0123|1234|2345|3456|4567|5678|6789|9876|8765|7654|6543|5432|4321)$/.test(pin))) {
+      toast.warn('Elige un PIN menos predecible');
+      return;
+    }
+    if (!Number.isFinite(Number(form.comisionPorcentaje)) || Number(form.comisionPorcentaje) < 0 || Number(form.comisionPorcentaje) > 100) {
+      toast.warn('La comisión debe estar entre 0 y 100 %');
+      return;
+    }
+    if (usuarios.some(u => u.id !== editId && u.nombre.trim().toLocaleLowerCase() === nombre.toLocaleLowerCase())) {
+      toast.warn('Ya existe un usuario con ese nombre');
+      return;
+    }
+    if (pinFinal && usuarios.some(u => u.id !== editId && u.pin === pinFinal)) {
+      toast.warn('Ese PIN ya está asignado a otro usuario. Elige uno diferente');
+      return;
+    }
+    if (editId === usuarioActual.id && usuarioActual.rol === 'admin' && form.rol !== 'admin') {
+      toast.error('No puedes quitarte el rol de administrador mientras estás usando esta cuenta');
       return;
     }
 
     setGuardando(true);
     try {
       const nuevoUsuario: Omit<Usuario, 'id'> = {
-        nombre: form.nombre.trim(),
-        pin: form.pin.trim(),
+        nombre,
+        pin: pinFinal,
         rol: form.rol,
         puntosDeVentaIds: form.puntosDeVentaIds,
-        comisionPorcentaje: parseFloat(form.comisionPorcentaje) || 0,
+        comisionPorcentaje: Number(form.comisionPorcentaje),
         creadoEn: new Date(),
         activo: true,
       };
@@ -154,7 +187,12 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
     if (!deleteId) return;
     try {
       const usr = usuarios.find(u => u.id === deleteId);
-      if (usr?.rol === 'admin' && usuarios.filter(u => u.rol === 'admin').length === 1) {
+      if (deleteId === usuarioActual.id) {
+        toast.error('No puedes eliminar tu propia cuenta mientras tienes la sesión iniciada');
+        setDeleteId(null);
+        return;
+      }
+      if (usr?.rol === 'admin' && usuarios.filter(u => u.rol === 'admin' && u.activo !== false).length === 1) {
         toast.error('Acción denegada', 'No puedes eliminar al único administrador');
         setDeleteId(null);
         return;
@@ -297,7 +335,7 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
             </Button>
             <Button
               onClick={guardar}
-              disabled={!form.nombre.trim() || !form.pin.trim() || guardando}
+              disabled={!form.nombre.trim() || (!editId && !form.pin.trim()) || guardando}
               loading={guardando}
               leftIcon={!guardando && <Check className="w-4 h-4" />}
             >
@@ -322,11 +360,12 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
               <label className="text-xs text-slate-400 mb-1.5 block">PIN</label>
               <Input
                 value={form.pin}
-                onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, '') })}
-                placeholder="PIN de acceso (4-8 dígitos)"
+                onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, '').slice(0, 8) })}
+                placeholder={editId ? 'Dejar vacío para conservar el PIN' : 'PIN de acceso (4-8 dígitos)'}
                 leftIcon={<KeyRound className="w-4 h-4" />}
                 maxLength={8}
-                type="text"
+                type="password"
+                autoComplete="new-password"
                 inputMode="numeric"
               />
             </div>
@@ -414,7 +453,7 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
         <div className="flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" />
           <p className="text-sm text-slate-400">
-            ¿Seguro que deseas eliminar este usuario? El usuario perderá acceso al sistema inmediatamente.
+            ¿Seguro que deseas eliminar este usuario? El usuario perderá acceso al sistema inmediatamente. Esta acción no se puede deshacer.
           </p>
         </div>
       </Modal>
