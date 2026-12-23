@@ -49,7 +49,15 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
 
   // ===== CARGA =====
   useEffect(() => {
-    if (!pdvActivo?.id) return;
+    setFilas({});
+    setGuardado(false);
+    if (!pdvActivo?.id) {
+      setProductos([]);
+      setCategorias([]);
+      setCargando(false);
+      return;
+    }
+    setCargando(true);
     (async () => {
       try {
         const [prods, cats] = await Promise.all([
