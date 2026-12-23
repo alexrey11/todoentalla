@@ -33,7 +33,7 @@ export async function mergeBackup(datos: any): Promise<MergeReport> {
 
     const tablas = db.tables;
     try {
-        await db.transaction('rw', ...tablas, async () => {
+        await db.transaction('rw', tablas, async () => {
             const cantidades = await Promise.all(tablas.map((tabla) => tabla.count()));
             const tablasConDatos = tablas
                 .filter((_, indice) => cantidades[indice] > 0)
