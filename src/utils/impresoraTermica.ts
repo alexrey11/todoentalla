@@ -122,18 +122,18 @@ export async function imprimirPruebaTermica(
   comprobarNativo();
   if (!impresora) throw new Error('Primero selecciona una impresora Bluetooth o USB.');
   const prueba = [
-    '\\x1B\\x40', // Inicializar
-    '\\x1B\\x61\\x01', // Centrar
-    '\\x1B\\x45\\x01',
+    '\x1B\x40', // Inicializar
+    '\x1B\x61\x01', // Centrar
+    '\x1B\x45\x01',
     'TODOENTALLA',
-    '\\x1B\\x45\\x00',
-    '\\nPRUEBA DE IMPRESION',
-    '\\nConexion ESC/POS OK',
-    '\\x1B\\x61\\x00',
-    '\\n------------------------------',
-    '\\nSi puedes leer este texto,',
-    '\\nla impresora esta conectada.',
-    '\\n\\n\\n',
+    '\x1B\x45\x00',
+    '\nPRUEBA DE IMPRESION',
+    '\nConexion ESC/POS OK',
+    '\x1B\x61\x00',
+    '\n------------------------------',
+    '\nSi puedes leer este texto,',
+    '\nla impresora esta conectada.',
+    '\n\n\n',
   ].join('');
   await enviarDatosImpresora(impresora, prueba);
 }
