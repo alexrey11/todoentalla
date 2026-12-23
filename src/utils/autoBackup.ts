@@ -13,7 +13,7 @@ async function recolectarDatos() {
     const [
         categorias, productos, ventas, clientes, usuarios, tasasCambio,
         puntosDeVenta, proveedores, compras, gastos, movimientosInventario,
-        cierres, devoluciones, cotizaciones, pagosFiados,
+        cierres, devoluciones, cotizaciones, pagosFiados, movimientosCaja, logsSeguridad,
     ] = await Promise.all([
         db.categorias.toArray(),
         db.productos.toArray(),
@@ -30,6 +30,8 @@ async function recolectarDatos() {
         db.devoluciones.toArray(),
         db.cotizaciones.toArray(),
         db.pagosFiados.toArray(),
+        db.movimientosCaja.toArray(),
+        db.logsSeguridad.toArray(),
     ]);
 
     return {
@@ -41,7 +43,7 @@ async function recolectarDatos() {
         },
         categorias, productos, ventas, clientes, usuarios, tasasCambio,
         puntosDeVenta, proveedores, compras, gastos, movimientosInventario,
-        cierres, devoluciones, cotizaciones, pagosFiados,
+        cierres, devoluciones, cotizaciones, pagosFiados, movimientosCaja, logsSeguridad,
     };
 }
 
