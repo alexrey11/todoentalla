@@ -48,6 +48,28 @@ export function calcularDesgloseReembolso(venta: Venta, importe: number): Desglo
   return resultado;
 }
 
+/** Recupera también ventas antiguas que solo guardaban un producto simple. */
+export async function obtenerItemsVenta(venta: Venta): Promise<ItemCarrito[]> {
+  if (venta.items?.length) return venta.items;
+  if (!venta.productoId || !venta.cantidad || venta.cantidad <= 0) {
+    throw new Error('La venta no conserva el detalle de artículos necesario para devolver el stock');
+  }
+  const producto = await db.productos.get(venta.productoId);
+  if (!producto || producto.esCompuesto || producto.tieneVariantes) {
+    throw new Error('Esta venta antigua no conserva la receta o variante original; requiere revisión manual antes de devolverla');
+  }
+  return [{
+    productoId: producto.id!,
+    productoNombre: venta.productoNombre || producto.nombre,
+    codigoBarras: producto.codigoBarras,
+    cantidad: venta.cantidad,
+    precioUnitario: venta.precioUnitario ?? (venta.total / venta.cantidad),
+    precioCompra: producto.precioCompra,
+    subtotal: venta.total,
+    unidadMedida: producto.unidadMedida,
+  }];
+}
+
 /**
  * Reintegra exactamente el stock consumido por una línea de venta.
  * Para productos compuestos usa la receta guardada en el carrito de aquella venta,
