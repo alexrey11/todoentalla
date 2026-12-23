@@ -1852,7 +1852,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 'rounded-lg border p-3 text-sm font-medium mb-2 animate-fade-in',
                 ultimoEscaneo.startsWith('✅')
                   ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                  : 'bg-red-500/10 border-red-500/20 text-red-400'
+                  : ultimoEscaneo.startsWith('ℹ️')
+                    ? 'bg-blue-500/10 border-blue-500/20 text-blue-400'
+                    : 'bg-red-500/10 border-red-500/20 text-red-400'
               )}
             >
               {ultimoEscaneo}
