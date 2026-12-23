@@ -12,7 +12,6 @@ export function KDS() {
     const [pedidos, setPedidos] = useState<PedidoMesa[]>([]);
     const [estaciones, setEstaciones] = useState<EstacionKDS[]>([]);
     const [estacionActiva, setEstacionActiva] = useState<string>('cocina');
-    const [cargando, setCargando] = useState(true);
 
     const recargar = async () => {
         if (!pdvActivo?.id) return;
@@ -22,7 +21,6 @@ export function KDS() {
         ]);
         setPedidos(ps);
         setEstaciones(es);
-        setCargando(false);
     };
 
     useEffect(() => { recargar(); const interval = setInterval(recargar, 5000); return () => clearInterval(interval); }, [pdvActivo?.id]);
