@@ -1166,7 +1166,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         await registrarLog('venta_creada', `Venta #${ventaId} registrada`, {
           usuarioId: usuarioActual.id,
           usuarioNombre: usuarioActual.nombre,
-          detalles: `Total: $${total.toFixed(2)}${fiadoNum > 0 ? ` (Fiado: $${fiadoNum.toFixed(2)})` : ''}`,
+          puntoDeVentaId: pdvId,
+          detalles: `Total: ${total.toFixed(2)}${fiadoNum > 0 ? ` (Fiado: $${fiadoNum.toFixed(2)})` : ''}`,
         });
       } catch (errorLog) {
         console.warn('[nueva-venta] No se pudo registrar la auditoría de la venta:', errorLog);
