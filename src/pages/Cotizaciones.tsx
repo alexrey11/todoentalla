@@ -17,7 +17,7 @@ import {
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency, formatCurrencyWithSymbol } from '@/utils/format';
-import { db } from '@/db';
+import { db, permiteFracciones } from '@/db';
 import type { Cotizacion, Producto, Usuario, ItemCarrito } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
@@ -114,6 +114,8 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
         productoId: prod.id!,
         productoNombre: prod.nombre,
         cantidad: 1,
+        unidadMedida: prod.unidadMedida || 'u',
+        permiteFracciones: permiteFracciones(prod.unidadMedida),
         precioUnitario: prod.precioVenta,
         precioCompra: prod.precioCompra || 0,
         subtotal: prod.precioVenta,
@@ -123,10 +125,11 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
   };
 
   const actualizarCantidad = (productoId: number, cantidad: number) => {
+    if (!Number.isFinite(cantidad) || cantidad < 0) return;
     setItems((prev) =>
       prev.map((it) =>
         it.productoId === productoId
-          ? { ...it, cantidad: Math.max(1, cantidad), subtotal: Math.max(1, cantidad) * it.precioUnitario }
+          ? { ...it, cantidad, subtotal: cantidad * it.precioUnitario }
           : it
       )
     );
@@ -138,6 +141,10 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
 
   const guardar = async () => {
     if (!clienteNombre.trim() || items.length === 0 || !pdvActivo) return;
+    if (items.some((item) => item.cantidad <= 0 || (!item.permiteFracciones && !Number.isInteger(item.cantidad)))) {
+      toast.warn('Revisa las cantidades', 'Cada producto debe tener una cantidad válida según su unidad de medida.');
+      return;
+    }
 
     setGuardando(true);
     try {
@@ -377,14 +384,20 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
           {items.length > 0 ? (
             <div className="space-y-2">
               {items.map((it) => (
-                <div key={it.productoId} className="flex items-center gap-3 py-2 px-3 rounded-lg bg-slate-800/30 border border-white/5">
-                  <Package className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span className="text-sm text-slate-200 flex-1 truncate">{it.productoNombre}</span>
-                  <div className="flex items-center gap-2">
-                    <Input type="number" value={it.cantidad} onChange={(e) => actualizarCantidad(it.productoId, parseInt(e.target.value) || 1)} className="w-16 text-center" />
-                    <span className="text-xs text-slate-500">x</span>
-                    <span className="text-sm text-slate-300 tabular-nums w-20 text-right">{formatCurrency(it.subtotal)}</span>
-                    <button onClick={() => eliminarItem(it.productoId)} className="text-slate-500 hover:text-red-400"><X className="w-4 h-4" /></button>
+                <div key={it.productoId} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 py-3 px-3 rounded-lg bg-slate-800/30 border border-white/5">
+                  <div className="flex min-w-0 items-center gap-2 flex-1">
+                    <Package className="w-4 h-4 text-slate-500 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="block text-sm text-slate-200 break-words">{it.productoNombre}</span>
+                      <span className="text-xs text-slate-500">Precio: {formatCurrency(it.precioUnitario)} / {it.unidadMedida || 'u'}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 sm:justify-end">
+                    <label className="sr-only" htmlFor={`cotizacion-cantidad-${it.productoId}`}>Cantidad de {it.productoNombre}</label>
+                    <Input id={`cotizacion-cantidad-${it.productoId}`} type="number" min="0" step={it.permiteFracciones ? 'any' : '1'} value={it.cantidad} onChange={(e) => actualizarCantidad(it.productoId, e.target.value === '' ? 0 : Number(e.target.value))} className="w-24 text-center" />
+                    <span className="text-xs text-slate-500 shrink-0">{it.unidadMedida || 'u'}</span>
+                    <span className="text-sm text-slate-300 tabular-nums min-w-20 text-right">{formatCurrency(it.subtotal)}</span>
+                    <button type="button" aria-label={`Eliminar ${it.productoNombre}`} onClick={() => eliminarItem(it.productoId)} className="min-h-11 min-w-11 flex items-center justify-center text-slate-500 hover:text-red-400"><X className="w-4 h-4" /></button>
                   </div>
                 </div>
               ))}
