@@ -18,7 +18,7 @@ export function PageHeader({ title, subtitle, actions, icon, className }: PageHe
         className
       )}
     >
-      <div className="flex min-w-0 items-center gap-3 pl-12 md:pl-0">
+      <div className="flex min-w-0 items-center gap-3 pl-12 lg:pl-0">
         {icon && (
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-slate-800 text-slate-300">
             {icon}
