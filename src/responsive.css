@@ -2392,3 +2392,121 @@ html.dark .pos-screen .pos-cart-pay {
   box-shadow: none !important;
 }
 html.dark .pos-screen .pos-cart-pay svg { color: #111111 !important; }
+
+/* ===== Barra lateral monocromática (claro y oscuro) ===== */
+html:not(.dark) .app-sidebar,
+html:not(.dark) .app-sidebar-panel {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  border-color: #d4d4d4 !important;
+}
+html:not(.dark) .app-sidebar-brand,
+html:not(.dark) .app-sidebar-panel > div:last-child { border-color: #d4d4d4 !important; }
+html:not(.dark) .app-sidebar-brand > div:first-child > div,
+html:not(.dark) .app-sidebar-brand > div:first-child + div {
+  background: #171717 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+html:not(.dark) .app-sidebar-brand span,
+html:not(.dark) .app-sidebar-brand [class*="text-white"] { color: #171717 !important; }
+html:not(.dark) .app-sidebar nav > div > p { color: #737373 !important; }
+html:not(.dark) .app-sidebar-link {
+  color: #404040 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+html:not(.dark) .app-sidebar-link svg { color: #525252 !important; }
+html:not(.dark) .app-sidebar-link:hover {
+  background: #e8e8e8 !important;
+  color: #171717 !important;
+  border-color: transparent !important;
+}
+html:not(.dark) .app-sidebar-link:hover svg { color: #171717 !important; }
+html:not(.dark) .app-sidebar-link[aria-current="page"] {
+  background: #171717 !important;
+  background-image: none !important;
+  border-color: #171717 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+html:not(.dark) .app-sidebar-link[aria-current="page"] svg { color: #ffffff !important; }
+html:not(.dark) .app-sidebar-panel > div:last-child p,
+html:not(.dark) .app-sidebar-panel > div:last-child span,
+html:not(.dark) .app-sidebar-panel > div:last-child svg { color: #525252 !important; }
+html:not(.dark) .app-sidebar-panel input {
+  background: #ffffff !important;
+  border-color: #d4d4d4 !important;
+  color: #171717 !important;
+}
+html:not(.dark) .app-sidebar-panel input::placeholder { color: #8a8a8a !important; }
+html:not(.dark) .app-sidebar-panel button[class*="bg-slate-9"],
+html:not(.dark) .app-sidebar-panel [class*="bg-slate-950"] {
+  background: #e8e8e8 !important;
+  color: #171717 !important;
+  border-color: #d4d4d4 !important;
+}
+html.dark .app-sidebar,
+html.dark .app-sidebar-panel {
+  background: #111111 !important;
+  background-image: none !important;
+  border-color: #2e2e2e !important;
+}
+html.dark .app-sidebar-link { color: #c4c4c4 !important; }
+html.dark .app-sidebar-link svg { color: #a3a3a3 !important; }
+html.dark .app-sidebar-link:hover { background: #1f1f1f !important; color: #ffffff !important; }
+html.dark .app-sidebar-link[aria-current="page"] {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  border-color: #f5f5f5 !important;
+  color: #111111 !important;
+  box-shadow: none !important;
+}
+html.dark .app-sidebar-link[aria-current="page"] svg { color: #111111 !important; }
+html.dark .app-sidebar-brand span { color: #f5f5f5 !important; }
+
+/* Las superficies semitransparentes (bg-slate-800/50, bg-slate-900/80…) también
+   deben leerse como tarjetas blancas en claro y oscuras en oscuro. */
+html:not(.dark) .app-main [class*="bg-slate-800/"],
+html:not(.dark) .app-main [class*="bg-slate-900/"],
+html:not(.dark) .app-main [class*="bg-slate-950/"],
+html:not(.dark) .app-main [class*="bg-gray-800/"],
+html:not(.dark) .app-main [class*="bg-gray-900/"] {
+  background-color: #ffffff !important;
+}
+html.dark .app-main [class*="bg-slate-800/"],
+html.dark .app-main [class*="bg-slate-900/"],
+html.dark .app-main [class*="bg-slate-950/"] {
+  background-color: #1a1a1a !important;
+}
+
+/* Iconos de cabecera y botones con tinte de color: escala neutra. */
+html:not(.dark) .app-main .app-page-header [class*="bg-blue-"]:not(button),
+html:not(.dark) .app-main .app-page-header [class*="bg-emerald-"]:not(button),
+html:not(.dark) .app-main .app-page-header [class*="bg-amber-"]:not(button),
+html:not(.dark) .app-main .app-page-header [class*="bg-red-"]:not(button),
+html:not(.dark) .app-main .app-page-header [class*="bg-violet-"]:not(button),
+html:not(.dark) .app-main .app-page-header [class*="bg-slate-"]:not(button) {
+  background-color: #f0f0f0 !important;
+  color: #171717 !important;
+}
+html:not(.dark) .app-main .app-page-header [class*="text-blue-"]:not(button):not(button *),
+html:not(.dark) .app-main .app-page-header [class*="text-emerald-"]:not(button):not(button *),
+html:not(.dark) .app-main .app-page-header [class*="text-amber-"]:not(button):not(button *),
+html:not(.dark) .app-main .app-page-header [class*="text-violet-"]:not(button):not(button *),
+html:not(.dark) .app-main .app-page-header [class*="text-indigo-"]:not(button):not(button *) {
+  color: #171717 !important;
+}
+html:not(.dark) .app-main .app-page-header button[class*="bg-"] {
+  background: #171717 !important;
+  border: 1px solid #171717 !important;
+  color: #ffffff !important;
+}
+html:not(.dark) .app-main .app-page-header button[class*="bg-"] svg { color: #ffffff !important; }
+html.dark .app-main .app-page-header button[class*="bg-"] {
+  background: #f5f5f5 !important;
+  border: 1px solid #f5f5f5 !important;
+  color: #111111 !important;
+}
+html.dark .app-main .app-page-header button[class*="bg-"] svg { color: #111111 !important; }
