@@ -20,7 +20,7 @@ import { AppShell } from './layout/AppShell';
 import { Sidebar } from './layout/Sidebar';
 import { PageHeader } from './layout/PageHeader';
 import { NotificationProvider } from './contexts/NotificationContext';
-import { asegurarUnidadesPredeterminadas } from './db';
+import { asegurarUnidadesPredeterminadas, recargarUnidadesCache } from './db';
 
 // ============ LAZY: Pantallas ============
 const Login = lazy(() => import('./pages/Login'));
