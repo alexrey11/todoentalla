@@ -75,7 +75,7 @@ function PinInput({ value, onChange, longitud }: { value: string; onChange: (v: 
           return (
             <div
               key={i}
-              className={`flex ${sizeClasses} items-center justify-center rounded-xl border-2 font-black transition-all duration-150 ${lleno
+              className={`cc-pin-cell flex ${sizeClasses} items-center justify-center rounded-xl border-2 font-black transition-all duration-150 ${lleno
                   ? 'border-blue-400 bg-blue-500/20 text-blue-200'
                   : 'border-white/10 bg-slate-800/60 text-slate-600'
                 }`}
@@ -318,7 +318,7 @@ export default function Login({ onLogin }: LoginProps) {
           </div>
 
           {/* Logo + título */}
-          <div className="cc-fade-up mb-6 flex flex-col items-center text-center">
+          <div className="cc-auth-header cc-fade-up mb-6 flex flex-col items-center text-center">
             <div className="mb-4 cc-brand-mark flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-600 to-violet-600 shadow-lg shadow-indigo-600/40 ring-2 ring-white/10">
               <Store className="h-8 w-8 text-white" />
             </div>
@@ -340,7 +340,7 @@ export default function Login({ onLogin }: LoginProps) {
           ) : esOnboarding ? (
             <>
               {/* Bienvenida */}
-              <div className="cc-fade-up mb-5 flex items-start gap-2 rounded-xl border border-blue-400/25 bg-blue-500/10 p-3">
+              <div className="cc-onboarding-notice cc-fade-up mb-5 flex items-start gap-2 rounded-xl border border-blue-400/25 bg-blue-500/10 p-3">
                 <Hand className="mt-0.5 h-4 w-4 shrink-0 text-blue-300" />
                 <div>
                   <p className="text-xs font-bold text-blue-200 md:text-sm">¡Bienvenido!</p>
@@ -390,7 +390,7 @@ export default function Login({ onLogin }: LoginProps) {
               <button
                 onClick={crearUsuarioInicial}
                 disabled={creando}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-indigo-600/30 transition-transform duration-150 hover:-translate-y-0.5 disabled:opacity-60 md:text-lg"
+                className="cc-create-account flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-indigo-600/30 transition-transform duration-150 hover:-translate-y-0.5 disabled:opacity-60 md:text-lg"
               >
                 <Sparkles className="h-5 w-5" />
                 {creando ? 'Creando…' : 'Crear cuenta y entrar'}
