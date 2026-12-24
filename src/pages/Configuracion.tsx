@@ -500,10 +500,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       const partesNuevas: string[] = [];
       Object.entries(report.nuevos).forEach(([k, v]) => partesNuevas.push(`+${v} ${k}`));
       const resumenNuevos = partesNuevas.length > 0 ? partesNuevas.join(', ') : 'nada nuevo';
-      const resumenStock =
-        report.stockAjustado > 0
-          ? ` Stock ajustado en ${report.stockAjustado} producto${report.stockAjustado !== 1 ? 's' : ''}.`
-          : '';
+      const resumenStock = '';
       const avisoSinMatch =
         report.stockSinMatch.length > 0
           ? ` ⚠️ Sin coincidencia local: ${report.stockSinMatch.slice(0, 5).join(', ')}${report.stockSinMatch.length > 5 ? '…' : ''}.`
@@ -522,8 +519,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       setMsgBackup({
         tipo: huboErrores ? 'error' : 'ok',
         texto: huboErrores
-          ? `⚠️ Fusionado con errores. ${resumenNuevos}.${resumenStock} ${report.errores.join(' | ')}`
-          : `✅ Fusión completa${avisoPDV}. Nuevos: ${report.totalNuevos}. Ya existían: ${report.totalOmitidos}.${resumenStock}${avisoSinMatch}`,
+          ? `⚠️ Restauración no completada. ${report.errores.join(' | ')}`
+          : `✅ Restauración completa. Registros recuperados: ${report.totalNuevos}.`,
       });
 
       if (report.totalNuevos > 0) {
