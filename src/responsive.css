@@ -8,7 +8,8 @@
   .app-main .grid[class~="lg:grid-cols-3"] input { min-height: 2.75rem; }
   .app-main .grid[class~="lg:grid-cols-3"] > div:first-child > .flex.items-center.gap-2 > button { min-height: 2.75rem; flex: 0 0 auto; }
   .app-main .grid[class~="lg:grid-cols-3"] button[class~="w-7"][class~="h-7"] { width: 2.75rem; height: 2.75rem; }
-  .app-main { padding-top: max(4.5rem, env(safe-area-inset-top)); padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+  /* El botón de menú comparte la fila del encabezado; no reservar una franja vertical vacía. */
+  .app-main { padding-top: max(0.75rem, env(safe-area-inset-top)); padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
   .app-main :is(input, select, textarea) { min-height: 2.75rem; min-width: 0; max-width: 100%; }
   .app-main :where(.flex, .grid) { min-width: 0; }
 }
@@ -16,6 +17,9 @@
 @media (max-width: 639px) {
   .app-main table { min-width: 34rem; }
   .app-main :is(.overflow-x-auto, [data-horizontal-scroll]) { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+  .app-main :is(.overflow-x-auto, [data-horizontal-scroll]) { scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, 0.55) transparent; }
+  .app-main :is(.overflow-x-auto, [data-horizontal-scroll])::-webkit-scrollbar { height: 4px; }
+  .app-main :is(.overflow-x-auto, [data-horizontal-scroll])::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(100, 116, 139, 0.55); }
   .app-main :is(td, th) { min-width: 0; }
   .app-main [data-mobile-stack="true"] { grid-template-columns: minmax(0, 1fr) !important; }
   .app-main [data-kpi-card] { min-width: 0; }
