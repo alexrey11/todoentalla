@@ -1456,7 +1456,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'];
 
     return (
-      <div className="animate-fade-in">
+      <div className="pos-payment-screen animate-fade-in">
         <PageHeader
           title="Facturar orden"
           subtitle={`${totalItems} artículo${totalItems !== 1 ? 's' : ''} · ${pdvActivo.nombre}`}
@@ -1898,9 +1898,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         {carrito.map((item) => (
           <div
             key={`${item.productoId}-${item.varianteId ?? 'base'}`}
-            className={cn('animate-fade-in', compact ? 'px-4 py-3' : 'p-3')}
+            className={cn('pos-cart-item animate-fade-in', compact ? 'px-4 py-3' : 'p-3')}
           >
-            <div className="flex items-start gap-3 mb-2">
+            <div className="pos-cart-item-head flex items-start gap-3 mb-2">
               <ProductThumbnail
                 producto={{ nombre: item.productoNombre, imagen: item.imagen }}
                 size={40}
@@ -1925,7 +1925,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               </button>
             </div>
             <div className="flex items-center justify-between gap-2 pl-[52px] tablet:pl-0 lg:pl-[52px]">
-              <div className="flex items-center gap-1">
+              <div className="pos-cart-quantity flex items-center gap-1">
                 <button
                   onClick={() => cambiarCantidad(item, -1)}
                   className="w-10 h-10 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center text-slate-300 transition-colors"
@@ -1981,7 +1981,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   };
 
   const renderCartFooter = () => (
-    <div className="border-t border-white/10 p-3 shrink-0 space-y-3">
+    <div className="pos-cart-footer border-t border-white/10 p-3 shrink-0 space-y-3">
       <div className="space-y-1.5">
         <div className="flex justify-between text-xs">
           <span className="text-slate-400">Subtotal</span>
@@ -2001,7 +2001,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             <span className="text-slate-100 tabular-nums">{formatCurrency(impuesto)}</span>
           </div>
         )}
-        <div className="flex justify-between pt-2 border-t border-white/10">
+        <div className="pos-cart-total flex justify-between pt-2 border-t border-white/10">
           <span className="text-sm font-semibold text-white">Total</span>
           <span className="text-xl font-semibold text-white tabular-nums">
             {formatCurrency(total)}
@@ -2021,6 +2021,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       <Button
         fullWidth
         size="lg"
+        className="pos-cart-pay"
         onClick={iniciarPago}
         leftIcon={<CreditCard className="w-5 h-5" />}
       >
