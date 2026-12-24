@@ -1278,3 +1278,57 @@
   .app-inventory button,
   .app-reports button { transition-duration: 150ms; }
 }
+
+
+/* Shared light workspace for customers, suppliers and purchasing. */
+.app-business-page { color: #17243b; }
+.app-business-page .app-page-header {
+  border-color: #dce5f1 !important;
+}
+.app-business-page .app-page-header h1 {
+  color: #14233f !important;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.app-business-page .app-page-header p { color: #71819a !important; }
+.app-business-page [class~="bg-slate-900"] {
+  background-color: #ffffff !important;
+  border-color: #e1e8f2 !important;
+  box-shadow: 0 3px 12px rgba(23,43,77,.045);
+}
+.app-business-page [class~="bg-slate-800"] {
+  background-color: #f1f5fb !important;
+  border-color: #e1e8f2 !important;
+}
+.app-business-page [class~="text-white"],
+.app-business-page [class~="text-slate-100"] { color: #17243b !important; }
+.app-business-page [class~="text-slate-300"] { color: #435571 !important; }
+.app-business-page [class~="text-slate-400"] { color: #64748b !important; }
+.app-business-page [class~="text-slate-500"] { color: #8290a5 !important; }
+.app-business-page [class~="border-white/10"] { border-color: #e5ebf3 !important; }
+.app-business-page input,
+.app-business-page select,
+.app-business-page textarea {
+  border-color: #d9e2ef !important;
+  background-color: #ffffff !important;
+  color: #17243b !important;
+}
+.app-business-page input::placeholder,
+.app-business-page textarea::placeholder { color: #94a3b8 !important; }
+.app-business-page [class*="bg-slate-800/"] {
+  background: #f5f8fc !important;
+  border-color: #e4ebf4 !important;
+}
+.app-business-page .app-page-header > div:first-child > div:first-child {
+  border-color: #dce7f5 !important;
+  background: #eaf1fc !important;
+  color: #2563c9 !important;
+}
+.app-business-page [class~="text-emerald-400"] { color: #15966a !important; }
+.app-business-page [class~="text-red-400"] { color: #dc5b64 !important; }
+.app-business-page [class~="text-amber-400"] { color: #bd7b14 !important; }
+.app-business-page [class~="text-blue-400"] { color: #2868d7 !important; }
+@media (max-width: 767px) {
+  .app-business-page .app-page-header { padding-top: .65rem; padding-bottom: .8rem; }
+  .app-business-page .app-page-header h1 { font-size: 1.25rem !important; }
+}
