@@ -674,3 +674,106 @@
 @media (prefers-reduced-motion: no-preference) {
   .app-sidebar-link { transition: background 150ms ease, border-color 150ms ease, color 150ms ease; }
 }
+
+
+/* ===== Reference-led POS layout: blue cart header, neutral retail catalog ===== */
+.pos-screen {
+  color: #172033;
+  background: transparent;
+}
+.pos-screen .pos-heading {
+  border-color: #dce6f5;
+  background: linear-gradient(110deg, #ffffff 0%, #f1f6ff 100%);
+  box-shadow: 0 4px 16px rgba(23, 49, 91, 0.07);
+}
+.pos-screen .pos-heading h1 { color: #14213d !important; }
+.pos-screen .pos-heading p { color: #64748b !important; }
+.pos-screen .pos-heading p:first-child { color: #2563eb !important; }
+
+.pos-screen .pos-catalog-toolbar {
+  background: rgba(245, 248, 255, 0.97) !important;
+  border: 1px solid #dce6f5;
+  border-radius: 0.9rem;
+  padding: 0.75rem;
+}
+.pos-screen .pos-product-grid { gap: 0.7rem; }
+.pos-screen .pos-product-card {
+  border: 1px solid #dfe6f1 !important;
+  border-radius: 0.9rem !important;
+  background: #ffffff !important;
+  box-shadow: 0 2px 7px rgba(23, 49, 91, 0.055) !important;
+}
+.pos-screen .pos-product-card:hover {
+  border-color: #9bbcf3 !important;
+  box-shadow: 0 5px 15px rgba(37, 99, 235, 0.1) !important;
+}
+.pos-screen .pos-product-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1.12 / 1;
+  background: linear-gradient(145deg, #f4f7fc, #eaf0fa) !important;
+}
+.pos-screen .pos-product-media img {
+  object-fit: contain !important;
+  padding: 0.7rem;
+}
+.pos-screen .pos-product-card .text-slate-100 { color: #172033 !important; }
+.pos-screen .pos-product-card .text-white { color: #111c34 !important; }
+.pos-screen .pos-product-card .text-slate-400 { color: #64748b !important; }
+
+.pos-screen .pos-cart-column > div {
+  border: 1px solid #d4e0f2 !important;
+  border-radius: 1rem !important;
+  background: #ffffff !important;
+  box-shadow: 0 7px 22px rgba(23, 49, 91, 0.09) !important;
+}
+.pos-screen .pos-cart-header {
+  min-height: 3.75rem;
+  background: linear-gradient(105deg, #0755e9 0%, #2875f0 100%) !important;
+  border-bottom: 0 !important;
+  color: #ffffff !important;
+}
+.pos-screen .pos-cart-header .text-white,
+.pos-screen .pos-cart-header span,
+.pos-screen .pos-cart-header svg { color: #ffffff !important; }
+.pos-screen .pos-cart-header button {
+  min-height: 2.5rem;
+  padding-inline: 0.8rem;
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 0.7rem;
+  background: rgba(10, 48, 135, 0.28);
+  color: #ffffff !important;
+}
+.pos-screen .pos-cart-header button:hover { background: rgba(10, 48, 135, 0.45) !important; }
+.pos-screen .pos-cart-item {
+  background: #ffffff !important;
+  border-color: #e8edf5 !important;
+}
+.pos-screen .pos-cart-item-head .text-blue-600 { color: #2563eb !important; }
+.pos-screen .pos-cart-footer {
+  background: #f7f9fd !important;
+  border-top: 1px solid #e0e8f4 !important;
+}
+.pos-screen .pos-cart-footer .pos-cart-pay {
+  background: linear-gradient(105deg, #16a34a, #0a9b59) !important;
+}
+.pos-screen .pos-cart-column .text-white:not(.pos-cart-header *) { color: #172033 !important; }
+
+/* The compact cart drawer follows the same reference palette on phones. */
+@media (max-width: 767px) {
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .pos-screen .pos-product-media { aspect-ratio: 1.05 / 1; }
+  .pos-screen .pos-product-media img { padding: 0.55rem; }
+  .pos-screen .pos-cart-item { border-bottom: 1px solid #e8edf5 !important; }
+  .pos-screen .pos-cart-footer { background: #f7f9fd !important; }
+}
+@media (min-width: 768px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 25rem);
+    gap: 1rem;
+  }
+}
