@@ -2269,7 +2269,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       </div>
 
       {/* Sticky bar móvil */}
-      {carrito.length > 0 && !cartSheetOpen && (
+      {!cartSheetOpen && (
         <div
           className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 backdrop-blur-sm shadow-2xl tablet:hidden animate-slide-up"
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
@@ -2297,6 +2297,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             </button>
             <Button
               size="lg"
+              disabled={carrito.length === 0}
               onClick={() => iniciarPago()}
               leftIcon={<CreditCard className="w-5 h-5" />}
               className="shrink-0"
