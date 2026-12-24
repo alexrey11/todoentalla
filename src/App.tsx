@@ -20,7 +20,7 @@ import { AppShell } from './layout/AppShell';
 import { Sidebar } from './layout/Sidebar';
 import { PageHeader } from './layout/PageHeader';
 import { NotificationProvider } from './contexts/NotificationContext';
-import { recargarUnidadesCache } from './db';
+import { asegurarUnidadesPredeterminadas } from './db';
 
 // ============ LAZY: Pantallas ============
 const Login = lazy(() => import('./pages/Login'));
@@ -148,7 +148,7 @@ function App() {
       } catch (e) {
         console.warn('[update] Error en verificación:', e);
       }
-      await recargarUnidadesCache();
+      await asegurarUnidadesPredeterminadas();
       // 1) Seed inicial (solo actuará si la DB sigue vacía tras el intento de restauración)
       try {
         const pdvs = await db.puntosDeVenta.toArray();
