@@ -5,7 +5,6 @@ import { NotificationProvider } from './contexts/NotificationContext';
 import './index.css';
 import './responsive.css';
 import './fixed-accessibility.css';
-import './visual-polish.css';
 
 // Registrar el service worker (opcional, para PWA)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
