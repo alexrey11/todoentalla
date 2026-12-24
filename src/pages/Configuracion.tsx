@@ -318,26 +318,22 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
     }
   };
 
-  // Backup
-  const recolectarDatos = async () => ({
-    _meta: { app: 'TodoenTalla', version: 1, fecha: new Date().toISOString() },
-    categorias: await db.categorias.toArray(),
-    productos: await db.productos.toArray(),
-    ventas: await db.ventas.toArray(),
-    clientes: await db.clientes.toArray(),
-    usuarios: await db.usuarios.toArray(),
-    tasasCambio: await db.tasasCambio.toArray(),
-    puntosDeVenta: await db.puntosDeVenta.toArray(),
-    proveedores: await db.proveedores.toArray(),
-    compras: await db.compras.toArray(),
-    gastos: await db.gastos.toArray(),
-    movimientosInventario: await db.movimientosInventario.toArray(),
-    cierres: await db.cierres.toArray(),
-    devoluciones: await db.devoluciones.toArray(),
-    cotizaciones: await db.cotizaciones.toArray(),
-    pagosFiados: await db.pagosFiados.toArray(),
-    preferencias: prefs,
-  });
+  // Captura todas las tablas en una única transacción de lectura para
+  // evitar backups parciales si hay ventas o movimientos mientras se exporta.
+  const recolectarDatos = async () => {
+    const tablas = db.tables;
+    return db.transaction('r', tablas, async () => {
+      const datos: Record<string, unknown> = {};
+      for (const tabla of tablas) {
+        datos[tabla.name] = await tabla.toArray();
+      }
+      return {
+        _meta: { app: 'TodoenTalla', version: 3, fecha: new Date().toISOString() },
+        ...datos,
+        preferencias: prefs,
+      };
+    });
+  };
 
   const exportarBackup = async () => {
     setExportando(true); setMsgBackup(null);
@@ -489,8 +485,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       }
 
       const ok = confirm(
-        '🔄 MODO FUSIÓN\n\n' +
-        'No se borrará nada. Solo se añadirán registros nuevos y se ajustará el stock según las ventas/compras del backup.\n\n' +
+        'RESTAURAR BACKUP\n\n' +
+        'Por seguridad, la restauración solo se permite cuando la base de datos está completamente vacía. Si ya hay datos, se cancelará sin modificarlos.\n\n' +
         '¿Continuar?'
       );
       if (!ok) {
