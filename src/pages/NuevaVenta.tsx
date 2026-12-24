@@ -222,18 +222,20 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         ? producto.variantes?.find((variante) => variante.id === item.varianteId)?.stockActual ?? 0
         : stockTotalProducto(producto);
 
-      if (stock <= 0) {
+      // Para unidades indivisibles nunca ajustar una línea a un stock fraccionario.
+      const stockDisponible = item.permiteFracciones ? stock : Math.floor(stock);
+      if (stockDisponible <= 0) {
         huboAjustes = true;
         toast.warn('Producto agotado', `${item.productoNombre} se quitó del carrito`);
         return [];
       }
-      if (item.cantidad > stock) {
+      if (item.cantidad > stockDisponible) {
         huboAjustes = true;
-        toast.warn('Stock actualizado', `${item.productoNombre}: cantidad ajustada a ${stock}`);
+        toast.warn('Stock actualizado', `${item.productoNombre}: cantidad ajustada a ${stockDisponible}`);
         return [{
           ...item,
-          cantidad: stock,
-          subtotal: stock * item.precioUnitario * (1 - (item.descuentoPorcentaje ?? 0) / 100),
+          cantidad: stockDisponible,
+          subtotal: stockDisponible * item.precioUnitario * (1 - (item.descuentoPorcentaje ?? 0) / 100),
         }];
       }
       return [item];
@@ -661,8 +663,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   const aplicarCantidadModal = () => {
     if (!modalCantidad) return;
-    const cant = parseFloat(modalCantidad.cantidad);
-    if (isNaN(cant) || cant <= 0) {
+    const cant = Number(modalCantidad.cantidad);
+    if (!Number.isFinite(cant) || cant <= 0) {
       toast.error('Cantidad inválida');
       return;
     }
@@ -2503,7 +2505,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         >
           <Input
             type="number"
-            step="0.01"
+            min={carrito.find((item) => esLinea(item, modalCantidad))?.permiteFracciones ? '0.001' : '1'}
+            step={carrito.find((item) => esLinea(item, modalCantidad))?.permiteFracciones ? 'any' : '1'}
             value={modalCantidad.cantidad}
             onChange={(e) =>
               setModalCantidad({ ...modalCantidad, cantidad: e.target.value })
