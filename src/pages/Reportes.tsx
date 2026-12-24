@@ -166,7 +166,7 @@ export function Reportes({ usuarioActual }: ReportesProps) {
 
   if (cargando) {
     return (
-      <div className="animate-fade-in">
+      <div className="app-reports animate-fade-in">
         <PageHeader title="Reportes" subtitle="Cargando…" icon={<FileBarChart className="w-5 h-5" />} />
         <Card className="mt-4 flex items-center justify-center py-12">
           <div className="w-8 h-8 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-500" />
