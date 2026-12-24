@@ -2279,3 +2279,116 @@ html.dark .app-main [class~="bg-blue-700"] [class~="text-white"] { color: #111 !
   .comisiones-header-actions { display: flex; align-items: center; gap: .5rem; }
   .comisiones-period-filter { min-width: 10rem; }
 }
+
+/* ===== Monocromo: métodos de pago, cabecera del carrito y FAB ===== */
+html:not(.dark) .pos-screen .pos-payment-shortcuts button {
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #d4d4d4 !important;
+  color: #171717 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+html:not(.dark) .pos-screen .pos-payment-shortcuts button svg { color: #171717 !important; }
+html:not(.dark) .pos-screen .pos-payment-shortcuts button:hover {
+  background: #f0f0f0 !important;
+  background-image: none !important;
+}
+html.dark .pos-screen .pos-payment-shortcuts button {
+  background: #1f1f1f !important;
+  background-image: none !important;
+  border: 1px solid #3a3a3a !important;
+  color: #f5f5f5 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+html.dark .pos-screen .pos-payment-shortcuts button svg { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-payment-shortcuts button:hover { background: #2a2a2a !important; }
+
+/* Cabecera del carrito: blanca en claro, con texto oscuro legible. */
+html:not(.dark) .pos-screen .pos-cart-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e5e5e5 !important;
+}
+html:not(.dark) .pos-screen .pos-cart-header *,
+html:not(.dark) .pos-screen .pos-cart-header .text-white { color: #171717 !important; }
+html:not(.dark) .pos-screen .pos-cart-header button {
+  background: #f0f0f0 !important;
+  border: 1px solid #d4d4d4 !important;
+  color: #171717 !important;
+}
+html:not(.dark) .pos-screen .pos-cart-header button svg { color: #525252 !important; }
+html:not(.dark) .pos-screen .pos-cart-header .inline-flex {
+  background: #f0f0f0 !important;
+  border: 1px solid #d4d4d4 !important;
+  color: #171717 !important;
+}
+html:not(.dark) .pos-screen .pos-cart-header .inline-flex:has(> svg:only-child) {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+html.dark .pos-screen .pos-cart-header { background: #f5f5f5 !important; }
+html.dark .pos-screen .pos-cart-header *,
+html.dark .pos-screen .pos-cart-header .text-white { color: #111111 !important; }
+
+/* Badge de cantidad en la tarjeta: negro con número blanco (invertido en oscuro). */
+html:not(.dark) .pos-screen .pos-product-card > span.absolute,
+html:not(.dark) .pos-screen .pos-product-card > span.absolute.bg-blue-600 {
+  background: #171717 !important;
+  color: #ffffff !important;
+  border: 1px solid #171717 !important;
+  box-shadow: none !important;
+}
+html.dark .pos-screen .pos-product-card > span.absolute,
+html.dark .pos-screen .pos-product-card > span.absolute.bg-blue-600 {
+  background: #f5f5f5 !important;
+  color: #111111 !important;
+  border-color: #f5f5f5 !important;
+  box-shadow: none !important;
+}
+html .pos-screen .pos-product-card > span.absolute * { color: inherit !important; }
+
+/* El enlace de descuento global, en gris neutro. */
+html:not(.dark) .pos-screen .pos-cart-footer button.w-full.text-xs,
+html:not(.dark) .pos-screen .pos-cart-footer button.w-full.text-xs:hover,
+html:not(.dark) .pos-screen button[class*="hover:text-emerald-400"] {
+  color: #525252 !important;
+}
+html.dark .pos-screen .pos-cart-footer button.w-full.text-xs { color: #cfcfcf !important; }
+
+/* FAB de Clara: monocromo y fuera del carrito móvil. */
+html button[aria-label="Abrir Clara"] {
+  background: #171717 !important;
+  color: #ffffff !important;
+  border: 1px solid #171717 !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18) !important;
+  bottom: 6.25rem !important;
+  right: 1rem !important;
+}
+html .app-shell > button[aria-label="Abrir Clara"] { bottom: 6.25rem !important; }
+html.dark button[aria-label="Abrir Clara"] {
+  background: #f5f5f5 !important;
+  color: #111111 !important;
+  border-color: #f5f5f5 !important;
+}
+body:has(.pos-screen [class*="fixed inset-0 z-50"]) button[aria-label="Abrir Clara"] { display: none !important; }
+/* "Cobrar venta": negro en claro, blanco en oscuro (coherente con el resto del monocromo). */
+html:not(.dark) .pos-screen .pos-cart-footer .pos-cart-pay,
+html:not(.dark) .pos-screen .pos-cart-pay {
+  background: #171717 !important;
+  background-image: none !important;
+  border: 1px solid #171717 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,.16) !important;
+}
+html:not(.dark) .pos-screen .pos-cart-pay svg { color: #ffffff !important; }
+html:not(.dark) .pos-screen .pos-cart-pay:hover { background: #2e2e2e !important; filter: none !important; }
+html.dark .pos-screen .pos-cart-footer .pos-cart-pay,
+html.dark .pos-screen .pos-cart-pay {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  border: 1px solid #f5f5f5 !important;
+  color: #111111 !important;
+  box-shadow: none !important;
+}
+html.dark .pos-screen .pos-cart-pay svg { color: #111111 !important; }
