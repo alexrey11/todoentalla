@@ -353,7 +353,7 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
   // ===== RENDER: CARGANDO =====
   if (cargando) {
     return (
-      <div className="animate-fade-in">
+      <div className="app-business-page animate-fade-in">
         <PageHeader
           title="Clientes"
           subtitle="Cargando…"
@@ -376,7 +376,7 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
     const totalPagado = pagosCliente.reduce((s, p) => s + p.montoEnCUP, 0);
 
     return (
-      <div className="animate-fade-in">
+      <div className="app-business-page animate-fade-in">
         <PageHeader
           title={clienteSeleccionado.nombre}
           subtitle={`Cliente desde ${new Date(clienteSeleccionado.creadoEn).toLocaleDateString('es', {
@@ -755,7 +755,7 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
 
   // ===== VISTA LISTA =====
   return (
-    <div className="animate-fade-in">
+    <div className="app-business-page animate-fade-in">
       <PageHeader
         title="Clientes"
         subtitle={`${resumen.total} cliente${resumen.total !== 1 ? 's' : ''} registrado${resumen.total !== 1 ? 's' : ''}`}
