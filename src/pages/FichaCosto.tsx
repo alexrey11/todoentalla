@@ -449,7 +449,7 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
                                                 title="% de merma (pérdida al pelar/cocinar)"
                                             />
                                         </div>
-                                        <div className="col-span-1">
+                                        <div className="col-span-12 sm:col-span-1 flex justify-end sm:justify-start">
                                             <button
                                                 onClick={() => quitarIngrediente(idx)}
                                                 className="text-slate-500 hover:text-red-400 p-2"
