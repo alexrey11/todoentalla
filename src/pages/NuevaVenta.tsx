@@ -1910,10 +1910,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   {item.productoNombre}
                 </p>
                 {item.varianteNombre && (
-                  <p className="text-xs text-blue-400">👕 {item.varianteNombre}</p>
+                  <p className="text-xs text-blue-600 font-medium">Variante: {item.varianteNombre}</p>
                 )}
                 <p className="text-xs text-slate-500 tabular-nums">
-                  {formatCurrency(item.precioUnitario)} c/u
+                  {formatCurrency(item.precioUnitario)} / {item.unidadMedida || 'Unidad'}
                 </p>
               </div>
               <button
@@ -1945,7 +1945,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   aria-label={`Cantidad de ${item.productoNombre}`}
                 >
                   {item.permiteFracciones && <Weight className="w-3 h-3 text-slate-500" />}
-                  {item.cantidad}
+                  {item.cantidad} <span className="text-[10px] font-medium text-slate-500">{item.unidadMedida || 'unid.'}</span>
                 </button>
                 <button
                   onClick={() => cambiarCantidad(item, 1)}
@@ -2140,7 +2140,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain p-3"
                         />
                       ) : (
                         <Package className="h-8 w-8 text-slate-600" aria-hidden="true" />
@@ -2208,10 +2208,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         {/* Carrito desktop */}
         <div className="pos-cart-column hidden tablet:block sticky top-0 self-start min-w-0">
           <Card padding="sm" className="flex flex-col h-[calc(100dvh-1.5rem)] lg:h-[calc(100dvh-3rem)] bg-slate-900/95 border-white/10">
-            <div className="flex items-center justify-between p-3 border-b border-white/10 shrink-0">
+            <div className="pos-cart-header flex items-center justify-between p-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5 text-slate-400" />
-                <span className="text-sm font-semibold text-white">Bolsa</span>
+                <span className="text-sm font-semibold text-white">Carrito de venta</span>
                 {carrito.length > 0 && <Badge variant="info">{carrito.length}</Badge>}
               </div>
               {carrito.length > 0 && (
@@ -2275,7 +2275,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-slate-400 flex items-center gap-1">
-                  Ver bolsa <ChevronUp className="w-3 h-3" />
+                  Ver carrito <ChevronUp className="w-3 h-3" />
                 </p>
                 <p className="text-lg font-semibold text-white tabular-nums leading-tight">
                   {formatCurrency(total)}
@@ -2316,7 +2316,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5 text-slate-300" />
                 <h3 className="text-base font-semibold text-white">
-                  Bolsa
+                  Carrito
                   <span className="ml-2 text-sm font-normal text-slate-400">
                     ({totalItems} {totalItems === 1 ? 'item' : 'items'})
                   </span>
