@@ -1987,20 +1987,16 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           <span className="text-slate-400">Subtotal</span>
           <span className="text-slate-100 tabular-nums">{formatCurrency(subtotal)}</span>
         </div>
-        {descuentoGlobal > 0 && (
-          <div className="flex justify-between text-xs">
-            <span className="text-slate-400">Descuento</span>
-            <span className="text-red-400 tabular-nums">
-              -{formatCurrency(descuentoGlobal)}
-            </span>
-          </div>
-        )}
-        {impuesto > 0 && (
-          <div className="flex justify-between text-xs">
-            <span className="text-slate-400">Impuesto ({impuestoPct}%)</span>
-            <span className="text-slate-100 tabular-nums">{formatCurrency(impuesto)}</span>
-          </div>
-        )}
+        <div className="pos-cart-adjustment flex justify-between text-xs">
+          <span className="text-slate-400">Descuento</span>
+          <span className={cn('tabular-nums', descuentoGlobal > 0 ? 'text-red-500' : 'text-slate-500')}>
+            {descuentoGlobal > 0 ? '-' : ''}{formatCurrency(descuentoGlobal)}
+          </span>
+        </div>
+        <div className="pos-cart-adjustment flex justify-between text-xs">
+          <span className="text-slate-400">Impuestos ({impuestoPct}%)</span>
+          <span className="text-slate-100 tabular-nums">{formatCurrency(impuesto)}</span>
+        </div>
         <div className="pos-cart-total flex justify-between pt-2 border-t border-white/10">
           <span className="text-sm font-semibold text-white">Total</span>
           <span className="text-xl font-semibold text-white tabular-nums">
@@ -2031,7 +2027,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         onClick={iniciarPago}
         leftIcon={<CreditCard className="w-5 h-5" />}
       >
-        Pagar {formatCurrency(total)}
+        Cobrar venta
       </Button>
     </div>
   );
@@ -2050,7 +2046,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           <span><strong>Todo en Talla</strong><small>Tu tienda, más fácil</small></span>
         </div>
         <div className="pos-reference-location"><span className="pos-reference-pin">●</span><span><small>Punto de venta</small><strong>{pdvActivo.nombre}</strong></span><i /> <span className="pos-reference-online"><b /> En línea</span></div>
-        <div className="pos-reference-user"><span className="pos-reference-avatar">{usuarioActual.nombre.charAt(0).toUpperCase()}</span><span><strong>{usuarioActual.nombre}</strong><small>{usuarioActual.rol === 'admin' ? 'Administrador' : usuarioActual.rol === 'jefe' ? 'Jefe' : 'Vendedor'}</small></span><span className="pos-reference-cash"><b /> Caja abierta</span></div>
+        <div className="pos-reference-user"><span className="pos-reference-avatar">{usuarioActual.nombre.charAt(0).toUpperCase()}</span><span><strong>{usuarioActual.nombre}</strong><small>{usuarioActual.rol === 'admin' ? 'Administrador' : usuarioActual.rol === 'jefe' ? 'Jefe' : 'Vendedor'}</small></span><span className="pos-reference-cash"><b /> {cajaCerrada ? "Caja cerrada" : "Caja abierta"}</span></div>
       </div>
       <div className="pos-heading flex items-center justify-between gap-3 mb-3">
         <div className="min-w-0">
