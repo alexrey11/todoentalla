@@ -647,7 +647,7 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
               <p className="text-xs text-amber-300/80 mt-0.5">
                 La caja ya fue cerrada. No puedes registrar ventas hasta reabrirla.
               </p>
-              {usuarioActual.rol === 'admin' && (
+              {['admin', 'jefe'].includes(usuarioActual.rol) && (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -1340,8 +1340,8 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
             </Button>
             <Button
               onClick={async () => {
-                if (usuarioActual.rol !== 'admin') {
-                  toast.error('Solo el administrador propietario puede reabrir la caja.');
+                if (!['admin', 'jefe'].includes(usuarioActual.rol)) {
+                  toast.error('Solo el administrador o jefe pueden reabrir la caja.');
                   return;
                 }
                 if (!motivoReapertura.trim()) {
