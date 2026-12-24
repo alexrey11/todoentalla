@@ -14,11 +14,11 @@ export function PageHeader({ title, subtitle, actions, icon, className }: PageHe
   return (
     <header
       className={cn(
-        'flex min-w-0 flex-col gap-3 border-b border-white/10 py-3 sm:py-4 md:flex-row md:items-center md:justify-between md:gap-4',
+        'app-page-header flex min-w-0 flex-col gap-3 border-b border-white/10 py-3 sm:py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4',
         className
       )}
     >
-      <div className="flex min-w-0 items-center gap-3 pl-12 md:pl-0">
+      <div className="flex min-w-0 items-center gap-3 pl-12 lg:pl-0">
         {icon && (
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-slate-800 text-slate-300">
             {icon}

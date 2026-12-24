@@ -13,11 +13,11 @@ import {
   Package,
   Store,
 } from 'lucide-react';
-import { cn } from '@/utils/cn';
+
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency, formatCurrencyWithSymbol } from '@/utils/format';
-import { db } from '@/db';
+import { db, permiteFracciones } from '@/db';
 import type { Cotizacion, Producto, Usuario, ItemCarrito } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
@@ -114,6 +114,8 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
         productoId: prod.id!,
         productoNombre: prod.nombre,
         cantidad: 1,
+        unidadMedida: prod.unidadMedida || 'u',
+        permiteFracciones: permiteFracciones(prod.unidadMedida),
         precioUnitario: prod.precioVenta,
         precioCompra: prod.precioCompra || 0,
         subtotal: prod.precioVenta,
@@ -123,10 +125,11 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
   };
 
   const actualizarCantidad = (productoId: number, cantidad: number) => {
+    if (!Number.isFinite(cantidad) || cantidad < 0) return;
     setItems((prev) =>
       prev.map((it) =>
         it.productoId === productoId
-          ? { ...it, cantidad: Math.max(1, cantidad), subtotal: Math.max(1, cantidad) * it.precioUnitario }
+          ? { ...it, cantidad, subtotal: cantidad * it.precioUnitario }
           : it
       )
     );
@@ -138,6 +141,10 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
 
   const guardar = async () => {
     if (!clienteNombre.trim() || items.length === 0 || !pdvActivo) return;
+    if (items.some((item) => item.cantidad <= 0 || (!item.permiteFracciones && !Number.isInteger(item.cantidad)))) {
+      toast.warn('Revisa las cantidades', 'Cada producto debe tener una cantidad válida según su unidad de medida.');
+      return;
+    }
 
     setGuardando(true);
     try {
@@ -168,9 +175,9 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
       toast.ok('Cotización creada', numero);
       await recargar();
       setModalOpen(false);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[cotizaciones] Error:', e);
-      toast.error('Error al crear', e?.message);
+      toast.error('Error al crear', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGuardando(false);
     }
@@ -187,7 +194,7 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
         direccionNegocio: pdvActivo?.direccion,
       });
 
-      const nombreArchivo = `${cot.numero.replace(/[^\w\-]+/g, '_')}_${cot.clienteNombre.replace(/[^\w\-]+/g, '_')}.pdf`;
+      const nombreArchivo = `${cot.numero.replace(/[^\w-]+/g, '_')}_${cot.clienteNombre.replace(/[^\w-]+/g, '_')}.pdf`;
 
       const res = await guardarPDF({
         nombreArchivo,
@@ -200,9 +207,9 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
       } else {
         toast.error('Error al guardar PDF', res.error || res.mensaje);
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error(e);
-      toast.error('Error al generar PDF', e?.message);
+      toast.error('Error al generar PDF', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGenerandoPDFId(null);
     }
@@ -228,8 +235,8 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
       if (onIrAVista) {
         setTimeout(() => onIrAVista('nueva-venta'), 800);
       }
-    } catch (e: any) {
-      toast.error('Error al convertir', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al convertir', (e instanceof Error ? e.message : String(e)));
     }
   };
 
@@ -240,8 +247,8 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
       toast.ok('Cotización eliminada');
       await recargar();
       setDeleteId(null);
-    } catch (e: any) {
-      toast.error('Error al eliminar', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
     }
   };
 
@@ -366,25 +373,31 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
           </div>
           <div>
             <label className="text-xs text-slate-400 mb-1.5 block">Agregar producto</label>
-            <div className="flex items-center gap-2">
-              <Select value={productoSeleccionado} onChange={(e) => setProductoSeleccionado(e.target.value)} className="flex-1">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Select value={productoSeleccionado} onChange={(e) => setProductoSeleccionado(e.target.value)} className="min-w-0 flex-1">
                 <option value="">Selecciona un producto...</option>
                 {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre} — {formatCurrency(p.precioVenta)}</option>)}
               </Select>
-              <Button variant="secondary" onClick={agregarProducto} disabled={!productoSeleccionado} leftIcon={<Plus className="w-4 h-4" />}>Agregar</Button>
+              <Button variant="secondary" fullWidth onClick={agregarProducto} disabled={!productoSeleccionado} leftIcon={<Plus className="w-4 h-4" />} className="sm:w-auto">Agregar</Button>
             </div>
           </div>
           {items.length > 0 ? (
             <div className="space-y-2">
               {items.map((it) => (
-                <div key={it.productoId} className="flex items-center gap-3 py-2 px-3 rounded-lg bg-slate-800/30 border border-white/5">
-                  <Package className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span className="text-sm text-slate-200 flex-1 truncate">{it.productoNombre}</span>
-                  <div className="flex items-center gap-2">
-                    <Input type="number" value={it.cantidad} onChange={(e) => actualizarCantidad(it.productoId, parseInt(e.target.value) || 1)} className="w-16 text-center" />
-                    <span className="text-xs text-slate-500">x</span>
-                    <span className="text-sm text-slate-300 tabular-nums w-20 text-right">{formatCurrency(it.subtotal)}</span>
-                    <button onClick={() => eliminarItem(it.productoId)} className="text-slate-500 hover:text-red-400"><X className="w-4 h-4" /></button>
+                <div key={it.productoId} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 py-3 px-3 rounded-lg bg-slate-800/30 border border-white/5">
+                  <div className="flex min-w-0 items-center gap-2 flex-1">
+                    <Package className="w-4 h-4 text-slate-500 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="block text-sm text-slate-200 break-words">{it.productoNombre}</span>
+                      <span className="text-xs text-slate-500">Precio: {formatCurrency(it.precioUnitario)} / {it.unidadMedida || 'u'}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 sm:justify-end">
+                    <label className="sr-only" htmlFor={`cotizacion-cantidad-${it.productoId}`}>Cantidad de {it.productoNombre}</label>
+                    <Input id={`cotizacion-cantidad-${it.productoId}`} type="number" min="0" step={it.permiteFracciones ? 'any' : '1'} value={it.cantidad} onChange={(e) => actualizarCantidad(it.productoId, e.target.value === '' ? 0 : Number(e.target.value))} className="w-24 text-center" />
+                    <span className="text-xs text-slate-500 shrink-0">{it.unidadMedida || 'u'}</span>
+                    <span className="text-sm text-slate-300 tabular-nums min-w-20 text-right">{formatCurrency(it.subtotal)}</span>
+                    <button type="button" aria-label={`Eliminar ${it.productoNombre}`} onClick={() => eliminarItem(it.productoId)} className="min-h-11 min-w-11 flex items-center justify-center text-slate-500 hover:text-red-400"><X className="w-4 h-4" /></button>
                   </div>
                 </div>
               ))}

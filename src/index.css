@@ -7,7 +7,7 @@
 :root {
   color-scheme: dark;
   font-family: 'Inter Variable', Inter, system-ui, sans-serif;
-  background: #020617;
+  background: #f5f5f5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -280,3 +280,8 @@ body.scanner-activo #mobile-navigation {
     width: 0%;
   }
 }
+/* Neutral application canvas; the active theme is controlled by ThemeProvider. */
+:root { color-scheme: light; background: #f5f5f5; }
+:root.dark { color-scheme: dark; background: #090909; }
+body { background-color: #f5f5f5; color: #171717; }
+:root.dark body { background-color: #090909; color: #f5f5f5; }

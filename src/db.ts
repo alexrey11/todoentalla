@@ -107,6 +107,8 @@ export interface ItemCompra {
     cantidad: number;
     precioUnitario: number;
     subtotal: number;
+    varianteId?: string;
+    varianteNombre?: string;
 }
 
 export interface Compra {
@@ -188,16 +190,27 @@ export interface Venta {
     totalConImpuesto?: number;
 }
 
+export interface DesgloseReembolso {
+    efectivo: number;
+    tarjeta: number;
+    transferencia: number;
+    fiado: number;
+}
+
 export interface Devolucion {
     id?: number;
     ventaId: number;
+    itemIndex?: number;
     productoId: number;
     productoNombre: string;
+    varianteId?: string;
+    varianteNombre?: string;
     cantidad: number;
     motivo: string;
     fecha: Date;
     realizadoPor: string;
     montoReembolsado: number;
+    desgloseReembolso?: DesgloseReembolso;
     puntoDeVentaId: number;
 }
 
@@ -237,6 +250,30 @@ export interface CierreCaja {
         tarjeta: number;
         fiado: number;
     };
+    puntoDeVentaId: number;
+    puntoDeVentaNombre: string;
+    /** Desglose del arqueo guardado para poder auditar el cierre posteriormente. */
+    fondoInicial?: number;
+    retiros?: number;
+    ingresosCaja?: number;
+    efectivoEsperado?: number;
+    ventasEfectivo?: number;
+    pagosFiadosEfectivo?: number;
+    gastosEfectivo?: number;
+    devolucionesEfectivo?: number;
+    totalPiezas?: number;
+    denominaciones?: Record<number, number>;
+    movimientosCajaIds?: number[];
+}
+
+/** Movimiento manual de efectivo registrado durante una jornada de caja. */
+export interface MovimientoCaja {
+    id?: number;
+    fecha: Date;
+    tipo: 'ingreso' | 'retiro';
+    monto: number;
+    concepto: string;
+    registradoPor: string;
     puntoDeVentaId: number;
     puntoDeVentaNombre: string;
 }
@@ -315,9 +352,11 @@ export type TipoLogSeguridad =
     | 'transferencia_creada'
     | 'proveedor_creado' | 'proveedor_editado' | 'proveedor_eliminado'
     | 'compra_registrada' | 'compra_eliminada'
-    | 'cliente_precio_especial'
+    | 'cliente_precio_especial' | 'venta_creada' | 'devolucion_registrada'
     | 'cotizacion_creada' | 'cotizacion_eliminada' | 'cotizacion_convertida'
-    | 'conteo_inventario';
+    | 'conteo_inventario'
+    | 'caja_cerrada' | 'caja_reabierta' | 'caja_movimiento'
+    | 'venta_cancelada' | 'venta_devuelta' | 'pago_fiado';
 
 export interface LogSeguridad {
     id?: number;
@@ -326,6 +365,7 @@ export interface LogSeguridad {
     usuarioId?: number;
     usuarioNombre?: string;
     detalles?: string;
+    puntoDeVentaId?: number;
     fecha: Date;
 }
 
@@ -478,6 +518,7 @@ export class CuentaClaraDB extends Dexie {
     ventas!: Table<Venta, number>;
     usuarios!: Table<Usuario, number>;
     cierres!: Table<CierreCaja, number>;
+    movimientosCaja!: Table<MovimientoCaja, number>;
     licencias!: Table<Licencia, number>;
     clientes!: Table<Cliente, number>;
     tasasCambio!: Table<TasaCambio, number>;
@@ -571,7 +612,7 @@ export class CuentaClaraDB extends Dexie {
             await tx.table('devoluciones').toCollection().modify({ puntoDeVentaId: pdvId });
             await tx.table('movimientosInventario').toCollection().modify({ puntoDeVentaId: pdvId });
             await tx.table('cierres').toCollection().modify({ puntoDeVentaId: pdvId, puntoDeVentaNombre: '🏪 Principal' });
-            await tx.table('usuarios').toCollection().modify((u: any) => { u.puntosDeVentaIds = [pdvId]; });
+            await tx.table('usuarios').toCollection().modify(u => { u.puntosDeVentaIds = [pdvId]; });
         });
 
         this.version(12).stores({
@@ -763,6 +804,10 @@ export class CuentaClaraDB extends Dexie {
         this.version(22).stores({
             unidadesMedida: '++id, nombre, abreviatura, tipo, activa, orden',
         });
+        // v23: libro de movimientos manuales de efectivo por PDV.
+        this.version(23).stores({
+            movimientosCaja: '++id, fecha, puntoDeVentaId, tipo',
+        });
 
     }
 }
@@ -837,6 +882,42 @@ export async function recargarUnidadesCache(): Promise<UnidadMedida[]> {
     return _cacheUnidades;
 }
 
+/**
+ * Repara instalaciones antiguas donde la tabla de unidades existe pero quedó vacía.
+ * Solo crea el catálogo inicial cuando no hay ninguna unidad; nunca pisa unidades
+ * personalizadas ni las preferencias ya guardadas del negocio.
+ */
+export async function asegurarUnidadesPredeterminadas(): Promise<UnidadMedida[]> {
+    const existentes = await db.unidadesMedida.toArray();
+    const abreviaturasExistentes = new Set(
+        existentes.map((u) => u.abreviatura.trim().toLowerCase())
+    );
+    const iniciales: Omit<UnidadMedida, 'id'>[] = [
+        { nombre: 'Unidad', abreviatura: 'u', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 1 },
+        { nombre: 'Pieza', abreviatura: 'pz', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 2 },
+        { nombre: 'Docena', abreviatura: 'doc', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 3 },
+        { nombre: 'Paquete', abreviatura: 'paq', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 4 },
+        { nombre: 'Caja', abreviatura: 'cja', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 5 },
+        { nombre: 'Saco', abreviatura: 'sco', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 6 },
+        { nombre: 'Kilogramo', abreviatura: 'kg', tipo: 'peso', permiteFracciones: true, factorBase: 1000, unidadBase: 'g', activa: true, esSistema: true, creadoEn: new Date(), orden: 10 },
+        { nombre: 'Gramo', abreviatura: 'g', tipo: 'peso', permiteFracciones: true, factorBase: 1, unidadBase: 'g', activa: true, esSistema: true, creadoEn: new Date(), orden: 11 },
+        { nombre: 'Libra', abreviatura: 'lb', tipo: 'peso', permiteFracciones: true, factorBase: 453.592, unidadBase: 'g', activa: true, esSistema: true, creadoEn: new Date(), orden: 12 },
+        { nombre: 'Onza', abreviatura: 'oz', tipo: 'peso', permiteFracciones: true, factorBase: 28.3495, unidadBase: 'g', activa: true, esSistema: true, creadoEn: new Date(), orden: 13 },
+        { nombre: 'Litro', abreviatura: 'L', tipo: 'volumen', permiteFracciones: true, factorBase: 1000, unidadBase: 'ml', activa: true, esSistema: true, creadoEn: new Date(), orden: 20 },
+        { nombre: 'Mililitro', abreviatura: 'ml', tipo: 'volumen', permiteFracciones: true, factorBase: 1, unidadBase: 'ml', activa: true, esSistema: true, creadoEn: new Date(), orden: 21 },
+        { nombre: 'Metro', abreviatura: 'm', tipo: 'longitud', permiteFracciones: true, factorBase: 100, unidadBase: 'cm', activa: true, esSistema: true, creadoEn: new Date(), orden: 30 },
+        { nombre: 'Centímetro', abreviatura: 'cm', tipo: 'longitud', permiteFracciones: true, factorBase: 1, unidadBase: 'cm', activa: true, esSistema: true, creadoEn: new Date(), orden: 31 },
+        { nombre: 'Mazo', abreviatura: 'mz', tipo: 'otro', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 40 },
+    ];
+    const faltantes = iniciales.filter(
+        (u) => !abreviaturasExistentes.has(u.abreviatura.toLowerCase())
+    );
+    if (faltantes.length > 0) {
+        await db.unidadesMedida.bulkAdd(faltantes);
+        window.dispatchEvent(new Event('unidades-cambiadas'));
+    }
+    return recargarUnidadesCache();
+}
 /**
  * ¿La unidad permite fracciones (decimales)?
  * Consulta el catálogo en caché; si no encuentra, cae a la heurística antigua.

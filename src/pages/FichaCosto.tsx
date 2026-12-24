@@ -5,10 +5,9 @@ import {
     Trash2,
     Calculator,
     ArrowLeft,
-    Package,
     DollarSign,
     Truck,
-    Check,
+    Check
 } from 'lucide-react';
 import { Card, Button, Input, Select, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
@@ -191,8 +190,8 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
             toast.ok('Receta guardada', recetaActiva.nombre);
             await recargar();
             setVista('lista');
-        } catch (e: any) {
-            toast.error('Error al guardar', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
         } finally {
             setGuardando(false);
         }
@@ -217,8 +216,8 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
             window.dispatchEvent(new Event('productos-cambiados'));
 
             setVista('lista');
-        } catch (e: any) {
-            toast.error('Error al producir', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error al producir', (e instanceof Error ? e.message : String(e)));
         } finally {
             setProduciendo(false);
         }
@@ -237,7 +236,7 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
     const actualizarIngrediente = (
         idx: number,
         campo: keyof IngredienteForm,
-        valor: any
+        valor: string | number
     ) => {
         const copia = [...ingredientes];
         copia[idx] = { ...copia[idx], [campo]: valor };
@@ -252,7 +251,7 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
         setCostosAdicionales([...costosAdicionales, { concepto: '', monto: 0 }]);
     };
 
-    const actualizarCosto = (idx: number, campo: keyof CostoAdicional, valor: any) => {
+    const actualizarCosto = (idx: number, campo: keyof CostoAdicional, valor: string | number) => {
         const copia = [...costosAdicionales];
         copia[idx] = { ...copia[idx], [campo]: valor };
         setCostosAdicionales(copia);
@@ -387,8 +386,8 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
                             )}
                             <div className="space-y-2">
                                 {ingredientes.map((ing, idx) => (
-                                    <div key={idx} className="grid grid-cols-12 gap-2 items-end">
-                                        <div className="col-span-5">
+                                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                                        <div className="col-span-12 sm:col-span-5">
                                             <Select
                                                 value={ing.productoId || ''}
                                                 onChange={(e) =>
@@ -403,9 +402,11 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
                                                 ))}
                                             </Select>
                                         </div>
-                                        <div className="col-span-3">
+                                        <div className="col-span-12 sm:col-span-3">
                                             <Input
                                                 type="number"
+                                                min="0"
+                                                step="any"
                                                 value={ing.cantidad}
                                                 onChange={(e) =>
                                                     actualizarIngrediente(idx, 'cantidad', e.target.value)
@@ -413,7 +414,7 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
                                                 placeholder="Cant."
                                             />
                                         </div>
-                                        <div className="col-span-2">
+                                        <div className="col-span-12 sm:col-span-2">
                                             {/* 👇 SELECT DINÁMICO DE UNIDADES */}
                                             <Select
                                                 value={ing.unidadMedida}
@@ -439,7 +440,7 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
                                                     )}
                                             </Select>
                                         </div>
-                                        <div className="col-span-1">
+                                        <div className="col-span-12 sm:col-span-1 flex justify-end sm:justify-start">
                                             <Input
                                                 type="number"
                                                 value={ing.mermaPorcentaje}
@@ -450,7 +451,7 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
                                                 title="% de merma (pérdida al pelar/cocinar)"
                                             />
                                         </div>
-                                        <div className="col-span-1">
+                                        <div className="col-span-12 sm:col-span-1 flex justify-end sm:justify-start">
                                             <button
                                                 onClick={() => quitarIngrediente(idx)}
                                                 className="text-slate-500 hover:text-red-400 p-2"

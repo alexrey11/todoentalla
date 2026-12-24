@@ -60,7 +60,7 @@ export default function Licencias({ usuarioActual }: LicenciasProps) {
             return;
         }
         try {
-            const codigo = generarCodigoLicencia();
+            const codigo = generarCodigoLicencia(plan);
             await db.licencias.add({
                 codigo,
                 cliente: cliente.trim(),
@@ -75,15 +75,15 @@ export default function Licencias({ usuarioActual }: LicenciasProps) {
                 {
                     usuarioId: usuarioActual.id,
                     usuarioNombre: usuarioActual.nombre,
-                    detalles: codigo,
+                    detalles: 'Código emitido; el valor del código no se guarda en el registro de auditoría.',
                 }
             );
             setCodigoRecienCreado(codigo);
             setCliente('');
             await recargar();
             toast.ok('Código generado', 'Cópialo y envíalo al cliente');
-        } catch (e: any) {
-            toast.error('Error', e?.message);
+        } catch (e: unknown) {
+            toast.error('Error', (e instanceof Error ? e.message : String(e)));
         }
     };
 
@@ -98,7 +98,7 @@ export default function Licencias({ usuarioActual }: LicenciasProps) {
     };
 
     const eliminar = async (id: number) => {
-        if (!confirm('¿Eliminar esta licencia? Esta acción no se puede deshacer.')) return;
+        if (!confirm('¿Eliminar solo el registro local? Esto NO revoca un código que ya hayas enviado o que esté guardado en otro dispositivo.')) return;
         await db.licencias.delete(id);
         await recargar();
         toast.ok('Licencia eliminada');
@@ -150,8 +150,25 @@ export default function Licencias({ usuarioActual }: LicenciasProps) {
                 icon={<KeyRound className="w-5 h-5" />}
             />
 
+            {/* Alcance real del registro offline */}
+            <Card className="mt-4 border-blue-500/20 bg-blue-500/5">
+                <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-500/25 flex items-center justify-center shrink-0">
+                        <ShieldAlert className="w-4 h-4 text-blue-300" />
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-sm font-semibold text-blue-200">Control local de códigos</p>
+                        <p className="text-xs text-blue-200/70 mt-0.5">
+                            Los códigos se validan sin conexión. Esta instalación no recibe confirmaciones
+                            automáticas de activación de los dispositivos de tus clientes; eliminar un registro
+                            tampoco revoca un código ya emitido.
+                        </p>
+                    </div>
+                </div>
+            </Card>
+
             {/* Recordatorio master */}
-            <Card className="mt-4 border-amber-500/20 bg-amber-500/5">
+            <Card className="mt-3 border-amber-500/20 bg-amber-500/5">
                 <div className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/25 flex items-center justify-center shrink-0">
                         <Crown className="w-4 h-4 text-amber-400" />
@@ -218,6 +235,10 @@ export default function Licencias({ usuarioActual }: LicenciasProps) {
                         </Select>
                     </div>
                 </div>
+                <p className="mt-2 text-[11px] text-slate-500">
+                    El plazo empieza cuando el cliente activa el código: 30 días (mensual) o 365 días (anual).
+                    Los códigos antiguos mantienen su validez anterior.
+                </p>
                 <Button
                     onClick={crearLicencia}
                     disabled={!cliente.trim()}

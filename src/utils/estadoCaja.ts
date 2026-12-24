@@ -17,7 +17,11 @@ export interface EstadoCaja {
 
 /** Devuelve la fecha de hoy en formato YYYY-MM-DD */
 function hoy(): string {
-    return new Date().toISOString().split('T')[0];
+    const fecha = new Date();
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
 }
 
 /**
@@ -38,8 +42,8 @@ export function estaCajaCerrada(pdvId: number): boolean {
     }
 }
 
-/** Marca la caja como cerrada */
-export function cerrarCaja(pdvId: number, cerradaPor: string, motivo?: string): void {
+/** Marca la caja como cerrada y confirma que el estado quedó persistido. */
+export function cerrarCaja(pdvId: number, cerradaPor: string, motivo?: string): boolean {
     try {
         const estado: EstadoCaja = {
             cerrada: true,
@@ -49,13 +53,15 @@ export function cerrarCaja(pdvId: number, cerradaPor: string, motivo?: string): 
             motivo,
         };
         localStorage.setItem(CLAVE(pdvId), JSON.stringify(estado));
+        return estaCajaCerrada(pdvId);
     } catch (e) {
         console.warn('[estadoCaja] Error al cerrar:', e);
+        return false;
     }
 }
 
-/** Reabre la caja (solo admin/jefe) */
-export function reabrirCaja(pdvId: number, reabiertaPor: string, motivo: string): void {
+/** Reabre la caja (solo el administrador propietario). */
+export function reabrirCaja(pdvId: number, reabiertaPor: string, motivo: string): boolean {
     try {
         const estado: EstadoCaja = {
             cerrada: false,
@@ -65,8 +71,10 @@ export function reabrirCaja(pdvId: number, reabiertaPor: string, motivo: string)
             motivo,
         };
         localStorage.setItem(CLAVE(pdvId), JSON.stringify(estado));
+        return !estaCajaCerrada(pdvId);
     } catch (e) {
         console.warn('[estadoCaja] Error al reabrir:', e);
+        return false;
     }
 }
 

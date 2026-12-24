@@ -5,7 +5,7 @@ import path from 'path';
 // Detecta si estamos compilando para Tauri o para web (GitHub Pages)
 const isTauri = !!process.env.TAURI_ENV_PLATFORM;
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(() => ({
   plugins: [react()],
 
   // 🔑 GitHub Pages sirve tu repo en una subcarpeta: /todoentalla/

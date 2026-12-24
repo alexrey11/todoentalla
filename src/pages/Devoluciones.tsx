@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   RotateCcw,
   Plus,
@@ -10,15 +10,15 @@ import {
   Filter,
   Store,
 } from 'lucide-react';
-import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
-import { db } from '@/db';
-import type { Venta, Producto, Devolucion, Usuario } from '@/db';
+import { db, permiteFracciones } from '@/db';
+import type { Venta, Devolucion, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
+import { calcularDesgloseReembolso, reintegrarStockItemVenta } from '@/utils/reintegrarStockVenta';
 
 const motivosDevolucion = [
   'Producto defectuoso',
@@ -36,7 +36,7 @@ interface DevolucionesProps {
 /** Genera un resumen legible de los productos de una venta */
 function resumenVenta(v: Venta): string {
   if (!v.items || v.items.length === 0) return 'Sin productos';
-  const visibles = v.items.slice(0, 2).map((it) => `${it.cantidad}x ${it.productoNombre}`);
+  const visibles = v.items.slice(0, 2).map((it) => `${it.cantidad}x ${it.productoNombre}${it.varianteNombre ? ` · ${it.varianteNombre}` : ''}`);
   const resto = v.items.length - visibles.length;
   return visibles.join(', ') + (resto > 0 ? ` +${resto} más` : '');
 }
@@ -54,6 +54,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false);
 
   const [form, setForm] = useState({
     ventaId: '',
@@ -88,16 +89,25 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
     return devoluciones.filter(d => d.puntoDeVentaId === pdvActivo.id);
   }, [devoluciones, pdvActivo, modoTodos]);
 
-  const ventasDisponibles = useMemo(() => {
-    const ventasConDevolucion = new Set(devoluciones.map((d) => d.ventaId));
-    return ventas
-      .filter(
-        (v) =>
-          (!pdvActivo || v.puntoDeVentaId === pdvActivo.id) &&
-          !ventasConDevolucion.has(v.id!)
-      )
-      .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
-  }, [ventas, devoluciones, pdvActivo]);
+  const cantidadDevuelta = useCallback((
+    ventaId: number,
+    item: NonNullable<Venta['items']>[number],
+    itemIndex: number
+  ) => devoluciones.filter(d => d.ventaId === ventaId && (
+    d.itemIndex !== undefined
+      ? d.itemIndex === itemIndex
+      : d.productoId === item.productoId && d.varianteId === item.varianteId
+  )).reduce((total, d) => total + d.cantidad, 0), [devoluciones]);
+
+  const cantidadDisponible = useCallback((
+    venta: Venta,
+    item: NonNullable<Venta['items']>[number],
+    itemIndex: number
+  ) => Math.max(0, item.cantidad - cantidadDevuelta(venta.id!, item, itemIndex)), [cantidadDevuelta]);
+
+  const ventasDisponibles = useMemo(() => ventas
+    .filter(v => (!pdvActivo || v.puntoDeVentaId === pdvActivo.id) && !!v.items?.some((item, idx) => cantidadDisponible(v, item, idx) > 0))
+    .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()), [ventas, pdvActivo, cantidadDisponible]);
 
   const ventaSeleccionada = useMemo(
     () => ventas.find((v) => v.id === Number(form.ventaId)),
@@ -109,24 +119,27 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
     return ventaSeleccionada.items[parseInt(form.itemIndex, 10)] ?? null;
   }, [ventaSeleccionada, form.itemIndex]);
 
-  const formValido =
-    form.ventaId &&
-    form.itemIndex !== '' &&
-    itemSeleccionado &&
-    form.cantidad &&
-    parseInt(form.cantidad, 10) > 0 &&
-    parseInt(form.cantidad, 10) <= itemSeleccionado.cantidad &&
-    form.motivo;
+  const itemIndexSeleccionado = form.itemIndex === '' ? -1 : Number(form.itemIndex);
+  const cantidadDisponibleSeleccionada = ventaSeleccionada && itemSeleccionado && itemIndexSeleccionado >= 0
+    ? cantidadDisponible(ventaSeleccionada, itemSeleccionado, itemIndexSeleccionado)
+    : 0;
+  const cantidadSolicitada = Number(form.cantidad);
+  const formValido = !!form.ventaId && form.itemIndex !== '' && !!itemSeleccionado &&
+    Number.isFinite(cantidadSolicitada) && cantidadSolicitada > 0 &&
+    cantidadSolicitada <= cantidadDisponibleSeleccionada &&
+    ((itemSeleccionado.permiteFracciones ?? permiteFracciones(itemSeleccionado.unidadMedida)) || Number.isInteger(cantidadSolicitada)) &&
+    !!form.motivo;
 
   const devolucionesFiltradas = useMemo(() => {
     let lista = devolucionesPDV;
     if (filtroMotivo !== 'todos') lista = lista.filter((d) => d.motivo === filtroMotivo);
-    if (filtroFecha !== 'todos') lista = lista.filter((d) => d.fecha.toString().startsWith(filtroFecha));
+    if (filtroFecha !== 'todos') lista = lista.filter((d) => { const fecha = new Date(d.fecha); const clave = `${fecha.getFullYear()}-${String(fecha.getMonth()+1).padStart(2,'0')}-${String(fecha.getDate()).padStart(2,'0')}`; return clave === filtroFecha; });
     if (search.trim()) {
       const q = search.toLowerCase();
       lista = lista.filter(
         (d) =>
           d.productoNombre.toLowerCase().includes(q) ||
+          (d.varianteNombre ?? '').toLowerCase().includes(q) ||
           d.motivo.toLowerCase().includes(q) ||
           String(d.ventaId).includes(q)
       );
@@ -138,7 +151,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
   const totalReembolsadoFiltrado = devolucionesFiltradas.reduce((s, d) => s + d.montoReembolsado, 0);
 
   const fechas = useMemo(() => {
-    const set = new Set(devolucionesPDV.map((d) => new Date(d.fecha).toISOString().slice(0, 10)));
+    const set = new Set(devolucionesPDV.map((d) => { const fecha = new Date(d.fecha); return `${fecha.getFullYear()}-${String(fecha.getMonth()+1).padStart(2,'0')}-${String(fecha.getDate()).padStart(2,'0')}`; }));
     return Array.from(set).sort().reverse();
   }, [devolucionesPDV]);
 
@@ -149,69 +162,109 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
   };
 
   const registrarDevolucion = async () => {
-    if (!formValido || !ventaSeleccionada || !itemSeleccionado || !pdvActivo) return;
+    if (!formValido || !ventaSeleccionada || !itemSeleccionado || !pdvActivo?.id || guardandoRef.current) return;
 
-    const cantidad = parseInt(form.cantidad, 10);
-    const montoReembolsado = itemSeleccionado.precioUnitario * cantidad;
+    const cantidad = cantidadSolicitada;
 
+    guardandoRef.current = true;
     setGuardando(true);
     try {
       await db.transaction('rw', db.devoluciones, db.productos, db.clientes, db.ventas, db.movimientosInventario, async () => {
+        const ventaActual = await db.ventas.get(ventaSeleccionada.id!);
+        if (!ventaActual || ventaActual.estado !== 'completada' || ventaActual.puntoDeVentaId !== pdvActivo.id) {
+          throw new Error('La venta ya no está disponible para devolver');
+        }
+        const itemActual = ventaActual.items?.[itemIndexSeleccionado];
+        if (!itemActual || itemActual.productoId !== itemSeleccionado.productoId || itemActual.varianteId !== itemSeleccionado.varianteId) {
+          throw new Error('El artículo de la venta ha cambiado; vuelve a seleccionarlo');
+        }
+
+        const devolucionesVenta = await db.devoluciones.where('ventaId').equals(ventaActual.id!).toArray();
+        const yaDevuelto = devolucionesVenta.filter(d => d.itemIndex !== undefined
+          ? d.itemIndex === itemIndexSeleccionado
+          : d.productoId === itemActual.productoId && d.varianteId === itemActual.varianteId
+        ).reduce((sum, d) => sum + d.cantidad, 0);
+        const pendiente = Math.max(0, itemActual.cantidad - yaDevuelto);
+        if (cantidad > pendiente + 1e-9) throw new Error(`Cantidad superior a la pendiente de devolución (${pendiente})`);
+
+        await reintegrarStockItemVenta(
+          { ...itemActual, cantidad },
+          ventaActual,
+          'devolucion',
+          `Devolución: ${form.motivo}`,
+          usuarioActual.nombre
+        );
+
+        const subtotalVenta = (ventaActual.items ?? []).reduce((suma, item) => suma + item.subtotal, 0);
+        const subtotalDevuelto = itemActual.cantidad > 0
+          ? itemActual.subtotal * (cantidad / itemActual.cantidad)
+          : 0;
+        const montoReembolsado = subtotalVenta > 0
+          ? subtotalDevuelto * (ventaActual.total / subtotalVenta)
+          : itemActual.precioUnitario * cantidad;
+        if (!Number.isFinite(montoReembolsado) || montoReembolsado < 0) {
+          throw new Error('No se pudo calcular un importe de devolución válido');
+        }
+        const desgloseReembolso = calcularDesgloseReembolso(ventaActual, montoReembolsado);
+
         await db.devoluciones.add({
-          ventaId: ventaSeleccionada.id!,
-          productoId: itemSeleccionado.productoId,
-          productoNombre: itemSeleccionado.productoNombre,
+          ventaId: ventaActual.id!,
+          itemIndex: itemIndexSeleccionado,
+          productoId: itemActual.productoId,
+          productoNombre: itemActual.productoNombre,
+          ...(itemActual.varianteId ? { varianteId: itemActual.varianteId, varianteNombre: itemActual.varianteNombre } : {}),
           cantidad,
           motivo: form.motivo,
           fecha: new Date(),
           realizadoPor: usuarioActual.nombre,
           montoReembolsado,
-          puntoDeVentaId: pdvActivo.id!
+          desgloseReembolso,
+          puntoDeVentaId: pdvActivo.id,
         });
 
-        const prod = await db.productos.get(itemSeleccionado.productoId);
-        if (prod) {
-          const stockNuevo = prod.stockActual + cantidad;
-          await db.productos.update(prod.id!, { stockActual: stockNuevo });
-          await db.movimientosInventario.add({
-            productoId: prod.id!,
-            productoNombre: prod.nombre,
-            tipo: 'devolucion',
-            cantidad,
-            motivo: `Devolución: ${form.motivo}`,
-            fecha: new Date(),
-            realizadoPor: usuarioActual.nombre,
-            stockAnterior: prod.stockActual,
-            stockNuevo,
-            puntoDeVentaId: pdvActivo.id!
+        if (desgloseReembolso.fiado > 0) {
+          if (!ventaActual.clienteId) {
+            throw new Error('La venta tiene un importe fiado, pero no tiene un cliente asociado');
+          }
+          const cli = await db.clientes.get(ventaActual.clienteId);
+          if (!cli) throw new Error('No se encuentra el cliente asociado al fiado; no se completó la devolución');
+          await db.clientes.update(cli.id!, {
+            saldoPendiente: Math.max(0, cli.saldoPendiente - Math.min(cli.saldoPendiente, desgloseReembolso.fiado)),
           });
         }
 
-        if (ventaSeleccionada.esFiado && ventaSeleccionada.clienteId) {
-          const cli = await db.clientes.get(ventaSeleccionada.clienteId);
-          if (cli) {
-            await db.clientes.update(cli.id!, {
-              saldoPendiente: Math.max(0, cli.saldoPendiente - montoReembolsado)
-            });
-          }
-        }
+        const todosLosItemsDevueltos = (ventaActual.items ?? []).every((item, idx) => {
+          const devuelto = devolucionesVenta.filter(d => d.itemIndex !== undefined
+            ? d.itemIndex === idx
+            : d.productoId === item.productoId && d.varianteId === item.varianteId
+          ).reduce((sum, d) => sum + d.cantidad, 0) + (idx === itemIndexSeleccionado ? cantidad : 0);
+          return devuelto >= item.cantidad - 1e-9;
+        });
+        if (todosLosItemsDevueltos) await db.ventas.update(ventaActual.id!, { estado: 'devuelta' });
       });
 
-      await registrarLog('backup_exportado', `Devolución registrada: ${itemSeleccionado.productoNombre}`, {
-        usuarioId: usuarioActual.id,
-        usuarioNombre: usuarioActual.nombre,
-        detalles: `${cantidad} u. - ${form.motivo}`,
-      });
+      // La devolución, el inventario y el saldo ya están confirmados en Dexie.
+      // Si falla el log, no debemos presentar un falso fallo ni invitar a repetirla.
+      try {
+        await registrarLog('devolucion_registrada', `Devolución registrada: ${itemSeleccionado.productoNombre}`, {
+          usuarioId: usuarioActual.id,
+          usuarioNombre: usuarioActual.nombre,
+          puntoDeVentaId: pdvActivo.id,
+          detalles: `${cantidad} u. - ${form.motivo}`,
+        });
+      } catch (errorLog) {
+        console.warn('[devoluciones] Devolución guardada, pero no se pudo registrar la auditoría:', errorLog);
+      }
 
       window.dispatchEvent(new Event('productos-cambiados'));
-
       toast.ok('Devolución registrada', 'Stock y saldo actualizados');
       await recargar();
       setModalOpen(false);
-    } catch (e: any) {
-      console.error('[devoluciones] Error:', e);
-      toast.error('Error al procesar devolución', e?.message);
+    } catch (error: unknown) {
+      console.error('[devoluciones] Error:', error);
+      toast.error('Error al procesar devolución', error instanceof Error ? error.message : undefined);
     } finally {
+      guardandoRef.current = false;
       setGuardando(false);
     }
   };
@@ -329,7 +382,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2.5">
                         <Package className="w-4 h-4 text-slate-500" />
-                        <span className="text-sm font-medium text-slate-100">{d.productoNombre}</span>
+                        <span className="text-sm font-medium text-slate-100">{d.productoNombre}{d.varianteNombre ? ` · ${d.varianteNombre}` : ''}</span>
                       </div>
                     </td>
                     <td className="py-3 px-3 text-center text-sm font-medium text-slate-200 tabular-nums">{d.cantidad}</td>
@@ -394,7 +447,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
                 <option value="">Seleccionar producto…</option>
                 {ventaSeleccionada.items.map((item, idx) => (
                   <option key={idx} value={String(idx)}>
-                    {item.productoNombre} — {item.cantidad} u — {formatCurrency(item.precioUnitario)} CUP/u
+                    {item.productoNombre}{item.varianteNombre ? ` · ${item.varianteNombre}` : ''} — Pendiente: {cantidadDisponible(ventaSeleccionada, item, idx)} de {item.cantidad} u — {formatCurrency(item.precioUnitario)} CUP/u
                   </option>
                 ))}
               </Select>
@@ -412,11 +465,12 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
                     onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
                     placeholder="0"
                     min="1"
-                    max={itemSeleccionado.cantidad}
+                    max={cantidadDisponibleSeleccionada}
+                    step={(itemSeleccionado.permiteFracciones ?? permiteFracciones(itemSeleccionado.unidadMedida)) ? 'any' : 1}
                     className="tabular-nums"
                     autoFocus
                   />
-                  <p className="text-xs text-slate-500 mt-1.5">Máximo: {itemSeleccionado.cantidad} u.</p>
+                  <p className="text-xs text-slate-500 mt-1.5">Pendiente: {cantidadDisponibleSeleccionada} u.</p>
                 </div>
                 <div>
                   <label className="text-xs text-slate-400 mb-1.5 block">Motivo</label>

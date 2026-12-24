@@ -20,7 +20,7 @@ import { AppShell } from './layout/AppShell';
 import { Sidebar } from './layout/Sidebar';
 import { PageHeader } from './layout/PageHeader';
 import { NotificationProvider } from './contexts/NotificationContext';
-import { recargarUnidadesCache } from './db';
+import { asegurarUnidadesPredeterminadas, recargarUnidadesCache } from './db';
 
 // ============ LAZY: Pantallas ============
 const Login = lazy(() => import('./pages/Login'));
@@ -100,9 +100,6 @@ function App() {
   const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(null);
   const [activePage, setActivePage] = useState('dashboard');
 
-  const [esMaster, setEsMaster] = useState(false);
-  const [licenciaActiva, setLicenciaActiva] = useState(false);
-  const [diasRestantes, setDiasRestantes] = useState(15);
 
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
   const [mostrarLoginKiosco, setMostrarLoginKiosco] = useState(false);
@@ -127,11 +124,10 @@ function App() {
       try {
         const state = await updateAppStateOnBoot();
 
-        // Contar datos "reales" (productos, ventas, clientes) que el seed NO crea.
-        const totalProductos = await db.productos.count();
-        const totalVentas = await db.ventas.count();
-        const totalClientes = await db.clientes.count();
-        const baseDeDatosVacia = totalProductos === 0 && totalVentas === 0 && totalClientes === 0;
+        // Comprobar todas las tablas: un PDV, usuario o movimiento parcial
+        // también significa que la base no está vacía y no debe sobrescribirse.
+        const cantidadesTablas = await Promise.all(db.tables.map((tabla) => tabla.count()));
+        const baseDeDatosVacia = cantidadesTablas.every((cantidad) => cantidad === 0);
 
         // Restauramos si:
         //  - Es un update conocido con DB vacía (state.isUpdate && vacía)
@@ -152,10 +148,10 @@ function App() {
       } catch (e) {
         console.warn('[update] Error en verificación:', e);
       }
-      await recargarUnidadesCache();
+      await asegurarUnidadesPredeterminadas();
       // 1) Seed inicial (solo actuará si la DB sigue vacía tras el intento de restauración)
       try {
-        let pdvs = await db.puntosDeVenta.toArray();
+        const pdvs = await db.puntosDeVenta.toArray();
         let pdvId: number;
         if (pdvs.length === 0) {
           pdvId = await db.puntosDeVenta.add({
@@ -171,13 +167,8 @@ function App() {
             descripcion: 'Categoría por defecto', creadoEn: new Date(),
           });
         }
-        const usuarios = await db.usuarios.toArray();
-        if (usuarios.length === 0) {
-          await db.usuarios.add({
-            nombre: 'Administrador', pin: '1234', rol: 'admin',
-            creadoEn: new Date(), puntosDeVentaIds: [pdvId], activo: true,
-          });
-        }
+        // No crear credenciales por defecto. El primer usuario se configura
+        // desde el asistente de bienvenida/login para evitar accesos conocidos.
       } catch (e) {
         console.error('[seed] Error:', e);
       }
@@ -195,14 +186,11 @@ function App() {
         setEstado('bienvenida');
       } else {
         const info = await obtenerInfoLicencia();
-        setEsMaster(info.esMaster);
-        setLicenciaActiva(info.activa);
-        setDiasRestantes(info.diasRestantes);
 
         if (info.activa) {
           setEstado('login');
         } else {
-          setEstado(info.activa || info.diasRestantes > 0 ? 'login' : 'bloqueado');
+          setEstado(info.activa || (info.trialIniciado && info.diasRestantes > 0) ? 'login' : 'bloqueado');
         }
       }
 
@@ -237,7 +225,10 @@ function App() {
 
   // ===== ESCUCHAR CAMBIOS DE PREFERENCIAS =====
   useEffect(() => {
-    const handler = (e: any) => { if (e?.detail) setPrefs(e.detail); };
+    const handler = (event: Event) => {
+      const preferencias = (event as CustomEvent<Preferencias>).detail;
+      if (preferencias) setPrefs(preferencias);
+    };
     window.addEventListener('preferencias-cambiadas', handler);
     return () => window.removeEventListener('preferencias-cambiadas', handler);
   }, []);
@@ -289,6 +280,37 @@ function App() {
     };
   }, [usuarioActual, prefs.autoLogoutMinutos]);
 
+  // ===== VENCIMIENTO EN TIEMPO DE EJECUCIÓN =====
+  // No mantener una sesión abierta indefinidamente si vence el plan o la prueba.
+  useEffect(() => {
+    if (!usuarioActual || estado !== 'app') return;
+
+    let comprobando = false;
+    const comprobarAcceso = async () => {
+      if (comprobando) return;
+      comprobando = true;
+      try {
+        const info = await obtenerInfoLicencia();
+        const puedeContinuar = info.activa || (info.trialIniciado && info.diasRestantes > 0);
+        if (!puedeContinuar) {
+          setUsuarioActual(null);
+          setActivePage('dashboard');
+          setMostrarLoginKiosco(false);
+          setEstado('bloqueado');
+        }
+      } catch (error) {
+        // Un fallo temporal de lectura no debe cerrar la sesión de forma inesperada.
+        console.warn('[licencia] No se pudo comprobar el vencimiento:', error);
+      } finally {
+        comprobando = false;
+      }
+    };
+
+    void comprobarAcceso();
+    const intervalo = window.setInterval(comprobarAcceso, 60_000);
+    return () => window.clearInterval(intervalo);
+  }, [usuarioActual, estado]);
+
   // ===== VALIDAR PERMISOS DEL VENDEDOR =====
   useEffect(() => {
     if (!usuarioActual || usuarioActual.rol !== 'vendedor') return;
@@ -297,12 +319,12 @@ function App() {
     if (!vendedorPuedeVer(vistaTraducida, prefs)) {
       setActivePage('nueva-venta');
     }
-  }, [activePage, usuarioActual, prefs.vistasPermitidasVendedor]);
+  }, [activePage, usuarioActual, prefs]);
 
   // ===== CERRAR CLARA SI SE OCULTA =====
   useEffect(() => {
     if (!prefs.mostrarIA && iaAbierta) setIaAbierta(false);
-  }, [prefs.mostrarIA, iaAbierta]);
+  }, [prefs, iaAbierta]);
 
   // ===== Camino C: escuchar cambios del carrito =====
   useEffect(() => {
@@ -379,16 +401,8 @@ function App() {
   }, [estado, activePage, usuarioActual, carritoCount]);
 
   // ===== HELPERS =====
-  const refrescarInfoLicencia = async () => {
-    const info = await obtenerInfoLicencia();
-    setEsMaster(info.esMaster);
-    setLicenciaActiva(info.activa);
-    setDiasRestantes(info.diasRestantes);
-  };
-
   const comenzarPrueba = async () => {
     await obtenerFechaInstalacion();
-    await refrescarInfoLicencia();
     setEstado('login');
   };
 
@@ -451,8 +465,8 @@ function App() {
           <Suspense fallback={<PageLoader />}>
             <ActivarLicencia
               bloqueada={false}
+              onVolver={() => setEstado('bienvenida')}
               onActivar={async () => {
-                await refrescarInfoLicencia();
                 setEstado('login');
               }}
             />
@@ -471,8 +485,7 @@ function App() {
             <ActivarLicencia
               bloqueada={true}
               onActivar={async () => {
-                await refrescarInfoLicencia();
-                setEstado('login');
+                    setEstado('login');
               }}
             />
           </Suspense>
@@ -514,10 +527,10 @@ function App() {
   const renderPage = () => {
     if (activePage === 'dashboard') return <Dashboard />;
     if (activePage === 'nueva-venta') return <NuevaVenta usuarioActual={usuarioActual} />;
-    if (activePage === 'historial') return <HistorialVentas />;
-    if (activePage === 'cierre') return <CierreCaja />;
+    if (activePage === 'historial') return <HistorialVentas usuarioActual={usuarioActual} />;
+    if (activePage === 'cierre') return <CierreCaja usuarioActual={usuarioActual} />;
     if (activePage === 'categorias') return <Categorias />;
-    if (activePage === 'clientes') return <Clientes />;
+    if (activePage === 'clientes') return <Clientes usuarioActual={usuarioActual} />;
     if (activePage === 'configuracion') return <Configuracion usuarioActual={usuarioActual} />;
     if (activePage === 'gastos') return <Gastos usuarioActual={usuarioActual} />;
     if (activePage === 'tasas') return <TasasCambio usuarioActual={usuarioActual} />;
@@ -546,7 +559,6 @@ function App() {
       return (
         <SistemaLicencia
           onActivar={async () => {
-            await refrescarInfoLicencia();
             setActivePage('dashboard');
           }}
         />

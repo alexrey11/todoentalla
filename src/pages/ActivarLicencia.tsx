@@ -7,9 +7,10 @@ import { registrarLog } from '../utils/logger';
 interface ActivarLicenciaProps {
     onActivar: () => void;
     bloqueada?: boolean;
+    onVolver?: () => void;
 }
 
-export default function ActivarLicencia({ onActivar, bloqueada = true }: ActivarLicenciaProps) {
+export default function ActivarLicencia({ onActivar, bloqueada = true, onVolver }: ActivarLicenciaProps) {
     const [codigo, setCodigo] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [cargando, setCargando] = useState(false);
@@ -31,23 +32,37 @@ export default function ActivarLicencia({ onActivar, bloqueada = true }: Activar
 
     const handleActivar = async () => {
         if (!codigo.trim()) { setError('Introduce tu código de licencia'); return; }
+        if (cargando || ok) return;
+
         setCargando(true);
         setError(null);
-        const res = await activarLicencia(codigo);
-        setCargando(false);
-        if (res.ok) {
-            await registrarLog('licencia_activada', 'Licencia activada correctamente', {
-                usuarioNombre: 'Sistema',
-                detalles: `Código: ${codigo.trim().toUpperCase()}`,
-            });
+        try {
+            const res = await activarLicencia(codigo);
+            if (!res.ok) {
+                try {
+                    await registrarLog('licencia_invalida', 'Intento de activación con código inválido', {
+                        usuarioNombre: 'Sistema',
+                        detalles: 'Código introducido oculto por privacidad.',
+                    });
+                } catch { /* El registro de auditoría no debe bloquear el mensaje al usuario. */ }
+                setError(res.error ?? 'Código inválido');
+                return;
+            }
+
+            try {
+                await registrarLog('licencia_activada', 'Licencia activada correctamente', {
+                    usuarioNombre: 'Sistema',
+                    detalles: 'Código de activación oculto por privacidad.',
+                });
+            } catch { /* La licencia ya quedó guardada; el log es secundario. */ }
+
             setOk(true);
-            setTimeout(() => onActivar(), 900);
-        } else {
-            await registrarLog('licencia_invalida', 'Intento de activación con código inválido', {
-                usuarioNombre: 'Sistema',
-                detalles: `Código introducido: ${codigo.trim().toUpperCase()}`,
-            });
-            setError(res.error ?? 'Código inválido');
+            window.setTimeout(() => onActivar(), 900);
+        } catch (e) {
+            console.error('[licencia] Error al activar:', e);
+            setError(e instanceof Error ? e.message : 'No se pudo guardar la licencia. Inténtalo de nuevo.');
+        } finally {
+            setCargando(false);
         }
     };
 
@@ -155,6 +170,17 @@ export default function ActivarLicencia({ onActivar, bloqueada = true }: Activar
                     >
                         {ok ? '✅ Activada' : cargando ? 'Validando…' : '🔓 Activar Licencia'}
                     </button>
+
+                    {!bloqueada && onVolver && (
+                        <button
+                            type="button"
+                            onClick={onVolver}
+                            disabled={cargando || ok}
+                            className="mt-3 w-full rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-400 transition-colors hover:border-white/20 hover:text-white disabled:opacity-50"
+                        >
+                            Volver a las opciones de inicio
+                        </button>
+                    )}
 
                     <p className="cc-fade-up mt-5 text-center text-[10px] leading-relaxed text-gray-500" style={{ animationDelay: '0.3s' }}>
                         💡 Tu código funciona sin conexión a internet.<br />

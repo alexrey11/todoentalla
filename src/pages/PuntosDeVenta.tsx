@@ -17,7 +17,7 @@ import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Modal, EmptyState, Select } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { db } from '@/db';
-import type { PuntoDeVenta, Usuario } from '@/db';
+import type { PuntoDeVenta, Usuario, Categoria, Producto } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
@@ -31,8 +31,8 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
   const { pdvActivo, modoTodos, cambiarPDV, activarModoTodos, recargarPDV } = usePDV();
 
   const [puntos, setPuntos] = useState<PuntoDeVenta[]>([]);
-  const [categorias, setCategorias] = useState<any[]>([]);
-  const [productos, setProductos] = useState<any[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [productos, setProductos] = useState<Producto[]>([]);
   const [cargando, setCargando] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -139,8 +139,8 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       // 👇 Refrescar el contexto global (Sidebar, Transferencias, etc.)
       await recargarPDV();
       setModalOpen(false);
-    } catch (e: any) {
-      toast.error('Error al guardar', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGuardando(false);
     }
@@ -168,8 +168,8 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       await recargar();
       await recargarPDV();
       setDeleteId(null);
-    } catch (e: any) {
-      toast.error('Error al eliminar', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
     }
   };
 
@@ -179,8 +179,8 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
       toast.ok(!pdv.activo ? 'PDV activado' : 'PDV desactivado', pdv.nombre);
       await recargar();
       await recargarPDV();
-    } catch (e: any) {
-      toast.error('Error al cambiar estado', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al cambiar estado', (e instanceof Error ? e.message : String(e)));
     }
   };
 

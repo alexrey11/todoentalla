@@ -102,7 +102,7 @@ export function descargarPlantillaJSON() {
 
 // ============ VALIDACIÓN ============
 export async function validarJSON(
-    datos: any,
+    datos: unknown,
     pdvId: number
 ): Promise<ResultadoValidacion> {
     const resultado: ResultadoValidacion = {
@@ -122,11 +122,13 @@ export async function validarJSON(
         resultado.errorGeneral = 'El archivo no es un objeto JSON válido.';
         return resultado;
     }
-    if (!Array.isArray(datos.productos)) {
+    const datosObj = datos as Record<string, unknown>;
+    if (!Array.isArray(datosObj.productos)) {
         resultado.errorGeneral = 'Falta el array "productos" o no es un array.';
         return resultado;
     }
-    if (datos.productos.length === 0) {
+    const productosRaw = datosObj.productos as unknown[];
+    if (productosRaw.length === 0) {
         resultado.errorGeneral = 'No hay productos para importar.';
         return resultado;
     }
@@ -150,8 +152,9 @@ export async function validarJSON(
 
     // 4. Categorías nuevas que aparecen en el JSON
     const categoriasNuevasSet = new Set<string>();
-    (datos.categorias || []).forEach((c: any) => {
-        const nombre = String(c?.nombre ?? '').trim();
+    (Array.isArray(datosObj.categorias) ? datosObj.categorias as unknown[] : []).forEach((c: unknown) => {
+        const categoria = c && typeof c === 'object' ? c as Record<string, unknown> : {};
+        const nombre = String(categoria.nombre ?? '').trim();
         if (nombre && !nombresCategoriasExistentes.has(nombre.toLowerCase())) {
             categoriasNuevasSet.add(nombre);
         }
@@ -160,7 +163,8 @@ export async function validarJSON(
     // 5. Validar cada fila
     const codigosEnArchivo = new Map<string, number>();
 
-    datos.productos.forEach((prod: any, idx: number) => {
+    productosRaw.forEach((productoRaw: unknown, idx: number) => {
+        const prod = productoRaw && typeof productoRaw === 'object' ? productoRaw as Record<string, unknown> : {};
         const problemas: string[] = [];
         const advertencias: string[] = [];
 
@@ -174,7 +178,7 @@ export async function validarJSON(
             codigoBarras: prod?.codigoBarras ? String(prod.codigoBarras).trim() : undefined,
             unidadMedida: prod?.unidadMedida ? String(prod.unidadMedida).trim() : 'Unidad',
             descripcion: prod?.descripcion ? String(prod.descripcion).trim() : undefined,
-            fechaVencimiento: prod?.fechaVencimiento,
+            fechaVencimiento: typeof prod?.fechaVencimiento === 'string' || prod?.fechaVencimiento instanceof Date ? prod.fechaVencimiento : undefined,
             lote: prod?.lote ? String(prod.lote).trim() : undefined,
             numeroSerie: prod?.numeroSerie ? String(prod.numeroSerie).trim() : undefined,
         };
@@ -372,13 +376,13 @@ export async function ejecutarImportacion(
 }
 
 // ============ PARSER SEGURO ============
-export function parsearJSONSeguro(texto: string): { ok: true; datos: any } | { ok: false; error: string } {
+export function parsearJSONSeguro(texto: string): { ok: true; datos: unknown } | { ok: false; error: string } {
     const limpio = texto.trim();
     if (!limpio) return { ok: false, error: 'El texto está vacío' };
     try {
         const datos = JSON.parse(limpio);
         return { ok: true, datos };
-    } catch (e: any) {
-        return { ok: false, error: `JSON inválido: ${e?.message ?? 'error de sintaxis'}` };
+    } catch (e: unknown) {
+        return { ok: false, error: `JSON inválido: ${(e instanceof Error ? e.message : String(e)) ?? 'error de sintaxis'}` };
     }
 }

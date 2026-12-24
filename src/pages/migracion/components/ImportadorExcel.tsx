@@ -1,8 +1,7 @@
 import { useState, useMemo } from 'react';
-import * as XLSX from 'xlsx';
 import { sectionTitle, input, label } from '../../../theme';
 import {
-    leerArchivoExcel, extraerFilas, detectarMapeo, pareceCabecera,
+    leerArchivoExcel, detectarMapeo, pareceCabecera,
 } from '../../../utils/excelUtils';
 import { filasAProductos } from '../../../utils/migracionUtils';
 import type { ProductoMigracion } from '../../../db';
@@ -30,7 +29,7 @@ const CAMPOS_DESTINO = [
 
 export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMapeo }: Props) {
     const [nombreArchivo, setNombreArchivo] = useState<string | null>(null);
-    const [wb, setWb] = useState<XLSX.WorkBook | null>(null);
+    const [hojas, setHojas] = useState<Record<string, string[][]> | null>(null);
     const [hojaActual, setHojaActual] = useState<string>('');
     const [filas, setFilas] = useState<string[][]>([]);
     const [mapeo, setMapeo] = useState<Record<string, number>>({});
@@ -51,8 +50,8 @@ export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMap
 
     const numColumnas = filas[0]?.length ?? 0;
 
-    const aplicarHoja = (wbIn: XLSX.WorkBook, hoja: string) => {
-        const nuevasFilas = extraerFilas(wbIn, hoja);
+    const aplicarHoja = (hojasIn: Record<string, string[][]>, hoja: string) => {
+        const nuevasFilas = hojasIn[hoja] ?? [];
         setFilas(nuevasFilas);
         const tieneHeader = nuevasFilas.length > 0 && pareceCabecera(nuevasFilas[0]);
         setPrimeraEsHeader(tieneHeader);
@@ -82,12 +81,12 @@ export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMap
                 return;
             }
             setNombreArchivo(file.name);
-            setWb(res.data.workbook);
+            setHojas(res.data.hojas);
             const primeraHoja = res.data.nombresHojas[0];
             setHojaActual(primeraHoja);
-            aplicarHoja(res.data.workbook, primeraHoja);
-        } catch (err: any) {
-            setError(`Error inesperado: ${err?.message}`);
+            aplicarHoja(res.data.hojas, primeraHoja);
+        } catch (error: unknown) {
+            setError(`Error inesperado: ${error instanceof Error ? error.message : 'desconocido'}`);
         } finally {
             setCargando(false);
             if (e.target) e.target.value = '';
@@ -95,9 +94,9 @@ export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMap
     };
 
     const cambiarHoja = (nueva: string) => {
-        if (!wb) return;
+        if (!hojas) return;
         setHojaActual(nueva);
-        aplicarHoja(wb, nueva);
+        aplicarHoja(hojas, nueva);
     };
 
     const setMapeoCampo = (campo: string, idx: number) => {
@@ -129,7 +128,7 @@ export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMap
         onAgregar(todos);
         // Limpiar
         setNombreArchivo(null);
-        setWb(null);
+        setHojas(null);
         setHojaActual('');
         setFilas([]);
         setMapeo({});
@@ -137,7 +136,7 @@ export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMap
 
     const cancelar = () => {
         setNombreArchivo(null);
-        setWb(null);
+        setHojas(null);
         setHojaActual('');
         setFilas([]);
         setMapeo({});
@@ -204,7 +203,7 @@ export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMap
                     </div>
 
                     {/* Selector de hoja */}
-                    {wb && wb.SheetNames.length > 1 && (
+                    {hojas && Object.keys(hojas).length > 1 && (
                         <div>
                             <label className={label}>Hoja del libro</label>
                             <select
@@ -212,7 +211,7 @@ export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMap
                                 onChange={(e) => cambiarHoja(e.target.value)}
                                 className={input}
                             >
-                                {wb.SheetNames.map(h => (
+                                {Object.keys(hojas).map(h => (
                                     <option key={h} value={h}>{h}</option>
                                 ))}
                             </select>
@@ -227,7 +226,7 @@ export default function ImportadorExcel({ onAgregar, mapeoGuardado, onGuardarMap
                             onChange={(e) => {
                                 setPrimeraEsHeader(e.target.checked);
                                 // Re-detectar con el nuevo modo
-                                if (wb) aplicarHoja(wb, hojaActual);
+                                if (hojas) aplicarHoja(hojas, hojaActual);
                             }}
                             className="h-4 w-4 accent-blue-500"
                         />

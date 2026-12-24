@@ -34,7 +34,7 @@ import type {
   Venta,
   Usuario,
   Cliente,
-  TasaCambio,
+  Categoria,
   MetodoPago,
   ItemCarrito,
   VarianteProducto,
@@ -66,15 +66,14 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const { pdvActivo, modoTodos } = usePDV();
 
   const [productos, setProductos] = useState<Producto[]>([]);
-  const [categorias, setCategorias] = useState<any[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [clientes, setClientes] = useState<Cliente[]>([]);
-  const [tasas, setTasas] = useState<TasaCambio[]>([]);
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
 
   const [search, setSearch] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState<string | 'todas'>('todas');
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
-  const [descuentoGlobal, setDescuentoGlobal] = useState(0);
+  const [descuentoGlobalPorcentaje, setDescuentoGlobalPorcentaje] = useState(0);
   const [clienteId, setClienteId] = useState<number | ''>('');
   const [montoFiado, setMontoFiado] = useState('');
   const [notas, setNotas] = useState('');
@@ -84,6 +83,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const [paso, setPaso] = useState<PasoVenta>('carrito');
   const [metodoActivo, setMetodoActivo] = useState<MetodoPago['tipo'] | 'combinado'>('efectivo');
   const [efectivoRecibido, setEfectivoRecibido] = useState('');
+  const [pagoExternoConfirmado, setPagoExternoConfirmado] = useState(false);
   const [pagoCombinado, setPagoCombinado] = useState({ efectivo: '', tarjeta: '', transferencia: '' });
 
   const [modalDescuentoItem, setModalDescuentoItem] = useState<LineaRef | null>(null);
@@ -102,20 +102,20 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const [cargando, setCargando] = useState(true);
   const [registrandoVenta, setRegistrandoVenta] = useState(false);
   const registrandoVentaRef = useRef(false);
+  const ultimoEscaneoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const procesarCodigoEscaneadoRef = useRef<(codigo: string) => void>(() => {});
 
   // ===== CARGA INICIAL =====
   useEffect(() => {
     (async () => {
       try {
-        const [cats, clis, tasasData, p] = await Promise.all([
+        const [cats, clis, p] = await Promise.all([
           db.categorias.toArray(),
           db.clientes.toArray(),
-          db.tasasCambio.toArray(),
           cargarPreferencias(),
         ]);
         setCategorias(cats);
         setClientes(clis);
-        setTasas(tasasData);
         setPrefs(p);
         sonidos.setActivos(p.sonidoAlCobrar);
       } catch (e) {
@@ -179,50 +179,82 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   }, [carrito.length]);
 
   useEffect(() => {
-    if (carrito.length === 0 && cartSheetOpen) setCartSheetOpen(false);
-  }, [carrito.length, cartSheetOpen]);
+    if (carrito.length !== 0) return;
+
+    setCartSheetOpen(false);
+    setDescuentoGlobalPorcentaje(0);
+    setClienteId('');
+    setMontoFiado('');
+    setMostrarFiado(false);
+    setEfectivoRecibido('');
+    setPagoCombinado({ efectivo: '', tarjeta: '', transferencia: '' });
+    setMetodoActivo('efectivo');
+    setNotas('');
+    setModalDescuentoItem(null);
+    setModalDescuentoGlobal(false);
+    setModalVariantes(null);
+    setModalCantidad(null);
+  }, [carrito.length]);
 
   useEffect(() => {
     return () => {
       window.dispatchEvent(
         new CustomEvent('carrito-actualizado', { detail: { count: 0 } })
       );
+      if (ultimoEscaneoTimeoutRef.current) {
+        clearTimeout(ultimoEscaneoTimeoutRef.current);
+      }
     };
   }, []);
 
   // ===== 🛡️ REVALIDAR CARRITO CUANDO CAMBIAN LOS PRODUCTOS =====
   useEffect(() => {
-    setCarrito((prev) => {
-      const filtrado = prev.filter((item) => {
-        const prod = productos.find((p) => p.id === item.productoId);
-        if (!prod) return false;
-        if (prod.esCompuesto) return true;
+    let huboAjustes = false;
+    const carritoValidado = carrito.flatMap((item) => {
+      const producto = productos.find((p) => p.id === item.productoId);
+      if (!producto) {
+        huboAjustes = true;
+        return [];
+      }
+      if (producto.esCompuesto) return [item];
 
-        const stock = item.varianteId
-          ? prod.variantes?.find((v) => v.id === item.varianteId)?.stockActual ?? 0
-          : stockTotalProducto(prod);
+      const stock = item.varianteId
+        ? producto.variantes?.find((variante) => variante.id === item.varianteId)?.stockActual ?? 0
+        : stockTotalProducto(producto);
 
-        if (item.cantidad > stock) {
-          toast.warn('Stock actualizado', `${item.productoNombre}: ahora quedan ${stock}`);
-          return false;
-        }
-        return true;
-      });
-      return filtrado.length === prev.length ? prev : filtrado;
+      // Para unidades indivisibles nunca ajustar una línea a un stock fraccionario.
+      const stockDisponible = item.permiteFracciones ? stock : Math.floor(stock);
+      if (stockDisponible <= 0) {
+        huboAjustes = true;
+        toast.warn('Producto agotado', `${item.productoNombre} se quitó del carrito`);
+        return [];
+      }
+      if (item.cantidad > stockDisponible) {
+        huboAjustes = true;
+        toast.warn('Stock actualizado', `${item.productoNombre}: cantidad ajustada a ${stockDisponible}`);
+        return [{
+          ...item,
+          cantidad: stockDisponible,
+          subtotal: stockDisponible * item.precioUnitario * (1 - (item.descuentoPorcentaje ?? 0) / 100),
+        }];
+      }
+      return [item];
     });
+
+    if (huboAjustes) setCarrito(carritoValidado);
+    // El carrito se revalida cuando cambia el catálogo o el stock.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productos]);
 
-  // ===== ESCÁNER BLUETOOTH =====
+  // ===== ESCÁNER USB / BLUETOOTH HID (lector teclado) =====
   useEffect(() => {
     const cleanup = iniciarEscuchaBluetooth();
-    const unsub = onScanBluetooth((codigo) => procesarCodigoEscaneado(codigo));
+    const unsub = onScanBluetooth((codigo) => procesarCodigoEscaneadoRef.current(codigo));
     return () => {
-      if (typeof cleanup === 'function') cleanup();
+      cleanup();
       unsub();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productos, carrito]);
+  }, []);
 
   // ===== ESCUCHAR A CLARA =====
   useEffect(() => {
@@ -261,6 +293,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   );
 
   const subtotal = carrito.reduce((s, item) => s + item.subtotal, 0);
+  const descuentoGlobal = (subtotal * descuentoGlobalPorcentaje) / 100;
   const baseImponible = Math.max(0, subtotal - descuentoGlobal);
   const impuestoPct = pdvActivo?.impuestoPorcentaje ?? 0;
   const impuesto = Math.round(baseImponible * (impuestoPct / 100));
@@ -286,6 +319,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   const combinadoCompleto =
     montoAPagar === 0 ||
     (pagosCombinadosValidos && Math.abs(pagosCombinadosTotal - montoAPagar) < 0.01);
+  const combinadoRequiereConfirmacion =
+    Number(pagoCombinado.tarjeta) > 0 || Number(pagoCombinado.transferencia) > 0;
+  const combinadoListo =
+    combinadoCompleto && (!combinadoRequiereConfirmacion || pagoExternoConfirmado);
 
   const pagoCubierto =
     montoAPagar === 0
@@ -293,11 +330,15 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       : metodoActivo === 'efectivo'
         ? efectivoNum >= montoAPagar
         : metodoActivo === 'combinado'
-          ? combinadoCompleto
-          : true;
+          ? combinadoListo
+          : pagoExternoConfirmado;
+
+  useEffect(() => {
+    setPagoExternoConfirmado(false);
+  }, [montoAPagar, metodoActivo, pagoCombinado.tarjeta, pagoCombinado.transferencia]);
 
   const clienteRequerido = fiadoNum > 0 || total === 0;
-  const clienteValido = !clienteRequerido || clienteId !== '';
+  const clienteValido = !clienteRequerido || Boolean(clienteSeleccionado);
 
   const puedeRegistrar =
     carrito.length > 0 &&
@@ -322,140 +363,196 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     return precioParaCliente(producto, clienteSeleccionado);
   };
 
-  const agregarAlCarrito = (producto: Producto, variante?: VarianteProducto) => {
+  const seleccionarCliente = (nuevoClienteId: number | '') => {
+    const nuevoCliente = clientes.find((cliente) => cliente.id === nuevoClienteId) ?? null;
+    const carritoActualizado = carrito.map((item) => {
+      const producto = productos.find((p) => p.id === item.productoId);
+      if (!producto) return item;
+      const variante = item.varianteId
+        ? producto.variantes?.find((v) => v.id === item.varianteId)
+        : undefined;
+      const precioUnitario =
+        precioParaCliente(producto, nuevoCliente) + (variante?.precioExtra ?? 0);
+      return {
+        ...item,
+        precioUnitario,
+        subtotal:
+          item.cantidad *
+          precioUnitario *
+          (1 - (item.descuentoPorcentaje ?? 0) / 100),
+      };
+    });
+
+    setClienteId(nuevoClienteId);
+    setCarrito(carritoActualizado);
+  };
+
+  const agregarAlCarrito = (producto: Producto, variante?: VarianteProducto): boolean => {
     const precio = precioPara(producto) + (variante?.precioExtra ?? 0);
     const stock = variante ? variante.stockActual : stockTotalProducto(producto);
+    const permiteFraccion = permiteFracciones(producto.unidadMedida);
 
-    if (!producto.esCompuesto && stock <= 0) {
+    const existente = carrito.find(
+      (item) =>
+        item.productoId === producto.id &&
+        ((variante && item.varianteId === variante.id) || (!variante && !item.varianteId))
+    );
+    const cantidadExistente = existente?.cantidad ?? 0;
+    const disponible = producto.esCompuesto ? Number.POSITIVE_INFINITY : stock - cantidadExistente;
+    const cantidadAAgregar = producto.esCompuesto
+      ? 1
+      : permiteFraccion
+        ? Math.min(1, disponible)
+        : 1;
+
+    if (
+      !producto.esCompuesto &&
+      (disponible <= 0 || (!permiteFraccion && disponible < 1) || cantidadAAgregar <= 0)
+    ) {
       sonidos.error();
       toast.error(
-        'Sin stock',
-        `${producto.nombre}${variante ? ` (${variante.nombre})` : ''} no tiene stock disponible`
+        'Stock insuficiente',
+        `${producto.nombre}${variante ? ` (${variante.nombre})` : ''}: quedan ${Math.max(0, disponible)} disponibles`
       );
-      return;
+      return false;
     }
 
-    let agregado = false;
-
-    setCarrito((prev) => {
-      const existing = prev.find(
-        (item) =>
-          item.productoId === producto.id &&
-          ((variante && item.varianteId === variante.id) || (!variante && !item.varianteId))
-      );
-
-      if (existing) {
-        if (existing.cantidad >= stock) {
-          toast.error('Stock insuficiente', `Solo quedan ${stock}`);
-          return prev;
-        }
-        agregado = true;
-        return prev.map((item) =>
-          item === existing
+    if (existente) {
+      const nuevaCantidad = existente.cantidad + cantidadAAgregar;
+      setCarrito(
+        carrito.map((item) =>
+          item === existente
             ? {
-              ...item,
-              cantidad: item.cantidad + 1,
-              subtotal:
-                (item.cantidad + 1) *
-                item.precioUnitario *
-                (1 - (item.descuentoPorcentaje ?? 0) / 100),
-            }
+                ...item,
+                cantidad: nuevaCantidad,
+                subtotal:
+                  nuevaCantidad *
+                  item.precioUnitario *
+                  (1 - (item.descuentoPorcentaje ?? 0) / 100),
+              }
             : item
-        );
-      }
-
-      agregado = true;
-      return [
-        ...prev,
+        )
+      );
+    } else {
+      setCarrito([
+        ...carrito,
         {
           productoId: producto.id!,
           productoNombre: producto.nombre,
           codigoBarras: variante?.codigoBarras || producto.codigoBarras,
-          cantidad: 1,
+          cantidad: cantidadAAgregar,
           precioUnitario: precio,
           precioCompra: producto.precioCompra ?? 0,
-          subtotal: precio,
+          subtotal: precio * cantidadAAgregar,
           descuentoPorcentaje: 0,
           unidadMedida: producto.unidadMedida,
-          permiteFracciones: permiteFracciones(producto.unidadMedida),
+          permiteFracciones: permiteFraccion,
           esCompuesto: producto.esCompuesto,
           componentes: producto.componentes,
           varianteId: variante?.id,
           varianteNombre: variante?.nombre,
-          imagen: producto.imagen, // 👈 miniatura en el carrito
+          imagen: producto.imagen,
         },
-      ];
-    });
+      ]);
+    }
 
-    if (agregado) sonidos.agregar();
+    sonidos.agregar();
+    return true;
   };
 
   const agregarMultiplesAlCarrito = (items: { productoId: number; cantidad: number }[]) => {
+    const nuevo = [...carrito];
     let algunoAgregado = false;
     const noAgregados: string[] = [];
 
-    setCarrito((prev) => {
-      const nuevo = [...prev];
-      for (const item of items) {
-        const prod = productos.find((p) => p.id === item.productoId);
-        if (!prod) continue;
+    for (const item of items) {
+      const prod = productos.find((p) => p.id === item.productoId);
+      if (!prod) continue;
+      if (prod.tieneVariantes) {
+        noAgregados.push(`${prod.nombre} (elige una variante)`);
+        continue;
+      }
 
-        const precio = precioPara(prod);
-        const stock = stockTotalProducto(prod);
+      const cantidadSolicitada = Number(item.cantidad);
+      const permiteFraccion = permiteFracciones(prod.unidadMedida);
+      if (
+        !Number.isFinite(cantidadSolicitada) ||
+        cantidadSolicitada <= 0 ||
+        (!permiteFraccion && !Number.isInteger(cantidadSolicitada))
+      ) {
+        noAgregados.push(prod.nombre);
+        continue;
+      }
 
-        if (!prod.esCompuesto && stock <= 0) {
+      const precio = precioPara(prod);
+      const stock = stockTotalProducto(prod);
+      const stockDisponible = permiteFraccion ? stock : Math.floor(stock);
+
+      if (!prod.esCompuesto && stockDisponible <= 0) {
+        noAgregados.push(prod.nombre);
+        continue;
+      }
+
+      const idx = nuevo.findIndex((i) => i.productoId === prod.id && !i.varianteId);
+
+      if (idx >= 0) {
+        const existente = nuevo[idx];
+        const cantidadAcumulada = existente.cantidad + cantidadSolicitada;
+        const nuevaCantidad = prod.esCompuesto
+          ? cantidadAcumulada
+          : Math.min(cantidadAcumulada, stockDisponible);
+        if (nuevaCantidad > existente.cantidad) {
+          nuevo[idx] = {
+            ...existente,
+            cantidad: nuevaCantidad,
+            subtotal:
+              nuevaCantidad *
+              existente.precioUnitario *
+              (1 - (existente.descuentoPorcentaje ?? 0) / 100),
+          };
+          algunoAgregado = true;
+          if (nuevaCantidad < cantidadAcumulada) {
+            noAgregados.push(`${prod.nombre} (stock disponible: ${stockDisponible})`);
+          }
+        } else {
+          noAgregados.push(prod.nombre);
+        }
+      } else {
+        const cantidad = prod.esCompuesto
+          ? cantidadSolicitada
+          : Math.min(cantidadSolicitada, stockDisponible);
+        if (cantidad <= 0) {
           noAgregados.push(prod.nombre);
           continue;
         }
-
-        const idx = nuevo.findIndex((i) => i.productoId === prod.id && !i.varianteId);
-
-        if (idx >= 0) {
-          const existente = nuevo[idx];
-          const nuevaCantidad = Math.min(existente.cantidad + item.cantidad, stock);
-          if (nuevaCantidad > existente.cantidad) {
-            nuevo[idx] = {
-              ...existente,
-              cantidad: nuevaCantidad,
-              subtotal:
-                nuevaCantidad *
-                existente.precioUnitario *
-                (1 - (existente.descuentoPorcentaje ?? 0) / 100),
-            };
-            algunoAgregado = true;
-          } else {
-            noAgregados.push(prod.nombre);
-          }
-        } else {
-          const cantidad = Math.min(item.cantidad, stock);
-          if (cantidad <= 0) {
-            noAgregados.push(prod.nombre);
-            continue;
-          }
-          nuevo.push({
-            productoId: prod.id!,
-            productoNombre: prod.nombre,
-            codigoBarras: prod.codigoBarras,
-            cantidad,
-            precioUnitario: precio,
-            precioCompra: prod.precioCompra ?? 0,
-            subtotal: precio * cantidad,
-            descuentoPorcentaje: 0,
-            unidadMedida: prod.unidadMedida,
-            permiteFracciones: permiteFracciones(prod.unidadMedida),
-            esCompuesto: prod.esCompuesto,
-            componentes: prod.componentes,
-            imagen: prod.imagen,
-          });
-          algunoAgregado = true;
+        nuevo.push({
+          productoId: prod.id!,
+          productoNombre: prod.nombre,
+          codigoBarras: prod.codigoBarras,
+          cantidad,
+          precioUnitario: precio,
+          precioCompra: prod.precioCompra ?? 0,
+          subtotal: precio * cantidad,
+          descuentoPorcentaje: 0,
+          unidadMedida: prod.unidadMedida,
+          permiteFracciones: permiteFraccion,
+          esCompuesto: prod.esCompuesto,
+          componentes: prod.componentes,
+          imagen: prod.imagen,
+        });
+        algunoAgregado = true;
+        if (cantidad < cantidadSolicitada) {
+          noAgregados.push(`${prod.nombre} (stock disponible: ${stockDisponible})`);
         }
       }
-      return nuevo;
-    });
+    }
 
-    if (algunoAgregado) sonidos.agregar();
+    if (algunoAgregado) {
+      setCarrito(nuevo);
+      sonidos.agregar();
+    }
     if (noAgregados.length > 0) {
-      toast.warn('Sin stock', `No se agregaron: ${noAgregados.join(', ')}`);
+      toast.warn('Algunos productos no se agregaron', `${noAgregados.join(', ')}`);
     }
   };
 
@@ -488,11 +585,11 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       return;
     }
 
-    if (prodFresco.tieneVariantes && prodFresco.variantes && prodFresco.variantes.length > 0) {
-      const conStock = prodFresco.variantes.filter((v) => v.stockActual > 0);
+    if (prodFresco.tieneVariantes) {
+      const conStock = prodFresco.variantes?.filter((v) => v.stockActual > 0) ?? [];
       if (conStock.length === 0) {
         sonidos.error();
-        toast.error('Sin stock', `${prodFresco.nombre} no tiene variantes con stock`);
+        toast.error('Sin stock', `${prodFresco.nombre} no tiene variantes disponibles`);
         return;
       }
       if (conStock.length === 1) {
@@ -514,9 +611,15 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       ? producto.variantes?.find((v) => v.id === item.varianteId)?.stockActual ?? 0
       : stockTotalProducto(producto);
 
-    const nuevaCantidad = item.cantidad + delta;
+    let nuevaCantidad = item.cantidad + delta;
+    if (!item.esCompuesto && delta > 0 && item.permiteFracciones && nuevaCantidad > stock) {
+      nuevaCantidad = stock;
+    }
 
-    if (nuevaCantidad > stock) {
+    if (
+      !item.esCompuesto &&
+      (nuevaCantidad > stock || (delta > 0 && nuevaCantidad <= item.cantidad))
+    ) {
       sonidos.error();
       toast.error('Stock insuficiente', `Solo quedan ${stock}`);
       return;
@@ -560,8 +663,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   const aplicarCantidadModal = () => {
     if (!modalCantidad) return;
-    const cant = parseFloat(modalCantidad.cantidad);
-    if (isNaN(cant) || cant <= 0) {
+    const cant = Number(modalCantidad.cantidad);
+    if (!Number.isFinite(cant) || cant <= 0) {
       toast.error('Cantidad inválida');
       return;
     }
@@ -606,7 +709,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   const limpiarCarrito = () => {
     setCarrito([]);
-    setDescuentoGlobal(0);
+    setDescuentoGlobalPorcentaje(0);
     setClienteId('');
     setMontoFiado('');
     setEfectivoRecibido('');
@@ -644,10 +747,32 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
       if (producto) {
         setProductos((prev) => prev.map((p) => (p.id === producto!.id ? producto! : p)));
-        agregarAlCarrito(producto, variante);
-        setUltimoEscaneo(
-          `✅ ${producto.nombre}${variante ? ` (${variante.nombre})` : ''} agregado`
-        );
+
+        if (!variante && producto.tieneVariantes) {
+          const variantesConStock = producto.variantes?.filter((v) => v.stockActual > 0) ?? [];
+          if (variantesConStock.length === 0) {
+            sonidos.error();
+            setUltimoEscaneo(`❌ ${producto.nombre}: sin variantes disponibles`);
+          } else if (variantesConStock.length === 1) {
+            variante = variantesConStock[0];
+            const agregado = agregarAlCarrito(producto, variante);
+            setUltimoEscaneo(
+              agregado
+                ? `✅ ${producto.nombre} (${variante.nombre}) agregado`
+                : `❌ ${producto.nombre} (${variante.nombre}): stock insuficiente`
+            );
+          } else {
+            setModalVariantes(producto);
+            setUltimoEscaneo(`ℹ️ ${producto.nombre}: elige una variante`);
+          }
+        } else {
+          const agregado = agregarAlCarrito(producto, variante);
+          setUltimoEscaneo(
+            agregado
+              ? `✅ ${producto.nombre}${variante ? ` (${variante.nombre})` : ''} agregado`
+              : `❌ ${producto.nombre}: stock insuficiente`
+          );
+        }
         if (prefs.vibracionAlEscanear && navigator.vibrate) navigator.vibrate(50);
       } else {
         sonidos.error();
@@ -656,27 +781,39 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     } catch (e) {
       console.error('[nueva-venta] Error escaneo:', e);
     }
-    setTimeout(() => setUltimoEscaneo(null), 3000);
+    if (ultimoEscaneoTimeoutRef.current) {
+      clearTimeout(ultimoEscaneoTimeoutRef.current);
+    }
+    ultimoEscaneoTimeoutRef.current = setTimeout(() => {
+      setUltimoEscaneo(null);
+      ultimoEscaneoTimeoutRef.current = null;
+    }, 3000);
   };
+  procesarCodigoEscaneadoRef.current = procesarCodigoEscaneado;
 
   // ===== PAGO =====
-  const iniciarPago = () => {
+  const iniciarPago = (metodo: MetodoPago['tipo'] | 'combinado' = 'efectivo') => {
     setCartSheetOpen(false);
     setPaso('pago');
-    setMetodoActivo('efectivo');
+    setMetodoActivo(metodo);
     setEfectivoRecibido('');
     setPagoCombinado({ efectivo: '', tarjeta: '', transferencia: '' });
+    setPagoExternoConfirmado(false);
   };
 
   const registrarVenta = async (forzarTicket = false) => {
     // Evita que dos pulsaciones rápidas creen dos ventas iguales.
     if (registrandoVentaRef.current) return;
 
-    if (!pdvActivo?.id) {
+    const pdvId = pdvActivo?.id;
+    if (!pdvId) {
       toast.error('Sin punto de venta');
       return;
     }
-    if (cajaCerrada) {
+    // No confiar solo en el estado React: otra pestaña/dispositivo puede
+    // haber cerrado la caja desde que se montó esta pantalla.
+    if (cajaCerrada || estaCajaCerrada(pdvId)) {
+      setCajaCerrada(true);
       toast.error('Caja cerrada', 'Reabre la caja para vender');
       return;
     }
@@ -684,8 +821,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       toast.warn('Carrito vacío');
       return;
     }
-    if (fiadoNum > 0 && !clienteSeleccionado) {
-      toast.warn('Cliente requerido', 'Selecciona un cliente para fiar');
+    if (clienteRequerido && !clienteSeleccionado) {
+      toast.warn('Cliente requerido', 'Selecciona un cliente válido para registrar esta venta');
       return;
     }
     if (montoAPagar > 0 && !pagoCubierto) {
@@ -732,6 +869,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         items: carrito,
         total,
         subtotalSinDescuento: subtotal,
+        descuentoGlobalPorcentaje: descuentoGlobalPorcentaje || undefined,
         descuentoGlobalMonto: descuentoGlobal || undefined,
         impuestoPorcentaje: impuestoPct || undefined,
         impuestoMonto: impuesto || undefined,
@@ -747,7 +885,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         clienteId: clienteSeleccionado?.id,
         clienteNombre: clienteSeleccionado?.nombre,
         vueltoCUP: metodoActivo === 'efectivo' && vuelto > 0 ? vuelto : 0,
-        puntoDeVentaId: pdvActivo.id,
+        puntoDeVentaId: pdvId,
         puntoDeVentaNombre: pdvActivo.nombre,
       };
 
@@ -760,9 +898,12 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         db.movimientosInventario,
         db.clientes,
         async () => {
+          // Segunda comprobación justo antes de escribir la venta para reducir
+          // la ventana de carrera con un cierre efectuado desde otra pantalla.
+          if (estaCajaCerrada(pdvId)) throw new Error('CAJA_CERRADA');
           const productosPdv = await db.productos
             .where('puntoDeVentaId')
-            .equals(pdvActivo.id)
+            .equals(pdvId)
             .toArray();
           const productosPorId = new Map<number, Producto>(
             productosPdv.map((producto) => [producto.id!, producto] as [number, Producto])
@@ -815,6 +956,21 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               problemasStock.push(`${item.productoNombre}: producto no encontrado`);
               continue;
             }
+            if (producto.puntoDeVentaId !== pdvId) {
+              problemasStock.push(`${producto.nombre}: pertenece a otro punto de venta`);
+              continue;
+            }
+            if (!permiteFracciones(producto.unidadMedida) && !Number.isInteger(item.cantidad)) {
+              problemasStock.push(`${producto.nombre}: debe venderse en unidades enteras`);
+              continue;
+            }
+            if (
+              producto.esCompuesto &&
+              (!producto.componentes?.length || producto.tieneVariantes)
+            ) {
+              problemasStock.push(`${producto.nombre}: receta vacía o incompatible con variantes`);
+              continue;
+            }
 
             if (item.varianteId) {
               acumularRequerimiento(
@@ -828,6 +984,28 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 const productoComponente = await obtenerProducto(componente.productoId);
                 if (!productoComponente) {
                   problemasStock.push(`${componente.productoNombre}: componente no encontrado`);
+                  continue;
+                }
+                if (productoComponente.puntoDeVentaId !== pdvId) {
+                  problemasStock.push(`${productoComponente.nombre}: componente de otro punto de venta`);
+                  continue;
+                }
+                if (!Number.isFinite(componente.cantidad) || componente.cantidad <= 0) {
+                  problemasStock.push(`${productoComponente.nombre}: cantidad de receta inválida`);
+                  continue;
+                }
+                const cantidadComponente = componente.cantidad * item.cantidad;
+                if (
+                  !permiteFracciones(productoComponente.unidadMedida) &&
+                  !Number.isInteger(cantidadComponente)
+                ) {
+                  problemasStock.push(
+                    `${productoComponente.nombre}: la receta requiere una fracción de una unidad indivisible`
+                  );
+                  continue;
+                }
+                if (productoComponente.tieneVariantes || productoComponente.esCompuesto) {
+                  problemasStock.push(`${productoComponente.nombre}: componente con variantes o receta compuesta no compatible`);
                   continue;
                 }
                 acumularRequerimiento(
@@ -860,7 +1038,11 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           }
 
           if (problemasStock.length > 0) {
-            return { ventaId: null as number | null, problemasStock };
+            return {
+              ventaId: null as number | null,
+              problemasStock,
+              saldoClienteActualizado: undefined as number | undefined,
+            };
           }
 
           const ventaId = await db.ventas.add(venta);
@@ -868,6 +1050,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           for (const item of carrito) {
             const producto = await db.productos.get(item.productoId);
             if (!producto) throw new Error(`No se encontró el producto ${item.productoNombre}`);
+            if (producto.puntoDeVentaId !== pdvId) {
+              throw new Error(`${producto.nombre} pertenece a otro punto de venta`);
+            }
 
             if (item.varianteId) {
               const variante = producto.variantes?.find((v) => v.id === item.varianteId);
@@ -893,7 +1078,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 realizadoPor: usuarioActual.nombre,
                 stockAnterior: variante.stockActual,
                 stockNuevo: stockNuevoVariante,
-                puntoDeVentaId: pdvActivo.id,
+                puntoDeVentaId: pdvId,
                 varianteId: item.varianteId,
                 varianteNombre: item.varianteNombre,
               });
@@ -902,6 +1087,13 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 const productoComponente = await db.productos.get(componente.productoId);
                 if (!productoComponente) {
                   throw new Error(`No se encontró el componente ${componente.productoNombre}`);
+                }
+                if (
+                  productoComponente.puntoDeVentaId !== pdvId ||
+                  productoComponente.tieneVariantes ||
+                  productoComponente.esCompuesto
+                ) {
+                  throw new Error(`El componente ${productoComponente.nombre} no se puede descontar de este punto de venta`);
                 }
                 const cantidadConsumida = componente.cantidad * item.cantidad;
                 const stockNuevo = productoComponente.stockActual - cantidadConsumida;
@@ -917,7 +1109,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   realizadoPor: usuarioActual.nombre,
                   stockAnterior: productoComponente.stockActual,
                   stockNuevo,
-                  puntoDeVentaId: pdvActivo.id,
+                  puntoDeVentaId: pdvId,
                 });
               }
             } else {
@@ -933,44 +1125,56 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 realizadoPor: usuarioActual.nombre,
                 stockAnterior: producto.stockActual,
                 stockNuevo,
-                puntoDeVentaId: pdvActivo.id,
+                puntoDeVentaId: pdvId,
               });
             }
           }
 
+          let saldoClienteActualizado: number | undefined;
           if (fiadoNum > 0 && clienteSeleccionado?.id) {
             const clienteActual = await db.clientes.get(clienteSeleccionado.id);
             if (!clienteActual) throw new Error('No se encontró el cliente seleccionado');
+            saldoClienteActualizado = clienteActual.saldoPendiente + fiadoNum;
             await db.clientes.update(clienteActual.id!, {
-              saldoPendiente: clienteActual.saldoPendiente + fiadoNum,
+              saldoPendiente: saldoClienteActualizado,
             });
           }
 
-          return { ventaId, problemasStock: [] as string[] };
+          return { ventaId, problemasStock: [] as string[], saldoClienteActualizado };
         }
       );
 
       if (!resultado.ventaId) {
         toast.error(
-          'Stock insuficiente o actualizado',
+          'No se pudo validar la venta',
           `Revisa: ${resultado.problemasStock.slice(0, 3).join(', ')}${resultado.problemasStock.length > 3 ? '…' : ''}`
         );
         const productosActualizados = await db.productos
           .where('puntoDeVentaId')
-          .equals(pdvActivo.id)
+          .equals(pdvId)
           .toArray();
         setProductos(productosActualizados.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto));
         return;
       }
 
       const ventaId = resultado.ventaId;
+      if (resultado.saldoClienteActualizado !== undefined && clienteSeleccionado?.id !== undefined) {
+        setClientes((prev) =>
+          prev.map((cliente) =>
+            cliente.id === clienteSeleccionado.id
+              ? { ...cliente, saldoPendiente: resultado.saldoClienteActualizado! }
+              : cliente
+          )
+        );
+      }
 
       // El registro de auditoría no debe convertir una venta ya confirmada
       // en un falso error de cobro si falla por separado.
       try {
-        await registrarLog('backup_exportado', `Venta #${ventaId} registrada`, {
+        await registrarLog('venta_creada', `Venta #${ventaId} registrada`, {
           usuarioId: usuarioActual.id,
           usuarioNombre: usuarioActual.nombre,
+          puntoDeVentaId: pdvId,
           detalles: `Total: $${total.toFixed(2)}${fiadoNum > 0 ? ` (Fiado: $${fiadoNum.toFixed(2)})` : ''}`,
         });
       } catch (errorLog) {
@@ -988,7 +1192,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       try {
         const productosActualizados = await db.productos
           .where('puntoDeVentaId')
-          .equals(pdvActivo.id)
+          .equals(pdvId)
           .toArray();
         setProductos(productosActualizados.filter((p) => stockTotalProducto(p) > 0 || p.esCompuesto));
       } catch (errorRecarga) {
@@ -1004,7 +1208,12 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     } catch (e: unknown) {
       console.error('[nueva-venta] Error registrando:', e);
       const mensaje = e instanceof Error ? e.message : 'Error inesperado';
-      toast.error('Error al registrar venta', mensaje);
+      if (mensaje === 'CAJA_CERRADA') {
+        setCajaCerrada(true);
+        toast.error('Caja cerrada', 'Reabre la caja para vender');
+      } else {
+        toast.error('Error al registrar venta', mensaje);
+      }
     } finally {
       registrandoVentaRef.current = false;
       setRegistrandoVenta(false);
@@ -1058,7 +1267,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   // ===== RENDER: CAJA CERRADA =====
   if (cajaCerrada) {
     const estado = obtenerEstadoCaja(pdvActivo.id!);
-    const puedeReabrir = usuarioActual.rol === 'admin' || usuarioActual.rol === 'jefe';
+    const puedeReabrir = usuarioActual.rol === 'admin';
 
     return (
       <div className="animate-fade-in">
@@ -1116,11 +1325,19 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                     toast.warn('Motivo requerido');
                     return;
                   }
-                  reabrirCaja(pdvActivo.id!, usuarioActual.nombre, motivoReapertura.trim());
-                  await registrarLog('gasto_editado', 'Caja reabierta', {
+                  if (usuarioActual.rol !== 'admin') {
+                    toast.error('Solo el administrador propietario puede reabrir la caja.');
+                    return;
+                  }
+                  if (!reabrirCaja(pdvActivo.id!, usuarioActual.nombre, motivoReapertura.trim())) {
+                    toast.error('No se pudo actualizar el estado de la caja. Inténtalo de nuevo.');
+                    return;
+                  }
+                  await registrarLog('caja_reabierta', 'Caja reabierta', {
                     usuarioId: usuarioActual.id,
                     usuarioNombre: usuarioActual.nombre,
-                    detalles: motivoReapertura.trim(),
+                    puntoDeVentaId: pdvActivo.id,
+                    detalles: 'PDV: ' + pdvActivo.nombre + ' · Motivo: ' + motivoReapertura.trim(),
                   });
                   setCajaCerrada(false);
                   setModalReapertura(false);
@@ -1149,6 +1366,11 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   // ===== RENDER: CONFIRMACIÓN =====
   if (paso === 'confirmacion' && ultimaVenta) {
+    const cobradoAhora = ultimaVenta.metodosPago.reduce(
+      (suma, metodo) => suma + (metodo.tipo === 'fiado' ? 0 : metodo.monto),
+      0
+    );
+
     return (
       <div className="animate-fade-in">
         <PageHeader title="Nueva Venta" subtitle="Venta registrada exitosamente" />
@@ -1162,7 +1384,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           <Card className="mt-6 w-full max-w-md">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-400">Total cobrado</span>
+                <span className="text-sm text-slate-400">Total de la venta</span>
                 <span className="text-lg font-semibold text-white tabular-nums">
                   {formatCurrencyWithSymbol(ultimaVenta.total)}
                 </span>
@@ -1175,13 +1397,29 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   </span>
                 </div>
               )}
-              {ultimaVenta.esFiado && ultimaVenta.clienteNombre && (
-                <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                  <span className="text-sm text-slate-400">Fiado a</span>
-                  <span className="text-sm font-medium text-amber-400">
-                    {ultimaVenta.clienteNombre}
-                  </span>
-                </div>
+              {ultimaVenta.esFiado && (
+                <>
+                  <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                    <span className="text-sm text-slate-400">Cobrado ahora</span>
+                    <span className="text-sm font-semibold text-emerald-400 tabular-nums">
+                      {formatCurrencyWithSymbol(cobradoAhora)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-400">Pendiente de cobro</span>
+                    <span className="text-sm font-semibold text-amber-400 tabular-nums">
+                      {formatCurrencyWithSymbol(ultimaVenta.total - cobradoAhora)}
+                    </span>
+                  </div>
+                  {ultimaVenta.clienteNombre && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-slate-400">Fiado a</span>
+                      <span className="text-sm font-medium text-amber-400">
+                        {ultimaVenta.clienteNombre}
+                      </span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </Card>
@@ -1220,7 +1458,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'];
 
     return (
-      <div className="animate-fade-in">
+      <div className="pos-payment-screen animate-fade-in">
         <PageHeader
           title="Facturar orden"
           subtitle={`${totalItems} artículo${totalItems !== 1 ? 's' : ''} · ${pdvActivo.nombre}`}
@@ -1383,7 +1621,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                         <Select
                           value={String(clienteId)}
                           onChange={(e) =>
-                            setClienteId(e.target.value ? Number(e.target.value) : '')
+                            seleccionarCliente(e.target.value ? Number(e.target.value) : '')
                           }
                           className={fiadoNum > 0 && !clienteId ? 'border-amber-500/60' : ''}
                         >
@@ -1538,7 +1776,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 <div
                   className={cn(
                     'mt-3 rounded-lg p-3 text-center',
-                    combinadoCompleto
+                    combinadoListo
                       ? 'bg-emerald-500/10 border border-emerald-500/20'
                       : 'bg-slate-800/50 border border-white/10'
                   )}
@@ -1547,7 +1785,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   <p
                     className={cn(
                       'text-lg font-semibold tabular-nums',
-                      combinadoCompleto ? 'text-emerald-400' : 'text-slate-100'
+                      combinadoListo ? 'text-emerald-400' : 'text-slate-100'
                     )}
                   >
                     {formatCurrency(pagosCombinadosTotal)}
@@ -1556,6 +1794,22 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                     <p className="text-xs text-red-400 mt-1">
                       Faltan {formatCurrency(montoAPagar - pagosCombinadosTotal)}
                     </p>
+                  )}
+                  {combinadoCompleto && combinadoRequiereConfirmacion && (
+                    <div className="mt-3">
+                      <Button
+                        fullWidth
+                        size="sm"
+                        variant={pagoExternoConfirmado ? 'secondary' : 'primary'}
+                        onClick={() => setPagoExternoConfirmado(true)}
+                        aria-pressed={pagoExternoConfirmado}
+                        leftIcon={<Check className="w-4 h-4" />}
+                      >
+                        {pagoExternoConfirmado
+                          ? 'Pago externo verificado'
+                          : 'Confirmar tarjeta / transferencia'}
+                      </Button>
+                    </div>
                   )}
                 </div>
               </Card>
@@ -1578,8 +1832,22 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 <p className="text-sm text-slate-400 text-center mb-4">
                   {metodoActivo === 'tarjeta'
                     ? 'Procesa el pago en el POS bancario.'
-                    : 'Verifica la transferencia recibida.'}
+                    : 'Verifica que la transferencia haya llegado a la cuenta.'}
                 </p>
+                <Button
+                  fullWidth
+                  variant={pagoExternoConfirmado ? 'secondary' : 'primary'}
+                  onClick={() => setPagoExternoConfirmado(true)}
+                  aria-pressed={pagoExternoConfirmado}
+                  leftIcon={<Check className="w-4 h-4" />}
+                >
+                  {pagoExternoConfirmado ? 'Pago recibido y verificado' : 'Confirmar pago recibido'}
+                </Button>
+                {!pagoExternoConfirmado && (
+                  <p className="mt-2 text-center text-xs text-amber-400">
+                    Confirma el cobro antes de finalizar la venta.
+                  </p>
+                )}
               </Card>
             )}
             {/* Botones de cobro: fijos abajo en teléfono */}
@@ -1632,9 +1900,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         {carrito.map((item) => (
           <div
             key={`${item.productoId}-${item.varianteId ?? 'base'}`}
-            className={cn('animate-fade-in', compact ? 'px-4 py-3' : 'p-3')}
+            className={cn('pos-cart-item animate-fade-in', compact ? 'px-4 py-3' : 'p-3')}
           >
-            <div className="flex items-start gap-3 mb-2">
+            <div className="pos-cart-item-head flex items-start gap-3 mb-2">
               <ProductThumbnail
                 producto={{ nombre: item.productoNombre, imagen: item.imagen }}
                 size={40}
@@ -1644,10 +1912,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   {item.productoNombre}
                 </p>
                 {item.varianteNombre && (
-                  <p className="text-xs text-blue-400">👕 {item.varianteNombre}</p>
+                  <p className="text-xs text-blue-600 font-medium">Variante: {item.varianteNombre}</p>
                 )}
                 <p className="text-xs text-slate-500 tabular-nums">
-                  {formatCurrency(item.precioUnitario)} c/u
+                  {formatCurrency(item.precioUnitario)} / {item.unidadMedida || 'Unidad'}
                 </p>
               </div>
               <button
@@ -1659,7 +1927,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               </button>
             </div>
             <div className="flex items-center justify-between gap-2 pl-[52px] tablet:pl-0 lg:pl-[52px]">
-              <div className="flex items-center gap-1">
+              <div className="pos-cart-quantity flex items-center gap-1">
                 <button
                   onClick={() => cambiarCantidad(item, -1)}
                   className="w-10 h-10 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center text-slate-300 transition-colors"
@@ -1679,7 +1947,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   aria-label={`Cantidad de ${item.productoNombre}`}
                 >
                   {item.permiteFracciones && <Weight className="w-3 h-3 text-slate-500" />}
-                  {item.cantidad}
+                  {item.cantidad} <span className="text-[10px] font-medium text-slate-500">{item.unidadMedida || 'unid.'}</span>
                 </button>
                 <button
                   onClick={() => cambiarCantidad(item, 1)}
@@ -1715,27 +1983,23 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   };
 
   const renderCartFooter = () => (
-    <div className="border-t border-white/10 p-3 shrink-0 space-y-3">
+    <div className="pos-cart-footer border-t border-white/10 p-3 shrink-0 space-y-3">
       <div className="space-y-1.5">
         <div className="flex justify-between text-xs">
           <span className="text-slate-400">Subtotal</span>
           <span className="text-slate-100 tabular-nums">{formatCurrency(subtotal)}</span>
         </div>
-        {descuentoGlobal > 0 && (
-          <div className="flex justify-between text-xs">
-            <span className="text-slate-400">Descuento</span>
-            <span className="text-red-400 tabular-nums">
-              -{formatCurrency(descuentoGlobal)}
-            </span>
-          </div>
-        )}
-        {impuesto > 0 && (
-          <div className="flex justify-between text-xs">
-            <span className="text-slate-400">Impuesto ({impuestoPct}%)</span>
-            <span className="text-slate-100 tabular-nums">{formatCurrency(impuesto)}</span>
-          </div>
-        )}
-        <div className="flex justify-between pt-2 border-t border-white/10">
+        <div className="pos-cart-adjustment flex justify-between text-xs">
+          <span className="text-slate-400">Descuento</span>
+          <span className={cn('tabular-nums', descuentoGlobal > 0 ? 'text-red-500' : 'text-slate-500')}>
+            {descuentoGlobal > 0 ? '-' : ''}{formatCurrency(descuentoGlobal)}
+          </span>
+        </div>
+        <div className="pos-cart-adjustment flex justify-between text-xs">
+          <span className="text-slate-400">Impuestos ({impuestoPct}%)</span>
+          <span className="text-slate-100 tabular-nums">{formatCurrency(impuesto)}</span>
+        </div>
+        <div className="pos-cart-total flex justify-between pt-2 border-t border-white/10">
           <span className="text-sm font-semibold text-white">Total</span>
           <span className="text-xl font-semibold text-white tabular-nums">
             {formatCurrency(total)}
@@ -1752,13 +2016,20 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           : 'Aplicar descuento global'}
       </button>
 
+      <div className="pos-payment-shortcuts" aria-label="Métodos de pago">
+        <button type="button" onClick={() => iniciarPago('efectivo')}><Banknote /><span>Efectivo</span></button>
+        <button type="button" onClick={() => iniciarPago('tarjeta')}><CreditCard /><span>Tarjeta</span></button>
+        <button type="button" onClick={() => iniciarPago('transferencia')}><ArrowLeftRight /><span>Transferencia</span></button>
+        <button type="button" onClick={() => iniciarPago('combinado')}><Plus /><span>Mixto</span></button>
+      </div>
       <Button
         fullWidth
         size="lg"
-        onClick={iniciarPago}
+        className="pos-cart-pay"
+        onClick={() => iniciarPago()}
         leftIcon={<CreditCard className="w-5 h-5" />}
       >
-        Pagar {formatCurrency(total)}
+        Cobrar venta
       </Button>
     </div>
   );
@@ -1771,13 +2042,32 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   return (
     <div className="pos-screen animate-fade-in">
-      <h1 className="sr-only">Nueva Venta</h1>
+      <div className="pos-reference-topbar">
+        <div className="pos-reference-brand">
+          <span className="pos-reference-brand-mark"><Package className="h-5 w-5" /></span>
+          <span><strong>Todo en Talla</strong><small>Tu tienda, más fácil</small></span>
+        </div>
+        <div className="pos-reference-location"><span className="pos-reference-pin">●</span><span><small>Punto de venta</small><strong>{pdvActivo.nombre}</strong></span><i /> <span className="pos-reference-online"><b /> En línea</span></div>
+        <div className="pos-reference-user"><span className="pos-reference-avatar">{usuarioActual.nombre.charAt(0).toUpperCase()}</span><span><strong>{usuarioActual.nombre}</strong><small>{usuarioActual.rol === 'admin' ? 'Administrador' : usuarioActual.rol === 'jefe' ? 'Jefe' : 'Vendedor'}</small></span><span className="pos-reference-cash"><b /> {cajaCerrada ? "Caja cerrada" : "Caja abierta"}</span></div>
+      </div>
+      <div className="pos-heading flex items-center justify-between gap-3 mb-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400">Punto de venta</p>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">Nueva venta</h1>
+          <p className="text-xs sm:text-sm text-slate-400 truncate">{pdvActivo.nombre} <span className="text-emerald-400">· Caja abierta</span></p>
+        </div>
+        <div className="hidden sm:flex items-center gap-2 rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2 text-xs text-slate-300">
+          <ShoppingCart className="h-4 w-4 text-blue-400" />
+          <span>{totalItems} {totalItems === 1 ? 'artículo' : 'artículos'}</span>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 tablet:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] gap-3 pb-24 tablet:pb-0">
+      <div className="pos-layout grid grid-cols-1 tablet:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] gap-3 pb-24 tablet:pb-0">
         {/* Catálogo */}
         <div className="min-w-0">
           {/* Búsqueda y categorías siempre a mano */}
-          <div className="sticky -top-3 sm:-top-4 md:-top-6 z-20 bg-slate-950 py-2 space-y-2">
+          <div className="pos-catalog-section-title"><strong>Productos</strong><span>{productosFiltrados.length} disponibles</span></div>
+          <div className="pos-catalog-toolbar sticky -top-3 sm:-top-4 md:-top-6 z-20 bg-slate-950/95 backdrop-blur-xl py-2 space-y-2">
             <div className="flex items-center gap-2 pl-[3.25rem] lg:pl-0">
               <div className="flex-1 min-w-0">
                 <Input
@@ -1822,7 +2112,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 'rounded-lg border p-3 text-sm font-medium mb-2 animate-fade-in',
                 ultimoEscaneo.startsWith('✅')
                   ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                  : 'bg-red-500/10 border-red-500/20 text-red-400'
+                  : ultimoEscaneo.startsWith('ℹ️')
+                    ? 'bg-blue-500/10 border-blue-500/20 text-blue-400'
+                    : 'bg-red-500/10 border-red-500/20 text-red-400'
               )}
             >
               {ultimoEscaneo}
@@ -1830,7 +2122,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           )}
 
           {/* Cuadrícula: se adapta sola al ancho (teléfono, tablet, escritorio) */}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))] gap-2">
+          <div className="pos-product-grid grid grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))] gap-2.5">
             {productosFiltrados.map((producto) => {
               const precio = precioPara(producto);
               const stock = stockTotalProducto(producto);
@@ -1843,7 +2135,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 <div
                   key={producto.id}
                   className={cn(
-                    'pos-product-card relative flex flex-col overflow-hidden rounded-xl border bg-slate-800/90',
+                    'pos-product-card relative flex flex-col overflow-hidden rounded-2xl border bg-slate-800/90',
                     sinStock ? 'border-white/5 opacity-45' : enCarrito > 0 ? 'border-blue-500' : 'border-white/10'
                   )}
                 >
@@ -1861,7 +2153,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain p-3"
                         />
                       ) : (
                         <Package className="h-8 w-8 text-slate-600" aria-hidden="true" />
@@ -1872,7 +2164,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                         {producto.nombre}
                       </span>
                       <span className="text-base font-bold text-white tabular-nums">
-                        {formatCurrency(precio)} <span className="text-xs font-normal text-slate-400">CUP</span>
+                        {formatCurrency(precio)} <span className="pos-product-unit-price">/ {producto.unidadMedida || 'Unidad'}</span>
                       </span>
                       <span className={cn('text-xs tabular-nums', stockBajo ? 'text-amber-400' : 'text-slate-400')}>
                         {sinStock
@@ -1927,12 +2219,12 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         </div>
 
         {/* Carrito desktop */}
-        <div className="hidden tablet:block sticky top-0 self-start min-w-0">
+        <div className="pos-cart-column hidden tablet:block sticky top-0 self-start min-w-0">
           <Card padding="sm" className="flex flex-col h-[calc(100dvh-1.5rem)] lg:h-[calc(100dvh-3rem)] bg-slate-900/95 border-white/10">
-            <div className="flex items-center justify-between p-3 border-b border-white/10 shrink-0">
+            <div className="pos-cart-header flex items-center justify-between p-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5 text-slate-400" />
-                <span className="text-sm font-semibold text-white">Bolsa</span>
+                <span className="text-sm font-semibold text-white">Nueva Venta</span>
                 {carrito.length > 0 && <Badge variant="info">{carrito.length}</Badge>}
               </div>
               {carrito.length > 0 && (
@@ -1950,7 +2242,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 <Select
                   value={String(clienteId)}
                   onChange={(e) =>
-                    setClienteId(e.target.value ? Number(e.target.value) : '')
+                    seleccionarCliente(e.target.value ? Number(e.target.value) : '')
                   }
                 >
                   <option value="">Sin cliente</option>
@@ -1977,7 +2269,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       </div>
 
       {/* Sticky bar móvil */}
-      {carrito.length > 0 && !cartSheetOpen && (
+      {!cartSheetOpen && (
         <div
           className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 backdrop-blur-sm shadow-2xl tablet:hidden animate-slide-up"
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
@@ -1996,7 +2288,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-slate-400 flex items-center gap-1">
-                  Ver bolsa <ChevronUp className="w-3 h-3" />
+                  Ver carrito <ChevronUp className="w-3 h-3" />
                 </p>
                 <p className="text-lg font-semibold text-white tabular-nums leading-tight">
                   {formatCurrency(total)}
@@ -2005,7 +2297,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             </button>
             <Button
               size="lg"
-              onClick={iniciarPago}
+              disabled={carrito.length === 0}
+              onClick={() => iniciarPago()}
               leftIcon={<CreditCard className="w-5 h-5" />}
               className="shrink-0"
             >
@@ -2037,7 +2330,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5 text-slate-300" />
                 <h3 className="text-base font-semibold text-white">
-                  Bolsa
+                  Carrito
                   <span className="ml-2 text-sm font-normal text-slate-400">
                     ({totalItems} {totalItems === 1 ? 'item' : 'items'})
                   </span>
@@ -2061,7 +2354,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               <Select
                 value={String(clienteId)}
                 onChange={(e) =>
-                  setClienteId(e.target.value ? Number(e.target.value) : '')
+                  seleccionarCliente(e.target.value ? Number(e.target.value) : '')
                 }
               >
                 <option value="">Sin cliente</option>
@@ -2107,7 +2400,14 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                   disabled={sinStock}
                   onClick={() => {
                     if (sinStock) return;
-                    agregarAlCarrito(modalVariantes, v);
+                    const agregado = agregarAlCarrito(modalVariantes, v);
+                    if (ultimoEscaneo?.startsWith('ℹ️')) {
+                      setUltimoEscaneo(
+                        agregado
+                          ? `✅ ${modalVariantes.nombre} (${v.nombre}) agregado`
+                          : `❌ ${modalVariantes.nombre} (${v.nombre}): stock insuficiente`
+                      );
+                    }
                     setModalVariantes(null);
                   }}
                   className={cn(
@@ -2177,7 +2477,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               <button
                 key={pct}
                 onClick={() => {
-                  setDescuentoGlobal((subtotal * pct) / 100);
+                  setDescuentoGlobalPorcentaje(pct);
                   setModalDescuentoGlobal(false);
                 }}
                 className="rounded-lg border border-white/10 bg-slate-800/60 py-3 text-sm font-medium text-slate-100 hover:border-blue-500/40 transition-colors"
@@ -2206,7 +2506,8 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         >
           <Input
             type="number"
-            step="0.01"
+            min={carrito.find((item) => esLinea(item, modalCantidad))?.permiteFracciones ? '0.001' : '1'}
+            step={carrito.find((item) => esLinea(item, modalCantidad))?.permiteFracciones ? 'any' : '1'}
             value={modalCantidad.cantidad}
             onChange={(e) =>
               setModalCantidad({ ...modalCantidad, cantidad: e.target.value })

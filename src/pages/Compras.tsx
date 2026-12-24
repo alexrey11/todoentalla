@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ShoppingCart,
   Search,
@@ -12,7 +12,7 @@ import {
 import { PageHeader } from '@/layout/PageHeader';
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { formatCurrency } from '@/utils/format';
-import { db, stockTotalProducto } from '@/db';
+import { db, stockTotalProducto, permiteFracciones } from '@/db';
 import type { Compra, Proveedor, Producto, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
@@ -25,6 +25,8 @@ interface CarritoCompra {
   cantidad: number;
   costo: number;
   subtotal: number;
+  varianteId?: string;
+  varianteNombre?: string;
 }
 
 type MetodoPagoCompra = 'efectivo' | 'transferencia' | 'tarjeta';
@@ -51,12 +53,14 @@ export function Compras({ usuarioActual }: ComprasProps) {
   const [metodoPago, setMetodoPago] = useState<MetodoPagoCompra>('efectivo');
   const [items, setItems] = useState<CarritoCompra[]>([]);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false);
   const [formError, setFormError] = useState('');
 
   // Sub-form agregar item
   const [selProducto, setSelProducto] = useState('');
   const [selCantidad, setSelCantidad] = useState('1');
   const [selCosto, setSelCosto] = useState('');
+  const [selVariante, setSelVariante] = useState('');
 
   // ===== CARGA =====
   const recargar = async () => {
@@ -69,7 +73,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
       setCompras(c.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()));
       setProveedores(p.sort((a, b) => a.nombre.localeCompare(b.nombre)));
       setProductos(prods.filter(prod => !prod.esCompuesto));
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[compras] Error:', e);
       toast.error('Error al cargar datos');
     }
@@ -108,6 +112,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
     setSelProducto('');
     setSelCantidad('1');
     setSelCosto('');
+    setSelVariante('');
     setFormError('');
     setModalOpen(true);
   }
@@ -120,28 +125,43 @@ export function Compras({ usuarioActual }: ComprasProps) {
     const prod = productos.find((p) => p.id === Number(selProducto));
     if (!prod) return;
 
-    const cantidad = Number(selCantidad) || 0;
-    const costo = Number(selCosto) || prod.precioCompra;
+    const cantidad = Number(selCantidad);
+    const costo = selCosto.trim() === '' ? prod.precioCompra : Number(selCosto);
+    const variante = prod.tieneVariantes ? prod.variantes?.find(v => v.id === selVariante) : undefined;
 
-    if (cantidad <= 0) {
-      setFormError('La cantidad debe ser mayor a 0');
+    if (prod.tieneVariantes && !variante) {
+      setFormError('Selecciona una variante del producto');
+      return;
+    }
+    if (!Number.isFinite(cantidad) || cantidad <= 0 || (!permiteFracciones(prod.unidadMedida) && !Number.isInteger(cantidad))) {
+      setFormError(permiteFracciones(prod.unidadMedida) ? 'La cantidad debe ser mayor a 0' : 'La cantidad debe ser un número entero para esta unidad');
+      return;
+    }
+    if (!Number.isFinite(costo) || costo < 0) {
+      setFormError('El costo debe ser un número válido igual o mayor que 0');
       return;
     }
 
     const subtotal = cantidad * costo;
+    if (!Number.isFinite(subtotal)) {
+      setFormError('El subtotal de la línea no es válido');
+      return;
+    }
     setItems((prev) => [
       ...prev,
       {
         productoId: prod.id!,
-        nombre: prod.nombre,
+        nombre: variante ? `${prod.nombre} · ${variante.nombre}` : prod.nombre,
         cantidad,
         costo,
         subtotal,
+        ...(variante ? { varianteId: variante.id, varianteNombre: variante.nombre } : {}),
       },
     ]);
     setSelProducto('');
     setSelCantidad('1');
     setSelCosto('');
+    setSelVariante('');
     setFormError('');
   }
 
@@ -160,7 +180,18 @@ export function Compras({ usuarioActual }: ComprasProps) {
       setFormError('Debes seleccionar un Punto de Venta específico en el sidebar');
       return;
     }
+    if (guardandoRef.current) return;
+    if (!Number.isFinite(modalTotal) || modalTotal < 0 || items.some(i => !Number.isFinite(i.cantidad) || i.cantidad <= 0 || !Number.isFinite(i.costo) || i.costo < 0)) {
+      setFormError('Revisa las cantidades y costos de la compra');
+      return;
+    }
+    if (!fecha || Number.isNaN(new Date(`${fecha}T12:00:00`).getTime())) {
+      setFormError('Selecciona una fecha válida');
+      return;
+    }
 
+    const pdvId = pdvActivo.id;
+    guardandoRef.current = true;
     setGuardando(true);
     setFormError('');
 
@@ -169,8 +200,8 @@ export function Compras({ usuarioActual }: ComprasProps) {
       if (!prov) throw new Error('Proveedor no encontrado');
 
       await db.transaction('rw', db.compras, db.productos, db.movimientosInventario, async () => {
-        const compraData: any = {
-          fecha: new Date(fecha),
+        const compraData: Omit<Compra, 'id'> = {
+          fecha: new Date(`${fecha}T12:00:00`),
           proveedorId: prov.id!,
           proveedorNombre: prov.nombre,
           items: items.map(i => ({
@@ -179,10 +210,11 @@ export function Compras({ usuarioActual }: ComprasProps) {
             cantidad: i.cantidad,
             precioUnitario: i.costo,
             subtotal: i.subtotal,
-          })),
+            ...(i.varianteId ? { varianteId: i.varianteId, varianteNombre: i.varianteNombre } : {}),
+          })), 
           total: modalTotal,
           metodoPago: metodoPago,
-          puntoDeVentaId: pdvActivo.id,
+          puntoDeVentaId: pdvId,
           puntoDeVentaNombre: pdvActivo.nombre,
           registradoPor: usuarioActual.nombre,
           registradoPorId: usuarioActual.id!,
@@ -192,15 +224,31 @@ export function Compras({ usuarioActual }: ComprasProps) {
 
         for (const item of items) {
           const prod = await db.productos.get(item.productoId);
-          if (!prod) continue;
+          if (!prod) throw new Error(`El producto ${item.nombre} ya no existe`);
+          if (prod.puntoDeVentaId !== pdvActivo.id) throw new Error(`El producto ${item.nombre} no pertenece al punto de venta seleccionado`);
 
-          const stockAnterior = prod.stockActual;
-          const stockNuevo = stockAnterior + item.cantidad;
-
-          await db.productos.update(prod.id!, {
-            stockActual: stockNuevo,
-            precioCompra: item.costo,
-          });
+          let stockAnterior: number;
+          let stockNuevo: number;
+          if (item.varianteId) {
+            const variantes = prod.variantes ?? [];
+            const variante = variantes.find(v => v.id === item.varianteId);
+            if (!prod.tieneVariantes || !variante) throw new Error(`La variante de ${prod.nombre} ya no está disponible`);
+            stockAnterior = variante.stockActual;
+            stockNuevo = stockAnterior + item.cantidad;
+            const variantesActualizadas = variantes.map(v =>
+              v.id === item.varianteId ? { ...v, stockActual: stockNuevo } : v
+            );
+            await db.productos.update(prod.id!, {
+              variantes: variantesActualizadas,
+              stockActual: variantesActualizadas.reduce((suma, variante) => suma + variante.stockActual, 0),
+              precioCompra: item.costo,
+            });
+          } else {
+            if (prod.tieneVariantes) throw new Error(`Selecciona una variante para ${prod.nombre}`);
+            stockAnterior = prod.stockActual;
+            stockNuevo = stockAnterior + item.cantidad;
+            await db.productos.update(prod.id!, { stockActual: stockNuevo, precioCompra: item.costo });
+          }
 
           await db.movimientosInventario.add({
             productoId: prod.id!,
@@ -208,36 +256,46 @@ export function Compras({ usuarioActual }: ComprasProps) {
             tipo: 'compra',
             cantidad: item.cantidad,
             motivo: `Compra a ${prov.nombre} (#${compraId})`,
-            fecha: new Date(fecha),
+            fecha: new Date(`${fecha}T12:00:00`),
             realizadoPor: usuarioActual.nombre,
             stockAnterior,
             stockNuevo,
-            puntoDeVentaId: pdvActivo.id as number,
-          } as any);
+            puntoDeVentaId: pdvId,
+            ...(item.varianteId ? { varianteId: item.varianteId, varianteNombre: item.varianteNombre } : {}),
+          });
         }
       });
 
-      await registrarLog('compra_registrada', `Compra registrada: ${prov.nombre}`, {
-        usuarioId: usuarioActual.id,
-        usuarioNombre: usuarioActual.nombre,
-        detalles: `Total: $${modalTotal.toFixed(2)}`,
-      });
+      // La compra y el inventario ya están confirmados en una transacción.
+      // Un fallo de auditoría no debe dejar el modal abierto ni permitir duplicar la compra.
+      try {
+        await registrarLog('compra_registrada', `Compra registrada: ${prov.nombre}`, {
+          usuarioId: usuarioActual.id,
+          usuarioNombre: usuarioActual.nombre,
+          puntoDeVentaId: pdvActivo.id,
+          detalles: `Total: ${modalTotal.toFixed(2)}`,
+        });
+      } catch (errorLog) {
+        console.warn('[compras] Compra guardada, pero no se pudo registrar la auditoría:', errorLog);
+      }
 
+      window.dispatchEvent(new Event('productos-cambiados'));
       toast.ok('Compra registrada', 'Stock actualizado correctamente');
       await recargar();
       setModalOpen(false);
 
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[compras] Error guardando:', e);
-      setFormError(e?.message || 'Error al registrar la compra');
+      setFormError((e instanceof Error ? e.message : String(e)) || 'Error al registrar la compra');
     } finally {
+      guardandoRef.current = false;
       setGuardando(false);
     }
   }
 
   if (cargando) {
     return (
-      <div className="animate-fade-in">
+      <div className="app-business-page animate-fade-in">
         <PageHeader title="Compras" subtitle="Cargando…" icon={<ShoppingCart className="w-5 h-5" />} />
         <Card className="mt-4 flex items-center justify-center py-12">
           <div className="w-8 h-8 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-500" />
@@ -248,7 +306,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
 
   if (!pdvActivo && !modoTodos) {
     return (
-      <div className="animate-fade-in">
+      <div className="app-business-page animate-fade-in">
         <PageHeader title="Compras" subtitle="Selecciona un punto de venta" icon={<ShoppingCart className="w-5 h-5" />} />
         <Card className="mt-4 flex flex-col items-center justify-center py-16 text-center">
           <Store className="w-8 h-8 text-slate-500 mb-4" />
@@ -262,7 +320,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
   }
 
   return (
-    <div className="animate-fade-in">
+    <div className="app-business-page animate-fade-in">
       <PageHeader
         title="Compras"
         subtitle={pdvActivo?.nombre.replace(/^[^\s]+\s/, '') ?? 'Todos los puntos de venta'}
@@ -450,6 +508,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
                   onChange={(e) => {
                     setSelProducto(e.target.value);
                     const prod = productos.find((p) => p.id === Number(e.target.value));
+                    setSelVariante('');
                     if (prod) setSelCosto(String(prod.precioCompra));
                   }}
                 >
@@ -459,10 +518,21 @@ export function Compras({ usuarioActual }: ComprasProps) {
                   ))}
                 </Select>
               </div>
+              {productos.find(p => p.id === Number(selProducto))?.tieneVariantes && (
+                <div className="sm:col-span-12">
+                  <Select value={selVariante} onChange={(e) => setSelVariante(e.target.value)}>
+                    <option value="">Selecciona variante</option>
+                    {(productos.find(p => p.id === Number(selProducto))?.variantes ?? []).map(v => (
+                      <option key={v.id} value={v.id}>{v.nombre} (Stock: {v.stockActual})</option>
+                    ))}
+                  </Select>
+                </div>
+              )}
               <div className="sm:col-span-2">
                 <Input
                   type="number"
-                  min={1}
+                  min={0}
+                  step={productos.find(p => p.id === Number(selProducto)) && permiteFracciones(productos.find(p => p.id === Number(selProducto))?.unidadMedida) ? 'any' : 1}
                   value={selCantidad}
                   onChange={(e) => setSelCantidad(e.target.value)}
                   placeholder="Cant."

@@ -11,8 +11,8 @@ import {
   User,
 } from 'lucide-react';
 import { PageHeader } from '@/layout/PageHeader';
-import { Card, Button, Badge, Input, Modal, EmptyState } from '@/components/ui';
-import { cn } from '@/utils/cn';
+import { Card, Button, Input, Modal, EmptyState } from '@/components/ui';
+
 import { db } from '@/db';
 import type { Proveedor, Usuario } from '@/db';
 import { toast } from '@/utils/toast';
@@ -46,7 +46,7 @@ export function Proveedores({ usuarioActual }: ProveedoresProps) {
     try {
       const todos = await db.proveedores.toArray();
       setProveedores(todos.sort((a, b) => a.nombre.localeCompare(b.nombre)));
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[proveedores] Error:', e);
       toast.error('Error al cargar proveedores');
     }
@@ -129,9 +129,9 @@ export function Proveedores({ usuarioActual }: ProveedoresProps) {
 
       await recargar();
       setModalOpen(false);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[proveedores] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGuardando(false);
     }
@@ -156,15 +156,15 @@ export function Proveedores({ usuarioActual }: ProveedoresProps) {
       toast.ok('Proveedor eliminado');
       await recargar();
       setDeleteProveedor(null);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[proveedores] Error eliminando:', e);
-      toast.error('Error al eliminar', e?.message);
+      toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
     }
   }
 
   if (cargando) {
     return (
-      <div className="animate-fade-in">
+      <div className="app-business-page animate-fade-in">
         <PageHeader title="Proveedores" subtitle="Cargando…" icon={<Truck className="w-5 h-5" />} />
         <Card className="mt-4 flex items-center justify-center py-12">
           <div className="w-8 h-8 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-500" />
@@ -174,7 +174,7 @@ export function Proveedores({ usuarioActual }: ProveedoresProps) {
   }
 
   return (
-    <div className="animate-fade-in">
+    <div className="app-business-page animate-fade-in">
       <PageHeader
         title="Proveedores"
         subtitle="Gestiona los proveedores de tu negocio"

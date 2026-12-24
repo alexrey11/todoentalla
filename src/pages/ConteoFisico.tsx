@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   ClipboardCheck,
   Save,
@@ -11,9 +11,9 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { Card, Button, Badge, Input, Select, EmptyState } from '@/components/ui';
+import { Card, Button, Input, Select, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
-import { db, stockTotalProducto } from '@/db';
+import { db, permiteFracciones } from '@/db';
 import type { Producto, Categoria, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { toast } from '@/utils/toast';
@@ -21,6 +21,15 @@ import { registrarLog } from '@/utils/logger';
 
 interface ConteoFisicoProps {
   usuarioActual: Usuario;
+}
+
+interface FilaConteo {
+  key: string;
+  producto: Producto;
+  varianteId?: string;
+  varianteNombre?: string;
+  codigoBarras?: string;
+  stockActual: number;
 }
 
 export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
@@ -33,70 +42,90 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
   const [search, setSearch] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState<string>('todas');
   const [filtroDiferencia, setFiltroDiferencia] = useState<string>('todas');
-  const [filas, setFilas] = useState<Record<number, string>>({});
+  const [filas, setFilas] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false);
   const [guardado, setGuardado] = useState(false);
 
   // ===== CARGA =====
   useEffect(() => {
-    if (!pdvActivo?.id) return;
+    setFilas({});
+    setGuardado(false);
+    if (!pdvActivo?.id) {
+      setProductos([]);
+      setCategorias([]);
+      setCargando(false);
+      return;
+    }
+    setCargando(true);
     (async () => {
       try {
         const [prods, cats] = await Promise.all([
           db.productos.where('puntoDeVentaId').equals(pdvActivo.id!).toArray(),
-          db.categorias.where('puntoDeVentaId').equals(pdvActivo.id!).toArray()
+          db.categorias.where('puntoDeVentaId').equals(pdvActivo.id!).toArray(),
         ]);
         setProductos(prods);
         setCategorias(cats);
       } catch (e) {
         console.error('[conteo] Error:', e);
+        toast.error('No se pudo cargar el inventario para el conteo');
       } finally {
         setCargando(false);
       }
     })();
   }, [pdvActivo?.id]);
 
-  const getDiferencia = (producto: Producto): number | null => {
-    const valor = filas[producto.id!];
-    if (valor === undefined || valor === '') return null;
-    const fisico = parseInt(valor, 10);
-    if (isNaN(fisico)) return null;
-    return fisico - producto.stockActual;
-  };
-
-  const productosFiltrados = useMemo(() => {
-    let lista = productos;
-    if (filtroCategoria !== 'todas') {
-      lista = lista.filter((p) => p.categoriaId === Number(filtroCategoria));
+  const filasConteo = useMemo<FilaConteo[]>(() => productos.flatMap((producto) => {
+    if (producto.esCompuesto) return [];
+    if (producto.tieneVariantes) {
+      return (producto.variantes ?? []).map((variante) => ({
+        key: `${producto.id}: ${variante.id}`,
+        producto,
+        varianteId: variante.id,
+        varianteNombre: variante.nombre,
+        codigoBarras: variante.codigoBarras || producto.codigoBarras,
+        stockActual: variante.stockActual,
+      }));
     }
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      lista = lista.filter(
-        (p) => p.nombre.toLowerCase().includes(q) || (p.codigoBarras && p.codigoBarras.includes(search.trim()))
-      );
-    }
-    return lista;
-  }, [productos, search, filtroCategoria]);
+    return [{
+      key: String(producto.id),
+      producto,
+      codigoBarras: producto.codigoBarras,
+      stockActual: producto.stockActual,
+    }];
+  }), [productos]);
 
-  const productosVisibles = useMemo(() => {
-    return productosFiltrados.filter((p) => {
-      const diff = getDiferencia(p);
-      if (filtroDiferencia === 'todas') return true;
-      if (diff === null) return false;
-      if (filtroDiferencia === 'con_diferencia') return diff !== 0;
+  const getDiferencia = useCallback((fila: FilaConteo): number | null => {
+    const valor = filas[fila.key];
+    if (valor === undefined || valor.trim() === '') return null;
+    const fisico = Number(valor);
+    if (!Number.isFinite(fisico) || fisico < 0) return null;
+    return fisico - fila.stockActual;
+  }, [filas]);
+
+  const filasFiltradas = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase();
+    return filasConteo.filter((fila) => {
+      const producto = fila.producto;
+      if (filtroCategoria !== 'todas' && producto.categoriaId !== Number(filtroCategoria)) return false;
+      if (q && !producto.nombre.toLocaleLowerCase().includes(q) &&
+          !(fila.varianteNombre ?? '').toLocaleLowerCase().includes(q) &&
+          !(fila.codigoBarras ?? '').toLocaleLowerCase().includes(q)) return false;
+      const diff = getDiferencia(fila);
+      if (filtroDiferencia === 'con_diferencia') return diff !== null && diff !== 0;
       if (filtroDiferencia === 'sin_diferencia') return diff === 0;
-      if (filtroDiferencia === 'faltante') return diff < 0;
-      if (filtroDiferencia === 'sobrante') return diff > 0;
+      if (filtroDiferencia === 'faltante') return diff !== null && diff < 0;
+      if (filtroDiferencia === 'sobrante') return diff !== null && diff > 0;
       return true;
     });
-  }, [productosFiltrados, filas, filtroDiferencia]);
+  }, [filasConteo, search, filtroCategoria, filtroDiferencia, getDiferencia]);
 
   const resumen = useMemo(() => {
     let conDiferencia = 0;
     let totalAjustes = 0;
     let contados = 0;
-    productos.forEach((p) => {
-      const diff = getDiferencia(p);
+    filasConteo.forEach((fila) => {
+      const diff = getDiferencia(fila);
       if (diff !== null) {
         contados++;
         if (diff !== 0) {
@@ -105,64 +134,101 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
         }
       }
     });
-    return { total: productos.length, contados, conDiferencia, totalAjustes };
-  }, [filas, productos]);
+    return { total: filasConteo.length, contados, conDiferencia, totalAjustes };
+  }, [filasConteo, getDiferencia]);
 
-  const actualizarConteo = (productoId: number, valor: string) => {
-    setFilas((prev) => ({ ...prev, [productoId]: valor }));
+  const actualizarConteo = (key: string, valor: string) => {
+    setFilas((prev) => ({ ...prev, [key]: valor }));
     setGuardado(false);
   };
 
   // ===== GUARDAR CONTEO =====
   const guardarConteo = async () => {
-    if (resumen.contados === 0 || !pdvActivo?.id) return;
+    if (resumen.contados === 0 || !pdvActivo?.id || guardandoRef.current) return;
 
+    guardandoRef.current = true;
     setGuardando(true);
     try {
       await db.transaction('rw', db.productos, db.movimientosInventario, async () => {
-        for (const prod of productos) {
-          const diff = getDiferencia(prod);
-          if (diff === null || diff === 0) continue; // Solo ajustar si hay diferencia
+        for (const fila of filasConteo) {
+          const valor = filas[fila.key];
+          if (valor === undefined || valor.trim() === '') continue;
+          const nuevoStock = Number(valor);
+          if (!Number.isFinite(nuevoStock) || nuevoStock < 0 ||
+              (!permiteFracciones(fila.producto.unidadMedida) && !Number.isInteger(nuevoStock))) {
+            throw new Error(`El conteo de ${fila.producto.nombre} debe ser un número válido y no negativo`);
+          }
 
-          const nuevoStock = parseInt(filas[prod.id!], 10);
+          const productoActual = await db.productos.get(fila.producto.id!);
+          if (!productoActual || productoActual.puntoDeVentaId !== pdvActivo.id || productoActual.esCompuesto) {
+            throw new Error(`El producto ${fila.producto.nombre} ya no está disponible en este punto de venta`);
+          }
 
-          // 1. Actualizar stock
-          await db.productos.update(prod.id!, { stockActual: nuevoStock });
-
-          // 2. Registrar movimiento
-          await db.movimientosInventario.add({
-            productoId: prod.id!,
-            productoNombre: prod.nombre,
-            tipo: 'conteo',
-            cantidad: diff,
-            motivo: 'Ajuste por Conteo Físico',
-            fecha: new Date(),
-            realizadoPor: usuarioActual.nombre,
-            stockAnterior: prod.stockActual,
-            stockNuevo: nuevoStock,
-            puntoDeVentaId: pdvActivo.id!,
-          });
+          if (fila.varianteId) {
+            if (!productoActual.tieneVariantes) throw new Error(`Las variantes de ${productoActual.nombre} han cambiado`);
+            const varianteActual = productoActual.variantes?.find((v) => v.id === fila.varianteId);
+            if (!varianteActual) throw new Error(`No se encuentra la variante ${fila.varianteNombre ?? ''}`);
+            const diferencia = nuevoStock - varianteActual.stockActual;
+            if (diferencia === 0) continue;
+            const variantesActualizadas = (productoActual.variantes ?? []).map((v) =>
+              v.id === varianteActual.id ? { ...v, stockActual: nuevoStock } : v
+            );
+            await db.productos.update(productoActual.id!, {
+              variantes: variantesActualizadas,
+              stockActual: variantesActualizadas.reduce((suma, v) => suma + v.stockActual, 0),
+            });
+            await db.movimientosInventario.add({
+              productoId: productoActual.id!,
+              productoNombre: productoActual.nombre,
+              tipo: 'conteo',
+              cantidad: diferencia,
+              motivo: 'Ajuste por Conteo Físico',
+              fecha: new Date(),
+              realizadoPor: usuarioActual.nombre,
+              stockAnterior: varianteActual.stockActual,
+              stockNuevo: nuevoStock,
+              puntoDeVentaId: pdvActivo.id,
+              varianteId: varianteActual.id,
+              varianteNombre: varianteActual.nombre,
+            });
+          } else {
+            if (productoActual.tieneVariantes) throw new Error(`Falta contar las variantes de ${productoActual.nombre}`);
+            const diferencia = nuevoStock - productoActual.stockActual;
+            if (diferencia === 0) continue;
+            await db.productos.update(productoActual.id!, { stockActual: nuevoStock });
+            await db.movimientosInventario.add({
+              productoId: productoActual.id!,
+              productoNombre: productoActual.nombre,
+              tipo: 'conteo',
+              cantidad: diferencia,
+              motivo: 'Ajuste por Conteo Físico',
+              fecha: new Date(),
+              realizadoPor: usuarioActual.nombre,
+              stockAnterior: productoActual.stockActual,
+              stockNuevo: nuevoStock,
+              puntoDeVentaId: pdvActivo.id,
+            });
+          }
         }
       });
 
       await registrarLog('conteo_inventario', 'Conteo físico guardado', {
         usuarioId: usuarioActual.id,
         usuarioNombre: usuarioActual.nombre,
+        puntoDeVentaId: pdvActivo.id,
         detalles: `${resumen.conDiferencia} ajustes, ${resumen.totalAjustes} unidades`,
       });
 
       toast.ok('Conteo guardado', 'Stock ajustado correctamente');
       setGuardado(true);
-
-      // Recargar productos para reflejar el nuevo stock
-      const prods = await db.productos.where('puntoDeVentaId').equals(pdvActivo.id!).toArray();
+      const prods = await db.productos.where('puntoDeVentaId').equals(pdvActivo.id).toArray();
       setProductos(prods);
-      setFilas({}); // Limpiar el formulario
-
-    } catch (e: any) {
+      setFilas({});
+    } catch (e: unknown) {
       console.error('[conteo] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', e instanceof Error ? e.message : undefined);
     } finally {
+      guardandoRef.current = false;
       setGuardando(false);
     }
   };
@@ -208,7 +274,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
             <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center">
               <Package className="w-5 h-5 text-slate-400" />
             </div>
-            <span className="text-xs text-slate-400">Total productos</span>
+            <span className="text-xs text-slate-400">Artículos y variantes</span>
           </div>
           <p className="text-xl font-semibold text-white tabular-nums">{resumen.total}</p>
         </Card>
@@ -267,7 +333,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
 
       {/* Tabla de conteo */}
       <Card padding="sm" className="mt-4">
-        {productosVisibles.length > 0 ? (
+        {filasFiltradas.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -280,19 +346,22 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {productosVisibles.map((p) => {
-                  const diff = getDiferencia(p);
-                  const valorFila = filas[p.id!] ?? '';
+                {filasFiltradas.map((fila) => {
+                  const p = fila.producto;
+                  const diff = getDiferencia(fila);
+                  const valorFila = filas[fila.key] ?? '';
                   return (
-                    <tr key={p.id} className="hover:bg-white/5 transition-colors duration-100">
+                    <tr key={fila.key} className="hover:bg-white/5 transition-colors duration-100">
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center shrink-0">
                             <Package className="w-4 h-4 text-slate-500" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-slate-100 truncate">{p.nombre}</p>
-                            <p className="text-xs text-slate-500 tabular-nums">{p.codigoBarras}</p>
+                            <p className="text-sm font-medium text-slate-100 truncate">
+                              {p.nombre}{fila.varianteNombre ? ` · ${fila.varianteNombre}` : ''}
+                            </p>
+                            <p className="text-xs text-slate-500 tabular-nums">{fila.codigoBarras}</p>
                           </div>
                         </div>
                       </td>
@@ -300,17 +369,18 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
                         <span className="text-xs text-slate-400">{getNombreCategoria(p.categoriaId)}</span>
                       </td>
                       <td className="py-3 px-3 text-right">
-                        <span className="text-sm font-medium text-slate-200 tabular-nums">{p.stockActual}</span>
+                        <span className="text-sm font-medium text-slate-200 tabular-nums">{fila.stockActual}</span>
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex justify-center">
                           <Input
                             type="number"
                             value={valorFila}
-                            onChange={(e) => actualizarConteo(p.id!, e.target.value)}
+                            onChange={(e) => actualizarConteo(fila.key, e.target.value)}
                             placeholder="—"
                             className="w-20 text-center tabular-nums"
                             min="0"
+                            step={permiteFracciones(p.unidadMedida) ? 'any' : 1}
                           />
                         </div>
                       </td>

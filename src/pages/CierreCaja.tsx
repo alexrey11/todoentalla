@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Wallet,
   TrendingUp,
@@ -20,14 +20,14 @@ import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, EmptyState, Modal } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
-import { db, stockTotalProducto } from '@/db';
-import type { Venta, Gasto, CierreCaja as Cierre, PagoFiado } from '@/db';
+import { db } from '@/db';
+import type { Venta, Gasto, CierreCaja as Cierre, PagoFiado, MovimientoCaja, LogSeguridad, Usuario } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import { cargarPreferencias, type Preferencias, PREFERENCIAS_DEFAULT } from '@/utils/preferencias';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 import { sonidos } from '@/utils/sonidos';
-import { estaCajaCerrada, reabrirCaja, obtenerEstadoCaja, cerrarCaja } from '@/utils/estadoCaja';
+import { estaCajaCerrada, reabrirCaja, cerrarCaja } from '@/utils/estadoCaja';
 import { guardarArchivo, compartirArchivo } from '@/utils/descargas';
 import { reporteCierreCaja } from '@/utils/reportePDF';
 
@@ -53,19 +53,27 @@ const MONEDAS = [
   { valor: 1, label: '$1' },
 ];
 
-export function CierreCaja() {
+export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
   const { pdvActivo, modoTodos } = usePDV();
 
   const [ventas, setVentas] = useState<Venta[]>([]);
+  const [ventasEfectivoDia, setVentasEfectivoDia] = useState(0);
   const [gastos, setGastos] = useState<Gasto[]>([]);
   const [pagosFiadosHoy, setPagosFiadosHoy] = useState<PagoFiado[]>([]);
+  const [movimientosCaja, setMovimientosCaja] = useState<MovimientoCaja[]>([]);
+  const [devolucionesEfectivo, setDevolucionesEfectivo] = useState(0);
+  const [reaperturas, setReaperturas] = useState<LogSeguridad[]>([]);
   const [cierresAnteriores, setCierresAnteriores] = useState<Cierre[]>([]);
   const [cargando, setCargando] = useState(true);
 
   const [denominaciones, setDenominaciones] = useState<Record<number, string>>({});
   const [fondoInicial, setFondoInicial] = useState('');
-  const [retiros, setRetiros] = useState('');
   const [notas, setNotas] = useState('');
+  const [tipoMovimiento, setTipoMovimiento] = useState<'ingreso' | 'retiro'>('retiro');
+  const [montoMovimiento, setMontoMovimiento] = useState('');
+  const [conceptoMovimiento, setConceptoMovimiento] = useState('');
+  const [guardandoMovimiento, setGuardandoMovimiento] = useState(false);
+  const guardandoMovimientoRef = useRef(false);
 
   const [mostrarMonedas, setMostrarMonedas] = useState(false);
   const [mostrarBilletesBajos, setMostrarBilletesBajos] = useState(false);
@@ -76,8 +84,9 @@ export function CierreCaja() {
   const [mostrarModalCierre, setMostrarModalCierre] = useState(false);
 
   const [generando, setGenerando] = useState<'pdf' | 'compartir' | null>(null);
+  const [guardandoCierre, setGuardandoCierre] = useState(false);
+  const guardandoCierreRef = useRef(false);
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
-  const [cierreGuardadoId, setCierreGuardadoId] = useState<number | null>(null);
 
   // ===== CARGA DE DATOS =====
   const cargarDatos = async () => {
@@ -92,17 +101,32 @@ export function CierreCaja() {
       const finHoy = new Date(inicioHoy);
       finHoy.setDate(finHoy.getDate() + 1);
 
-      const [todasVentas, todosGastos, todosPagos, todosCierres] = await Promise.all([
+      const [todasVentas, todosGastos, todosPagos, todosCierres, todosMovimientosCaja, todosLogs, todasDevoluciones] = await Promise.all([
         db.ventas.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.gastos.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.pagosFiados.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
         db.cierres.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
+        db.movimientosCaja.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
+        db.logsSeguridad.toArray(),
+        db.devoluciones.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
       ]);
 
-      const ventasHoy = todasVentas.filter((v) => {
-        const f = new Date(v.fecha);
-        return v.estado === 'completada' && f >= inicioHoy && f < finHoy;
+      const ventasDelDia = todasVentas.filter((venta) => {
+        const fechaVenta = new Date(venta.fecha);
+        return fechaVenta >= inicioHoy && fechaVenta < finHoy;
       });
+      // Las ventas completadas y totalmente devueltas conservan el cobro original:
+      // las devoluciones se descuentan por separado más abajo. Solo se excluyen
+      // ventas canceladas o fallidas para evitar tanto omisiones como doble descuento.
+      const ventasEfectivoDelDia = ventasDelDia
+        .filter((venta) => venta.estado === 'completada' || venta.estado === 'devuelta')
+        .reduce((total, venta) =>
+          total + (venta.metodosPago ?? [])
+            .filter((pago) => pago.tipo === 'efectivo')
+            .reduce((suma, pago) => suma + pago.montoEnCUP, 0), 0
+        );
+      setVentasEfectivoDia(ventasEfectivoDelDia);
+      const ventasHoy = ventasDelDia.filter((venta) => venta.estado === 'completada');
 
       const gastosHoy = todosGastos.filter((g) => {
         const f = new Date(g.fecha);
@@ -117,12 +141,34 @@ export function CierreCaja() {
       setVentas(ventasHoy);
       setGastos(gastosHoy);
       setPagosFiadosHoy(pagosHoy);
+      const movimientosHoy = todosMovimientosCaja.filter((m) => {
+        const f = new Date(m.fecha);
+        return f >= inicioHoy && f < finHoy;
+      }).sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+      setMovimientosCaja(movimientosHoy);
+      const devolucionesHoy = todasDevoluciones.filter((d) => {
+        const fechaDevolucion = new Date(d.fecha);
+        return fechaDevolucion >= inicioHoy && fechaDevolucion < finHoy;
+      });
+      const ventasPorId = new Map(todasVentas.map((venta) => [venta.id, venta]));
+      const reembolsosEfectivo = devolucionesHoy.reduce((total, devolucion) => {
+        if (devolucion.desgloseReembolso) return total + devolucion.desgloseReembolso.efectivo;
+        const venta = ventasPorId.get(devolucion.ventaId);
+        const pagos = venta?.metodosPago ?? [];
+        const totalPagado = pagos.reduce((suma, pago) => suma + pago.montoEnCUP, 0);
+        const efectivoOriginal = pagos.filter((pago) => pago.tipo === 'efectivo').reduce((suma, pago) => suma + pago.montoEnCUP, 0);
+        return total + (totalPagado > 0 ? devolucion.montoReembolsado * efectivoOriginal / totalPagado : 0);
+      }, 0);
+      setDevolucionesEfectivo(reembolsosEfectivo);
+      const reaperturasPdv = todosLogs.filter((l) => l.tipo === 'caja_reabierta' && l.puntoDeVentaId === pdvActivo.id)
+        .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+      setReaperturas(reaperturasPdv.slice(0, 5));
 
       todosCierres.sort(
         (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
       );
       setCierresAnteriores(todosCierres.slice(0, 5));
-    } catch (e: any) {
+    } catch (e) {
       console.error('[cierre] Error cargando:', e);
       toast.error('Error al cargar datos');
     } finally {
@@ -204,6 +250,24 @@ export function CierreCaja() {
     [pagosFiadosHoy]
   );
 
+  const gastosEfectivo = useMemo(
+    () =>
+      gastos
+        .filter((g) => g.metodoPago === 'efectivo')
+        .reduce((s, g) => s + g.monto, 0),
+    [gastos]
+  );
+
+  const ingresosCaja = useMemo(
+    () => movimientosCaja.filter((m) => m.tipo === 'ingreso').reduce((s, m) => s + m.monto, 0),
+    [movimientosCaja]
+  );
+
+  const retirosCaja = useMemo(
+    () => movimientosCaja.filter((m) => m.tipo === 'retiro').reduce((s, m) => s + m.monto, 0),
+    [movimientosCaja]
+  );
+
   const totalContado = useMemo(() => {
     const deBilletes = BILLETES.reduce((s, b) => {
       const cant = parseInt(denominaciones[b.valor] || '0');
@@ -225,20 +289,21 @@ export function CierreCaja() {
 
   const arqueo = useMemo(() => {
     const fondo = parseFloat(fondoInicial) || 0;
-    const ret = parseFloat(retiros) || 0;
+    const ret = retirosCaja;
 
     const efectivoEsperado =
       fondo +
-      resumen.metodos.efectivo +
-      pagosFiadosEfectivo -
-      resumen.totalGastos -
-      ret -
-      resumen.totalFiadosOtorgados;
+      ventasEfectivoDia +
+      pagosFiadosEfectivo +
+      ingresosCaja -
+      gastosEfectivo -
+      devolucionesEfectivo -
+      ret;
 
     const diferencia = totalContado - efectivoEsperado;
 
     return { fondo, retiros: ret, efectivoEsperado, totalContado, diferencia };
-  }, [fondoInicial, retiros, totalContado, resumen, pagosFiadosEfectivo]);
+  }, [fondoInicial, retirosCaja, ingresosCaja, totalContado, ventasEfectivoDia, pagosFiadosEfectivo, gastosEfectivo, devolucionesEfectivo]);
 
   // ===== HANDLERS =====
   const handleDenominacionChange = (valor: number, cantidad: string) => {
@@ -250,52 +315,150 @@ export function CierreCaja() {
   const limpiarArqueo = () => {
     setDenominaciones({});
     setFondoInicial('');
-    setRetiros('');
     setNotas('');
     sonidos.quitar();
   };
 
-  const confirmarCierre = async () => {
-    if (!pdvActivo?.id) return;
+  const agregarMovimientoCaja = async () => {
+    if (!pdvActivo?.id || cajaCerrada || guardandoMovimientoRef.current) return;
+    const monto = Number(montoMovimiento);
+    const concepto = conceptoMovimiento.trim();
+    if (!Number.isFinite(monto) || monto <= 0) {
+      toast.warn('Introduce un importe mayor que cero.');
+      return;
+    }
+    if (!concepto) {
+      toast.warn('Describe el motivo del movimiento.');
+      return;
+    }
+
+    guardandoMovimientoRef.current = true;
+    setGuardandoMovimiento(true);
     try {
-      const cierreId = await db.cierres.add({
+      const movimiento: MovimientoCaja = {
         fecha: new Date(),
-        totalVentas: resumen.totalVentas,
-        cantidadVentas: resumen.cantidadVentas,
-        montoReal: totalContado,
-        diferencia: arqueo.diferencia,
-        notas: notas.trim(),
-        realizadoPor: prefs.pinMaestro ? 'Admin' : 'Cajero',
-        ventasPorVendedor: resumen.vendedores.map((v) => ({
-          vendedor: v.nombre,
-          total: v.ventas,
-        })),
-        desgloseMetodosPago: resumen.metodos,
+        tipo: tipoMovimiento,
+        monto,
+        concepto,
+        registradoPor: usuarioActual.nombre,
         puntoDeVentaId: pdvActivo.id,
         puntoDeVentaNombre: pdvActivo.nombre,
-      });
+      };
+      const id = await db.movimientosCaja.add(movimiento);
+      setMovimientosCaja((prev) => [{ ...movimiento, id }, ...prev]);
+      try {
+        await registrarLog(
+          'caja_movimiento',
+          tipoMovimiento === 'ingreso' ? 'Ingreso manual de efectivo' : 'Retiro manual de efectivo',
+          {
+            usuarioId: usuarioActual.id,
+            usuarioNombre: usuarioActual.nombre,
+            puntoDeVentaId: pdvActivo.id,
+            detalles: 'PDV: ' + pdvActivo.nombre + ' · Importe: $' + monto.toFixed(2) + ' · Concepto: ' + concepto,
+          }
+        );
+      } catch (errorLog) {
+        console.warn('[caja] Movimiento guardado, pero falló la auditoría:', errorLog);
+      }
+      setMontoMovimiento('');
+      setConceptoMovimiento('');
+      toast.ok(tipoMovimiento === 'ingreso' ? 'Ingreso registrado' : 'Retiro registrado', formatCurrency(monto));
+    } catch (e: unknown) {
+      console.error('[caja] Error registrando movimiento:', e);
+      toast.error('No se pudo registrar el movimiento', e instanceof Error ? e.message : undefined);
+    } finally {
+      guardandoMovimientoRef.current = false;
+      setGuardandoMovimiento(false);
+    }
+  };
 
-      await registrarLog('gasto_creado', `Cierre de caja guardado`, {
-        detalles: `Diferencia: $${arqueo.diferencia.toFixed(2)} · Ventas: $${resumen.totalVentas.toFixed(2)}`,
-      });
+  const confirmarCierre = async () => {
+    if (!pdvActivo?.id || cajaCerrada || guardandoCierreRef.current) return;
 
-      cerrarCaja(pdvActivo.id, 'Cajero', notas.trim() || undefined);
+    const fondo = Number(fondoInicial || 0);
+    const realizadoPor = usuarioActual.nombre;
+    const retirosValidados = retirosCaja;
+    if (!Number.isFinite(fondo) || fondo < 0 || !Number.isFinite(retirosValidados) || retirosValidados < 0) {
+      toast.warn('Revisa el fondo inicial y los movimientos de efectivo: deben ser importes válidos y no negativos.');
+      return;
+    }
+    if (!Number.isFinite(totalContado) || totalContado < 0 || !Number.isFinite(arqueo.efectivoEsperado)) {
+      toast.error('No se puede guardar un arqueo con importes inválidos.');
+      return;
+    }
+
+    guardandoCierreRef.current = true;
+    setGuardandoCierre(true);
+    try {
+      if (!cerrarCaja(pdvActivo.id, realizadoPor, notas.trim() || undefined)) {
+        throw new Error('No se pudo guardar el estado de cierre de la caja.');
+      }
+
+      try {
+        await db.cierres.add({
+          fecha: new Date(),
+          totalVentas: resumen.totalVentas,
+          cantidadVentas: resumen.cantidadVentas,
+          montoReal: totalContado,
+          diferencia: arqueo.diferencia,
+          notas: notas.trim(),
+          realizadoPor,
+          ventasPorVendedor: resumen.vendedores.map((v) => ({
+            vendedor: v.nombre,
+            total: v.ventas,
+          })),
+          desgloseMetodosPago: resumen.metodos,
+          puntoDeVentaId: pdvActivo.id,
+          puntoDeVentaNombre: pdvActivo.nombre,
+          fondoInicial: fondo,
+          retiros: retirosValidados,
+          ingresosCaja,
+          efectivoEsperado: arqueo.efectivoEsperado,
+          ventasEfectivo: ventasEfectivoDia,
+          pagosFiadosEfectivo,
+          gastosEfectivo,
+          devolucionesEfectivo,
+          totalPiezas,
+          denominaciones: Object.fromEntries(
+            Object.entries(denominaciones).map(([valor, cantidad]) => [valor, Number(cantidad) || 0])
+          ),
+          movimientosCajaIds: movimientosCaja.flatMap((movimiento) => movimiento.id ? [movimiento.id] : []),
+        });
+      } catch (errorPersistencia) {
+        const revertido = reabrirCaja(
+          pdvActivo.id,
+          realizadoPor,
+          'Se canceló el cierre porque no se pudo guardar en la base de datos.'
+        );
+        if (!revertido) {
+          console.error('[cierre] No se pudo revertir el estado local tras fallar el guardado.');
+        }
+        throw errorPersistencia;
+      }
+
+      try {
+        await registrarLog('caja_cerrada', 'Cierre de caja guardado', {
+          usuarioId: usuarioActual.id,
+          usuarioNombre: realizadoPor,
+          puntoDeVentaId: pdvActivo.id,
+          detalles: 'PDV: ' + pdvActivo.nombre + ' · Fondo: $' + fondo.toFixed(2) + ' · Ventas efectivo: $' + ventasEfectivoDia.toFixed(2) + ' · Pagos fiados: $' + pagosFiadosEfectivo.toFixed(2) + ' · Gastos efectivo: $' + gastosEfectivo.toFixed(2) + ' · Retiros: $' + retirosValidados.toFixed(2) + ' · Esperado: $' + arqueo.efectivoEsperado.toFixed(2) + ' · Contado: $' + totalContado.toFixed(2) + ' · Diferencia: $' + arqueo.diferencia.toFixed(2),
+        });
+      } catch (errorLog) {
+        console.warn('[cierre] Cierre guardado, pero falló la auditoría:', errorLog);
+      }
 
       sonidos.exito();
-      toast.ok(
-        'Cierre guardado',
-        `Diferencia: $${arqueo.diferencia.toFixed(2)} CUP`
-      );
-
-      setCierreGuardadoId(cierreId);
+      toast.ok('Cierre guardado', `Diferencia: $${arqueo.diferencia.toFixed(2)} CUP`);
       setMostrarModalCierre(false);
       setCajaCerrada(true);
-
       await cargarDatos();
       limpiarArqueo();
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[cierre] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', e instanceof Error ? e.message : undefined);
+    } finally {
+      guardandoCierreRef.current = false;
+      setGuardandoCierre(false);
     }
   };
 
@@ -329,6 +492,13 @@ export function CierreCaja() {
           cantidadVentas: resumen.cantidadVentas,
           desglosePorMetodo,
           gastos: resumen.totalGastos,
+          gastosEfectivo,
+          devolucionesEfectivo,
+          fondoInicial: arqueo.fondo,
+          pagosFiadosEfectivo,
+          ingresosCaja,
+          retiros: arqueo.retiros,
+          efectivoVentasDia: ventasEfectivoDia,
           efectivoEsperado: arqueo.efectivoEsperado,
           efectivoReal: totalContado > 0 ? totalContado : undefined,
         }
@@ -345,9 +515,9 @@ export function CierreCaja() {
       } else if (!res.mensaje.includes('cancelado')) {
         toast.error('Error al guardar PDF', res.mensaje);
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[cierre] Error PDF:', e);
-      toast.error('Error al generar PDF', e?.message);
+      toast.error('Error al generar PDF', e instanceof Error ? e.message : undefined);
     } finally {
       setGenerando(null);
     }
@@ -477,7 +647,7 @@ export function CierreCaja() {
               <p className="text-xs text-amber-300/80 mt-0.5">
                 La caja ya fue cerrada. No puedes registrar ventas hasta reabrirla.
               </p>
-              {(prefs.autoLogoutMinutos === 0) && (
+              {['admin', 'jefe'].includes(usuarioActual.rol) && (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -769,6 +939,8 @@ export function CierreCaja() {
               <Input
                 type="number"
                 disabled={cajaCerrada}
+                min={0}
+                step="0.01"
                 value={fondoInicial}
                 onChange={(e) => setFondoInicial(e.target.value)}
                 className="tabular-nums disabled:opacity-50"
@@ -776,18 +948,75 @@ export function CierreCaja() {
                 leftIcon={<Wallet className="w-4 h-4" />}
               />
             </div>
-            <div>
-              <label className="text-xs text-slate-400 mb-1.5 block">
-                Retiros del día
-              </label>
+            <div className="rounded-xl border border-white/10 bg-slate-800/30 p-3 space-y-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-100">Movimientos de efectivo</p>
+                <p className="text-xs text-slate-500 mt-0.5">Registra cada ingreso o retiro por separado. Los gastos y cobros de ventas se toman de sus propios registros.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-xs text-slate-400">
+                  Tipo
+                  <select
+                    value={tipoMovimiento}
+                    disabled={cajaCerrada || guardandoMovimiento}
+                    onChange={(e) => setTipoMovimiento(e.target.value as 'ingreso' | 'retiro')}
+                    className="mt-1 w-full h-10 rounded-lg bg-slate-900 border border-white/10 px-3 text-sm text-slate-100 disabled:opacity-50"
+                  >
+                    <option value="retiro">Retiro</option>
+                    <option value="ingreso">Ingreso</option>
+                  </select>
+                </label>
+                <label className="text-xs text-slate-400">
+                  Importe
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    disabled={cajaCerrada || guardandoMovimiento}
+                    value={montoMovimiento}
+                    onChange={(e) => setMontoMovimiento(e.target.value)}
+                    placeholder="0.00"
+                  />
+                </label>
+              </div>
               <Input
-                type="number"
-                disabled={cajaCerrada}
-                value={retiros}
-                onChange={(e) => setRetiros(e.target.value)}
-                className="tabular-nums disabled:opacity-50"
-                placeholder="0"
+                disabled={cajaCerrada || guardandoMovimiento}
+                value={conceptoMovimiento}
+                onChange={(e) => setConceptoMovimiento(e.target.value)}
+                placeholder="Concepto obligatorio (ej. retiro para depósito)"
               />
+              <Button
+                size="sm"
+                fullWidth
+                variant="secondary"
+                onClick={agregarMovimientoCaja}
+                disabled={cajaCerrada || guardandoMovimiento || !montoMovimiento || !conceptoMovimiento.trim()}
+                loading={guardandoMovimiento}
+              >
+                Registrar {tipoMovimiento === 'ingreso' ? 'ingreso' : 'retiro'}
+              </Button>
+              {movimientosCaja.length > 0 ? (
+                <div className="space-y-2 pt-2 border-t border-white/5">
+                  {movimientosCaja.slice(0, 5).map((movimiento) => (
+                    <div key={movimiento.id} className="flex items-center justify-between gap-3 text-xs">
+                      <div className="min-w-0">
+                        <p className="text-slate-200 truncate">{movimiento.concepto}</p>
+                        <p className="text-slate-500">{new Date(movimiento.fecha).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })} · {movimiento.registradoPor}</p>
+                      </div>
+                      <span className={movimiento.tipo === 'ingreso' ? 'text-emerald-400 tabular-nums' : 'text-red-400 tabular-nums'}>
+                        {movimiento.tipo === 'ingreso' ? '+' : '−'}{formatCurrency(movimiento.monto)}
+                      </span>
+                    </div>
+                  ))}
+                  {movimientosCaja.length > 5 && <p className="text-[11px] text-slate-500">Y {movimientosCaja.length - 5} movimiento(s) más en el día.</p>}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500">Todavía no hay movimientos manuales hoy.</p>
+              )}
+              <div className="flex justify-between text-xs pt-2 border-t border-white/5">
+                <span className="text-emerald-400">Ingresos: {formatCurrency(ingresosCaja)}</span>
+                <span className="text-red-400">Retiros: {formatCurrency(retirosCaja)}</span>
+              </div>
             </div>
             <div>
               <label className="text-xs text-slate-400 mb-1.5 block">
@@ -817,12 +1046,13 @@ export function CierreCaja() {
               </div>
             ) : (
               <div className="space-y-2 pt-2 border-t border-white/10 animate-fade-in">
-                <Row label="Ventas en efectivo" value={resumen.metodos.efectivo} />
+                <Row label="Ventas en efectivo" value={ventasEfectivoDia} />
                 <Row label="Pagos de fiados" value={pagosFiadosEfectivo} positive />
+                <Row label="Ingresos manuales" value={ingresosCaja} positive />
                 <Row label="Fondo inicial" value={arqueo.fondo} positive />
-                <Row label="Gastos" value={-resumen.totalGastos} negative />
-                <Row label="Fiados otorgados" value={-resumen.totalFiadosOtorgados} negative />
-                <Row label="Retiros" value={-arqueo.retiros} negative />
+                <Row label="Gastos en efectivo" value={-gastosEfectivo} negative />
+                <Row label="Devoluciones en efectivo" value={-devolucionesEfectivo} negative />
+                <Row label="Retiros manuales" value={-arqueo.retiros} negative />
                 <div className="pt-2 border-t border-white/10">
                   <Row label="Esperado en caja" value={arqueo.efectivoEsperado} bold />
                 </div>
@@ -893,9 +1123,9 @@ export function CierreCaja() {
                 size="lg"
                 onClick={() => setMostrarModalCierre(true)}
                 leftIcon={<Save className="w-5 h-5" />}
-                disabled={cajaCerrada}
+                disabled={cajaCerrada || guardandoCierre}
               >
-                {cajaCerrada ? 'Caja ya cerrada' : 'Guardar cierre'}
+                {guardandoCierre ? 'Guardando…' : cajaCerrada ? 'Caja ya cerrada' : 'Guardar cierre'}
               </Button>
             </div>
           </div>
@@ -930,6 +1160,15 @@ export function CierreCaja() {
                     <p className="text-xs text-slate-500 truncate">
                       {c.realizadoPor}
                     </p>
+                    {c.efectivoEsperado !== undefined && (
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Esperado {formatCurrency(c.efectivoEsperado)}
+                        {' · Fondo '}{formatCurrency(c.fondoInicial ?? 0)}
+                        {' · Ingresos '}{formatCurrency(c.ingresosCaja ?? 0)}
+                        {' · Retiros '}{formatCurrency(c.retiros ?? 0)}
+                        {' · Devoluciones '}{formatCurrency(c.devolucionesEfectivo ?? 0)}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-4 shrink-0">
@@ -974,6 +1213,30 @@ export function CierreCaja() {
         )}
       </Card>
 
+      {/* Historial de reaperturas */}
+      {reaperturas.length > 0 && (
+        <Card className="mt-4">
+          <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+            <RefreshCw className="w-4 h-4 text-amber-400" />
+            Reaperturas recientes
+          </h3>
+          <div className="space-y-3">
+            {reaperturas.map((evento) => (
+              <div key={evento.id} className="flex items-start justify-between gap-3 border-b border-white/5 pb-3 last:border-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="text-sm text-slate-200">{evento.descripcion}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {new Date(evento.fecha).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' })}
+                    {' · '}{evento.usuarioNombre || 'Usuario'}
+                  </p>
+                  {evento.detalles && <p className="text-xs text-slate-400 mt-1 break-words">{evento.detalles}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {/* Modal confirmar cierre */}
       <Modal
         open={mostrarModalCierre}
@@ -991,6 +1254,8 @@ export function CierreCaja() {
             <Button
               onClick={confirmarCierre}
               leftIcon={<Save className="w-4 h-4" />}
+              disabled={guardandoCierre || cajaCerrada}
+              loading={guardandoCierre}
             >
               Guardar y cerrar
             </Button>
@@ -1075,15 +1340,29 @@ export function CierreCaja() {
             </Button>
             <Button
               onClick={async () => {
+                if (!['admin', 'jefe'].includes(usuarioActual.rol)) {
+                  toast.error('Solo el administrador o jefe pueden reabrir la caja.');
+                  return;
+                }
                 if (!motivoReapertura.trim()) {
                   toast.warn('Motivo requerido');
                   return;
                 }
                 if (!pdvActivo?.id) return;
-                reabrirCaja(pdvActivo.id, 'Admin', motivoReapertura.trim());
-                await registrarLog('gasto_editado', 'Caja reabierta', {
-                  detalles: motivoReapertura.trim(),
-                });
+                if (!reabrirCaja(pdvActivo.id, usuarioActual.nombre, motivoReapertura.trim())) {
+                  toast.error('No se pudo actualizar el estado de la caja. Inténtalo de nuevo.');
+                  return;
+                }
+                try {
+                  await registrarLog('caja_reabierta', 'Caja reabierta', {
+                  usuarioId: usuarioActual.id,
+                  usuarioNombre: usuarioActual.nombre,
+                  puntoDeVentaId: pdvActivo.id,
+                  detalles: 'PDV: ' + pdvActivo.nombre + ' · Motivo: ' + motivoReapertura.trim(),
+                  });
+                } catch (errorLog) {
+                  console.warn('[caja] Caja reabierta, pero falló la auditoría:', errorLog);
+                }
                 setCajaCerrada(false);
                 setModalReapertura(false);
                 setMotivoReapertura('');

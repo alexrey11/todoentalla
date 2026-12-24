@@ -8,6 +8,7 @@ interface ContextoLog {
     usuarioId?: number;
     usuarioNombre?: string;
     detalles?: string;
+    puntoDeVentaId?: number;
 }
 
 /**
@@ -26,6 +27,7 @@ export async function registrarLog(
             usuarioId: contexto.usuarioId,
             usuarioNombre: contexto.usuarioNombre,
             detalles: contexto.detalles,
+            puntoDeVentaId: contexto.puntoDeVentaId,
             fecha: new Date(),
         });
     } catch (e) {

@@ -8,7 +8,8 @@
   .app-main .grid[class~="lg:grid-cols-3"] input { min-height: 2.75rem; }
   .app-main .grid[class~="lg:grid-cols-3"] > div:first-child > .flex.items-center.gap-2 > button { min-height: 2.75rem; flex: 0 0 auto; }
   .app-main .grid[class~="lg:grid-cols-3"] button[class~="w-7"][class~="h-7"] { width: 2.75rem; height: 2.75rem; }
-  .app-main { padding-top: max(4.5rem, env(safe-area-inset-top)); padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+  /* El botón de menú comparte la fila del encabezado; no reservar una franja vertical vacía. */
+  .app-main { padding-top: max(0.75rem, env(safe-area-inset-top)); padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
   .app-main :is(input, select, textarea) { min-height: 2.75rem; min-width: 0; max-width: 100%; }
   .app-main :where(.flex, .grid) { min-width: 0; }
 }
@@ -16,6 +17,9 @@
 @media (max-width: 639px) {
   .app-main table { min-width: 34rem; }
   .app-main :is(.overflow-x-auto, [data-horizontal-scroll]) { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+  .app-main :is(.overflow-x-auto, [data-horizontal-scroll]) { scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, 0.55) transparent; }
+  .app-main :is(.overflow-x-auto, [data-horizontal-scroll])::-webkit-scrollbar { height: 4px; }
+  .app-main :is(.overflow-x-auto, [data-horizontal-scroll])::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(100, 116, 139, 0.55); }
   .app-main :is(td, th) { min-width: 0; }
   .app-main [data-mobile-stack="true"] { grid-template-columns: minmax(0, 1fr) !important; }
   .app-main [data-kpi-card] { min-width: 0; }
@@ -107,5 +111,2920 @@
   .pos-screen .pos-product-card,
   .pos-screen .pos-product-media img {
     transition: none;
+  }
+}
+
+
+/* ===== Nueva Venta: experiencia táctil para móvil y tablet ===== */
+.pos-screen {
+  width: 100%;
+  min-width: 0;
+  isolation: isolate;
+}
+
+.pos-screen .pos-heading {
+  min-height: 3.25rem;
+}
+
+.pos-screen .pos-catalog-toolbar {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  box-shadow: 0 10px 22px rgba(2, 6, 23, 0.22);
+}
+
+.pos-screen .pos-product-grid {
+  align-items: stretch;
+}
+
+.pos-screen .pos-product-card {
+  border-color: rgba(148, 163, 184, 0.16);
+  background: linear-gradient(155deg, rgba(30, 41, 59, 0.98), rgba(15, 23, 42, 0.98));
+  box-shadow: 0 5px 16px rgba(2, 6, 23, 0.16);
+}
+
+.pos-screen .pos-product-media {
+  aspect-ratio: 5 / 4;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(59, 130, 246, 0.16), transparent 68%),
+    linear-gradient(145deg, #1e293b, #0f172a);
+}
+
+.pos-screen .pos-product-card > button:first-child {
+  min-height: 100%;
+}
+
+.pos-screen .pos-product-card > button:first-child:active {
+  transform: scale(0.985);
+}
+
+.pos-screen .pos-cart-column {
+  z-index: 15;
+}
+
+.pos-screen .pos-cart-column > * {
+  border-color: rgba(148, 163, 184, 0.16);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.24);
+}
+
+.pos-screen .pos-cart-column button,
+.pos-screen [role="dialog"] button {
+  touch-action: manipulation;
+}
+
+@media (min-width: 768px) and (min-height: 440px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.8fr);
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .pos-screen .pos-cart-column {
+    top: 0.75rem;
+  }
+
+  .pos-screen .pos-cart-column > * {
+    height: min( calc(100dvh - 7.5rem), 54rem );
+    min-height: 25rem;
+    border-radius: 1.25rem;
+  }
+
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 0.75rem;
+  }
+
+  .pos-screen .pos-product-media {
+    aspect-ratio: 1 / 1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+    gap: 1.25rem;
+  }
+
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.875rem;
+  }
+
+  .pos-screen .pos-product-media {
+    aspect-ratio: 5 / 4;
+  }
+}
+
+@media (max-width: 767px) {
+  .pos-screen .pos-heading {
+    padding: 0.15rem 0.1rem 0.35rem;
+  }
+
+  .pos-screen .pos-catalog-toolbar {
+    top: 0;
+    margin-inline: -0.25rem;
+    padding-inline: 0.25rem;
+    border-radius: 0 0 1rem 1rem;
+  }
+
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .pos-screen .pos-product-card {
+    border-radius: 1rem;
+  }
+
+  .pos-screen .pos-product-media {
+    aspect-ratio: 1.12 / 1;
+  }
+
+  .pos-screen .pos-product-card .h-11 {
+    min-height: 2.75rem;
+  }
+
+  .pos-screen [role="dialog"][aria-label="Carrito de venta"] > div:last-child {
+    max-height: min(92dvh, 54rem);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .pos-screen [role="dialog"][aria-label="Carrito de venta"] .overflow-y-auto {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 380px) {
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .pos-screen .pos-product-media {
+    aspect-ratio: 1.05 / 1;
+  }
+
+  .pos-screen .pos-product-card .p-2\.5 {
+    padding: 0.625rem;
+  }
+
+  .pos-screen .pos-product-card .text-base {
+    font-size: 0.925rem;
+  }
+}
+
+
+/* ===== Todo en Talla · POS visual refresh (scoped to Nueva Venta) =====
+   Keep the application theme intact; give the high-frequency checkout screen
+   its own calm, bright workspace inspired by modern retail terminals. */
+.pos-screen {
+  color: #172033;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.pos-screen .pos-heading {
+  padding: 1rem 1.125rem;
+  margin-bottom: 0.875rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: linear-gradient(115deg, #ffffff 0%, #f5f8ff 100%);
+  box-shadow: 0 3px 14px rgba(15, 23, 42, 0.055);
+}
+
+.pos-screen .pos-heading h1 { color: #111c34 !important; }
+.pos-screen .pos-heading p { color: #64748b; }
+.pos-screen .pos-heading p:first-child { color: #2563eb; }
+.pos-screen .pos-heading p span { color: #059669 !important; }
+.pos-screen .pos-heading > div:last-child {
+  border-color: #dbe5f4 !important;
+  background: #eff6ff !important;
+  color: #334155 !important;
+}
+
+.pos-screen .pos-catalog-toolbar {
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: rgba(248, 250, 252, 0.97) !important;
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.045) !important;
+}
+
+.pos-screen .pos-catalog-toolbar input {
+  min-height: 2.875rem;
+  border: 1px solid #d7e0ed !important;
+  border-radius: 0.75rem !important;
+  background: #ffffff !important;
+  color: #172033 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+}
+.pos-screen .pos-catalog-toolbar input::placeholder { color: #94a3b8 !important; }
+.pos-screen .pos-catalog-toolbar input:focus {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12) !important;
+}
+.pos-screen .pos-catalog-toolbar > div:first-child > button {
+  border: 1px solid #dbe5f4 !important;
+  border-radius: 0.75rem !important;
+  background: #ffffff !important;
+  color: #2563eb !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.045);
+}
+.pos-screen .pos-catalog-toolbar > div:last-child {
+  padding: 0.125rem 0 0.25rem;
+}
+.pos-screen .pos-catalog-toolbar > div:last-child > button {
+  min-height: 2.375rem;
+  border-color: #dbe5f4 !important;
+  background: #ffffff !important;
+  color: #475569 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+}
+.pos-screen .pos-catalog-toolbar > div:last-child > button.bg-blue-600 {
+  border-color: #2563eb !important;
+  background: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.2);
+}
+
+.pos-screen .pos-product-grid { gap: 0.75rem; }
+.pos-screen .pos-product-card {
+  overflow: hidden;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 1rem !important;
+  background: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.045) !important;
+}
+.pos-screen .pos-product-card:has(.pos-product-media img) .pos-product-media,
+.pos-screen .pos-product-media {
+  background: linear-gradient(145deg, #f1f5f9, #eaf1fb) !important;
+}
+.pos-screen .pos-product-media { aspect-ratio: 5 / 4; }
+.pos-screen .pos-product-card > button:first-child { color: #172033; }
+.pos-screen .pos-product-card > button:first-child:active { background: #eff6ff !important; }
+.pos-screen .pos-product-card .pos-product-media + span { padding: 0.75rem; }
+.pos-screen .pos-product-card .text-slate-100 { color: #1e293b !important; }
+.pos-screen .pos-product-card .text-white { color: #111c34 !important; }
+.pos-screen .pos-product-card .text-slate-400 { color: #64748b !important; }
+.pos-screen .pos-product-card .text-slate-600 { color: #94a3b8 !important; }
+.pos-screen .pos-product-card .border-t {
+  border-color: #e2e8f0 !important;
+  background: #f8fafc !important;
+}
+.pos-screen .pos-product-card .border-t button { color: #2563eb !important; }
+.pos-screen .pos-product-card .border-t button:active { background: #dbeafe !important; }
+.pos-screen .pos-product-card > span.absolute { box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2); }
+
+.pos-screen .pos-cart-column > div {
+  overflow: hidden;
+  border: 1px solid #dbe5f4 !important;
+  border-radius: 1.125rem !important;
+  background: #ffffff !important;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.075) !important;
+}
+.pos-screen .pos-cart-column .border-b,
+.pos-screen .pos-cart-column .border-t { border-color: #e8edf5 !important; }
+.pos-screen .pos-cart-column .text-white { color: #172033 !important; }
+.pos-screen .pos-cart-column .text-slate-100 { color: #1e293b !important; }
+.pos-screen .pos-cart-column .text-slate-300 { color: #475569 !important; }
+.pos-screen .pos-cart-column .text-slate-400 { color: #64748b !important; }
+.pos-screen .pos-cart-column .bg-slate-900,
+.pos-screen .pos-cart-column .bg-slate-900\/95,
+.pos-screen .pos-cart-column .bg-slate-950\/80 { background: #f8fafc !important; }
+.pos-screen .pos-cart-column input,
+.pos-screen .pos-cart-column select {
+  border-color: #d7e0ed !important;
+  background: #ffffff !important;
+  color: #172033 !important;
+}
+.pos-screen .pos-cart-column input::placeholder { color: #94a3b8 !important; }
+
+.pos-screen .pos-cart-column button,
+.pos-screen .pos-catalog-toolbar button { touch-action: manipulation; }
+
+@media (min-width: 768px) and (min-height: 440px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.8fr);
+    gap: 1rem;
+  }
+  .pos-screen .pos-cart-column { top: 0.5rem; }
+  .pos-screen .pos-cart-column > div {
+    height: min(calc(100dvh - 2rem), 56rem);
+    min-height: 28rem;
+  }
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(9.25rem, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(21rem, 25rem);
+    gap: 1.125rem;
+  }
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.875rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .pos-screen .pos-heading { padding: 0.875rem 1rem; }
+  .pos-screen .pos-catalog-toolbar {
+    margin-inline: 0;
+    padding: 0.625rem;
+    border-radius: 0.875rem;
+  }
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+  .pos-screen .pos-product-card { border-radius: 0.875rem !important; }
+  .pos-screen .pos-product-media { aspect-ratio: 1.08 / 1; }
+  .pos-screen .pos-product-card .text-sm { font-size: 0.8125rem; }
+  .pos-screen .pos-product-card .text-base { font-size: 0.9375rem; }
+  .pos-screen .pos-cart-column > div { background: #ffffff !important; }
+}
+
+
+/* ===== POS second pass: cart hierarchy, quantity controls and payment ===== */
+.pos-screen .pos-cart-item {
+  padding: 0.875rem !important;
+  border-bottom: 1px solid #edf1f7;
+  background: #ffffff;
+  transition: background 150ms ease;
+}
+.pos-screen .pos-cart-item:last-child { border-bottom: 0; }
+.pos-screen .pos-cart-item-head { align-items: center; }
+.pos-screen .pos-cart-item-head > div:nth-child(2) { min-width: 0; }
+.pos-screen .pos-cart-item-head p:first-child {
+  color: #172033 !important;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.pos-screen .pos-cart-item-head p:nth-child(3) { color: #64748b !important; }
+.pos-screen .pos-cart-item-head button {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.625rem;
+  color: #94a3b8 !important;
+}
+.pos-screen .pos-cart-item-head button:hover {
+  background: #fff1f2;
+  color: #e11d48 !important;
+}
+.pos-screen .pos-cart-quantity { gap: 0.25rem; }
+.pos-screen .pos-cart-quantity > button:first-child,
+.pos-screen .pos-cart-quantity > button:last-child {
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  min-width: 2.5rem;
+  border: 1px solid #dbe5f4 !important;
+  border-radius: 0.75rem !important;
+  background: #f8fafc !important;
+  color: #2563eb !important;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.pos-screen .pos-cart-quantity > button:first-child:hover,
+.pos-screen .pos-cart-quantity > button:last-child:hover {
+  border-color: #93c5fd !important;
+  background: #eff6ff !important;
+}
+.pos-screen .pos-cart-quantity > button:nth-child(2) {
+  min-width: 2.75rem;
+  color: #172033 !important;
+  text-decoration-color: #94a3b8 !important;
+}
+.pos-screen .pos-cart-item .text-right p:first-child {
+  color: #111c34 !important;
+  font-size: 0.9375rem;
+  font-weight: 750;
+}
+.pos-screen .pos-cart-footer {
+  padding: 1rem !important;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0 !important;
+}
+.pos-screen .pos-cart-footer .pos-cart-total {
+  align-items: baseline;
+  padding-top: 0.75rem;
+  border-color: #dbe5f4 !important;
+}
+.pos-screen .pos-cart-footer .pos-cart-total span:first-child {
+  color: #334155 !important;
+  font-size: 0.9375rem;
+}
+.pos-screen .pos-cart-footer .pos-cart-total span:last-child {
+  color: #1d4ed8 !important;
+  font-size: clamp(1.45rem, 2vw, 1.8rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.pos-screen .pos-cart-footer > button:not(.pos-cart-pay) {
+  min-height: 2.5rem;
+  border-radius: 0.625rem;
+  color: #2563eb !important;
+  font-weight: 600;
+}
+.pos-screen .pos-cart-footer .pos-cart-pay {
+  min-height: 3.25rem;
+  border-radius: 0.875rem !important;
+  background: linear-gradient(135deg, #16a34a, #059669) !important;
+  box-shadow: 0 5px 14px rgba(5, 150, 105, 0.2);
+  color: #ffffff !important;
+  font-size: 0.975rem;
+  font-weight: 750;
+}
+.pos-screen .pos-cart-footer .pos-cart-pay:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 7px 18px rgba(5, 150, 105, 0.25);
+}
+
+/* Empty cart should feel intentional, not like missing content. */
+.pos-screen .pos-cart-column .py-12 {
+  min-height: 13rem;
+  color: #64748b;
+}
+.pos-screen .pos-cart-column .py-12 > svg {
+  width: 3rem;
+  height: 3rem;
+  padding: 0.75rem;
+  box-sizing: content-box;
+  border-radius: 1rem;
+  background: #eff6ff;
+  color: #3b82f6 !important;
+}
+.pos-screen .pos-cart-column .py-12 p:first-of-type { color: #334155 !important; }
+
+/* Payment step: same light POS language, with stronger hierarchy for tender selection. */
+.pos-payment-screen { color: #172033; }
+.pos-payment-screen > .grid { gap: 1rem; }
+.pos-payment-screen > .grid > div > [class*="rounded"],
+.pos-payment-screen > .grid > div > div > [class*="rounded"] {
+  border-color: #e2e8f0;
+}
+.pos-payment-screen .text-white { color: #172033 !important; }
+.pos-payment-screen .text-slate-100 { color: #334155 !important; }
+.pos-payment-screen .text-slate-400 { color: #64748b !important; }
+.pos-payment-screen .bg-slate-900,
+.pos-payment-screen .bg-slate-800 {
+  background: #f8fafc !important;
+}
+.pos-payment-screen input,
+.pos-payment-screen select {
+  border-color: #d7e0ed !important;
+  background: #ffffff !important;
+  color: #172033 !important;
+}
+.pos-payment-screen button[class*="border"] {
+  min-height: 2.875rem;
+  border-radius: 0.875rem;
+}
+.pos-payment-screen button[class*="bg-blue-600"] {
+  color: #ffffff !important;
+}
+.pos-payment-screen .tabular-nums { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 767px) {
+  .pos-screen .pos-cart-item { padding: 0.875rem 1rem !important; }
+  .pos-screen .pos-cart-quantity > button:first-child,
+  .pos-screen .pos-cart-quantity > button:last-child {
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+    min-width: 2.75rem;
+  }
+  .pos-screen .pos-cart-footer { padding: 1rem !important; }
+  .pos-payment-screen > .grid { margin-top: 0.75rem; }
+  .pos-payment-screen > .grid > div > * {
+    border-radius: 1rem;
+  }
+  .pos-payment-screen button { touch-action: manipulation; }
+}
+
+@media (min-width: 768px) and (min-height: 440px) {
+  .pos-payment-screen > .grid > div:first-child {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+
+/* ===== App chrome: consistent navigation and page-heading system ===== */
+.app-sidebar,
+.app-sidebar-panel {
+  background: linear-gradient(180deg, #101b32 0%, #0b1428 100%) !important;
+}
+.app-sidebar { border-color: rgba(148, 163, 184, 0.14) !important; }
+.app-sidebar-brand {
+  min-height: 4rem;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+.app-sidebar-brand > div:first-child > div,
+.app-sidebar-brand > div:first-child + div {
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+}
+.app-sidebar nav { padding-top: 0.875rem; }
+.app-sidebar nav > div > p {
+  color: #71829e !important;
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+}
+.app-sidebar-link {
+  min-height: 2.875rem !important;
+  margin-block: 0.125rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem !important;
+  color: #a8b5ca !important;
+}
+.app-sidebar-link:hover {
+  border-color: rgba(148, 163, 184, 0.12);
+  background: rgba(148, 163, 184, 0.09) !important;
+  color: #ffffff !important;
+}
+.app-sidebar-link[aria-current="page"] {
+  border-color: rgba(96, 165, 250, 0.2);
+  background: linear-gradient(100deg, rgba(37, 99, 235, 0.28), rgba(37, 99, 235, 0.1)) !important;
+  color: #ffffff !important;
+  box-shadow: inset 3px 0 0 #3b82f6, 0 4px 12px rgba(2, 6, 23, 0.12);
+}
+.app-sidebar-link[aria-current="page"] svg { color: #93c5fd; }
+.app-sidebar-panel > div:last-child {
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+.app-sidebar-panel input {
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  background: rgba(2, 6, 23, 0.42) !important;
+}
+.app-page-header {
+  margin-bottom: 0.5rem;
+  padding: 0.875rem 0 1rem;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+.app-page-header h1 {
+  letter-spacing: -0.035em;
+}
+.app-page-header > div:last-child > button {
+  min-height: 2.625rem;
+  border-radius: 0.75rem;
+}
+@media (max-width: 1023px) {
+  .app-sidebar-panel {
+    box-shadow: 18px 0 48px rgba(2, 6, 23, 0.34);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-sidebar-link { transition: background 150ms ease, border-color 150ms ease, color 150ms ease; }
+}
+
+
+/* ===== Reference-led POS layout: blue cart header, neutral retail catalog ===== */
+.pos-screen {
+  color: #172033;
+  background: transparent;
+}
+.pos-screen .pos-heading {
+  border-color: #dce6f5;
+  background: linear-gradient(110deg, #ffffff 0%, #f1f6ff 100%);
+  box-shadow: 0 4px 16px rgba(23, 49, 91, 0.07);
+}
+.pos-screen .pos-heading h1 { color: #14213d !important; }
+.pos-screen .pos-heading p { color: #64748b !important; }
+.pos-screen .pos-heading p:first-child { color: #2563eb !important; }
+
+.pos-screen .pos-catalog-toolbar {
+  background: rgba(245, 248, 255, 0.97) !important;
+  border: 1px solid #dce6f5;
+  border-radius: 0.9rem;
+  padding: 0.75rem;
+}
+.pos-screen .pos-product-grid { gap: 0.7rem; }
+.pos-screen .pos-product-card {
+  border: 1px solid #dfe6f1 !important;
+  border-radius: 0.9rem !important;
+  background: #ffffff !important;
+  box-shadow: 0 2px 7px rgba(23, 49, 91, 0.055) !important;
+}
+.pos-screen .pos-product-card:hover {
+  border-color: #9bbcf3 !important;
+  box-shadow: 0 5px 15px rgba(37, 99, 235, 0.1) !important;
+}
+.pos-screen .pos-product-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1.12 / 1;
+  background: linear-gradient(145deg, #f4f7fc, #eaf0fa) !important;
+}
+.pos-screen .pos-product-media img {
+  object-fit: contain !important;
+  padding: 0.7rem;
+}
+.pos-screen .pos-product-card .text-slate-100 { color: #172033 !important; }
+.pos-screen .pos-product-card .text-white { color: #111c34 !important; }
+.pos-screen .pos-product-card .text-slate-400 { color: #64748b !important; }
+
+.pos-screen .pos-cart-column > div {
+  border: 1px solid #d4e0f2 !important;
+  border-radius: 1rem !important;
+  background: #ffffff !important;
+  box-shadow: 0 7px 22px rgba(23, 49, 91, 0.09) !important;
+}
+.pos-screen .pos-cart-header {
+  min-height: 3.75rem;
+  background: linear-gradient(105deg, #0755e9 0%, #2875f0 100%) !important;
+  border-bottom: 0 !important;
+  color: #ffffff !important;
+}
+.pos-screen .pos-cart-header .text-white,
+.pos-screen .pos-cart-header span,
+.pos-screen .pos-cart-header svg { color: #ffffff !important; }
+.pos-screen .pos-cart-header button {
+  min-height: 2.5rem;
+  padding-inline: 0.8rem;
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 0.7rem;
+  background: rgba(10, 48, 135, 0.28);
+  color: #ffffff !important;
+}
+.pos-screen .pos-cart-header button:hover { background: rgba(10, 48, 135, 0.45) !important; }
+.pos-screen .pos-cart-item {
+  background: #ffffff !important;
+  border-color: #e8edf5 !important;
+}
+.pos-screen .pos-cart-item-head .text-blue-600 { color: #2563eb !important; }
+.pos-screen .pos-cart-footer {
+  background: #f7f9fd !important;
+  border-top: 1px solid #e0e8f4 !important;
+}
+.pos-screen .pos-cart-footer .pos-cart-pay {
+  background: linear-gradient(105deg, #16a34a, #0a9b59) !important;
+}
+
+/* The compact cart drawer follows the same reference palette on phones. */
+@media (max-width: 767px) {
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .pos-screen .pos-product-media { aspect-ratio: 1.05 / 1; }
+  .pos-screen .pos-product-media img { padding: 0.55rem; }
+  .pos-screen .pos-cart-item { border-bottom: 1px solid #e8edf5 !important; }
+  .pos-screen .pos-cart-footer { background: #f7f9fd !important; }
+}
+@media (min-width: 768px) and (min-height: 440px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 25rem);
+    gap: 1rem;
+  }
+}
+
+
+/* ===== Reference composition: branded POS header + balanced two-panel sale ===== */
+.pos-reference-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.5rem;
+  margin: -0.25rem -0.25rem 1rem;
+  padding: 0.7rem 1.15rem;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 1rem;
+  color: #f8fafc;
+  background: linear-gradient(110deg, #111d38 0%, #17284b 55%, #14213e 100%);
+  box-shadow: 0 7px 22px rgba(15, 31, 62, 0.18);
+}
+.pos-reference-brand,
+.pos-reference-location,
+.pos-reference-user {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.pos-reference-brand { gap: 0.7rem; flex: 1 1 0; }
+.pos-reference-brand-mark {
+  display: grid;
+  width: 2.65rem;
+  height: 2.65rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.85rem;
+  color: #ffffff;
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+  box-shadow: 0 5px 13px rgba(37, 99, 235, 0.3);
+}
+.pos-reference-brand strong,
+.pos-reference-user strong,
+.pos-reference-location strong {
+  display: block;
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 750;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pos-reference-brand small,
+.pos-reference-user small,
+.pos-reference-location small {
+  display: block;
+  margin-top: 0.15rem;
+  color: #aebbd0;
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+.pos-reference-location {
+  justify-content: center;
+  gap: 0.65rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 0.8rem;
+  background: rgba(255,255,255,0.055);
+}
+.pos-reference-pin { color: #bfdbfe; font-size: 1.15rem; }
+.pos-reference-location > span:nth-child(2) { min-width: 0; }
+.pos-reference-location i {
+  width: 1px;
+  height: 1.8rem;
+  background: rgba(148,163,184,0.25);
+}
+.pos-reference-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #dbeafe;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.pos-reference-online b,
+.pos-reference-cash b {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.13);
+}
+.pos-reference-user { justify-content: flex-end; gap: 0.6rem; flex: 1 1 0; }
+.pos-reference-avatar {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(191,219,254,0.35);
+  border-radius: 50%;
+  color: #ffffff;
+  background: #315b9e;
+  font-weight: 750;
+}
+.pos-reference-cash {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.45rem;
+  padding-left: 0.8rem;
+  border-left: 1px solid rgba(148,163,184,0.25);
+  color: #86efac;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.pos-catalog-section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.55rem;
+  padding-inline: 0.15rem;
+}
+.pos-catalog-section-title strong {
+  color: #172033;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.pos-catalog-section-title span { color: #718096; font-size: 0.72rem; }
+.pos-screen .pos-cart-header {
+  min-height: 4rem;
+  padding: 0.7rem 1rem !important;
+  background: linear-gradient(105deg, #0755e9 0%, #2875f0 100%) !important;
+}
+.pos-screen .pos-cart-header > div:first-child span {
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+.pos-screen .pos-product-unit-price {
+  display: inline-block;
+  margin-left: 0.1rem;
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.pos-screen .pos-payment-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.pos-screen .pos-payment-shortcuts button {
+  display: flex;
+  min-width: 0;
+  min-height: 4.1rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  color: #ffffff !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.1;
+  box-shadow: 0 3px 9px rgba(15,23,42,0.12);
+  transition: transform 130ms ease, filter 130ms ease;
+}
+.pos-screen .pos-payment-shortcuts button:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.pos-screen .pos-payment-shortcuts button:active { transform: translateY(0); }
+.pos-screen .pos-payment-shortcuts svg { width: 1.35rem; height: 1.35rem; stroke-width: 2.4; }
+.pos-screen .pos-payment-shortcuts button:nth-child(1) { background: linear-gradient(145deg,#16a34a,#07934c); }
+.pos-screen .pos-payment-shortcuts button:nth-child(2) { background: linear-gradient(145deg,#2584ed,#1264d8); }
+.pos-screen .pos-payment-shortcuts button:nth-child(3) { background: linear-gradient(145deg,#7138e8,#5425c7); }
+.pos-screen .pos-payment-shortcuts button:nth-child(4) { background: linear-gradient(145deg,#f59e0b,#ea790c); }
+.pos-screen .pos-cart-footer .pos-cart-pay {
+  min-height: 3.55rem;
+  font-size: 1.05rem;
+  letter-spacing: -0.015em;
+}
+.pos-screen .pos-product-card .pos-product-media { aspect-ratio: 1.12 / 1; }
+.pos-screen .pos-product-card .pos-product-media img { object-fit: contain !important; }
+
+@media (min-width: 1280px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1.04fr) minmax(28rem, 0.96fr);
+    gap: 1rem;
+  }
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+  .pos-screen .pos-product-card .pos-product-media { aspect-ratio: 1.08 / 1; }
+  .pos-screen .pos-cart-column > div {
+    height: min(calc(100dvh - 11.5rem), 52rem);
+    min-height: 32rem;
+  }
+}
+@media (min-width: 768px) and (min-height: 440px) and (max-width: 1279px) {
+  .pos-screen .pos-layout { grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.85fr); }
+  .pos-screen .pos-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pos-reference-brand { flex-basis: auto; }
+  .pos-reference-user { flex-basis: auto; }
+}
+@media (max-width: 767px) {
+  .pos-reference-topbar {
+    min-height: 3.65rem;
+    margin: 0 0 0.75rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.85rem;
+    gap: 0.5rem;
+  }
+  .pos-reference-brand { flex: 1 1 auto; gap: 0.5rem; }
+  .pos-reference-brand-mark { width: 2.25rem; height: 2.25rem; border-radius: 0.7rem; }
+  .pos-reference-brand strong { font-size: 0.82rem; }
+  .pos-reference-brand small { font-size: 0.62rem; }
+  .pos-reference-location {
+    flex: 0 1 auto;
+    gap: 0.35rem;
+    padding: 0.4rem 0.5rem;
+  }
+  .pos-reference-location small { font-size: 0.58rem; }
+  .pos-reference-location strong { max-width: 6.5rem; font-size: 0.68rem; }
+  .pos-reference-location i,
+  .pos-reference-online,
+  .pos-reference-user { display: none; }
+  .pos-screen .pos-payment-shortcuts { gap: 0.35rem; }
+  .pos-screen .pos-payment-shortcuts button {
+    min-height: 3.7rem;
+    border-radius: 0.7rem;
+    font-size: 0.64rem;
+  }
+  .pos-screen .pos-payment-shortcuts svg { width: 1.2rem; height: 1.2rem; }
+}
+
+
+/* Reference checkout summary: always-visible discount/tax and blue total band. */
+.pos-screen .pos-cart-footer .pos-cart-adjustment {
+  min-height: 1.55rem;
+  align-items: center;
+}
+.pos-screen .pos-cart-footer .pos-cart-total {
+  margin: 0.55rem -1rem -0.15rem;
+  padding: 0.75rem 1rem !important;
+  border: 0 !important;
+  border-radius: 0.8rem;
+  background: linear-gradient(105deg, #0755e9 0%, #2875f0 100%);
+}
+.pos-screen .pos-cart-footer .pos-cart-total span:first-child,
+.pos-screen .pos-cart-footer .pos-cart-total span:last-child {
+  color: #ffffff !important;
+}
+.pos-screen .pos-cart-footer .pos-cart-total span:first-child {
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+.pos-screen .pos-cart-footer .pos-cart-total span:last-child {
+  font-size: clamp(1.45rem, 2.1vw, 1.9rem);
+  font-weight: 850;
+}
+.pos-screen .pos-reference-cash:has(b) { white-space: nowrap; }
+@media (max-width: 767px) {
+  .pos-screen .pos-cart-footer .pos-cart-total { margin-inline: -1rem; }
+}
+
+
+/* Match the reference's pale vertical navigation rail. */
+.app-sidebar,
+.app-sidebar-panel {
+  background: linear-gradient(180deg, #f0f4fc 0%, #e5ecf8 100%) !important;
+}
+.app-sidebar { border-color: #d5dfef !important; }
+.app-sidebar-brand {
+  border-color: #d5dfef !important;
+}
+.app-sidebar-brand > div:first-child > div,
+.app-sidebar-brand > div:first-child + div {
+  background: linear-gradient(145deg, #2563eb, #1748bd) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+.app-sidebar-brand span { color: #172b50 !important; }
+.app-sidebar nav > div > p { color: #71829e !important; }
+.app-sidebar-link {
+  border-color: transparent !important;
+  color: #23395d !important;
+}
+.app-sidebar-link:hover {
+  border-color: #d5e2f5 !important;
+  background: #e1eaf8 !important;
+  color: #123c86 !important;
+}
+.app-sidebar-link[aria-current="page"] {
+  border-color: #1d5ee8 !important;
+  background: linear-gradient(105deg, #1760ee, #2877f2) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 11px rgba(37, 99, 235, 0.2) !important;
+}
+.app-sidebar-link[aria-current="page"] svg { color: #ffffff !important; }
+.app-sidebar-panel > div:last-child {
+  border-color: #d5dfef !important;
+}
+.app-sidebar-panel > div:last-child p,
+.app-sidebar-panel > div:last-child span,
+.app-sidebar-panel > div:last-child svg { color: #526784 !important; }
+.app-sidebar-panel input {
+  border-color: #d5dfef !important;
+  background: #ffffff !important;
+  color: #172b50 !important;
+}
+.app-sidebar-panel input::placeholder { color: #8b9bb2 !important; }
+@media (max-width: 1023px) {
+  .app-sidebar-panel { box-shadow: 18px 0 48px rgba(20, 43, 80, 0.2); }
+}
+
+
+/* ===== Business workspace: Dashboard, inventory and reports ===== */
+.app-dashboard,
+.app-inventory,
+.app-reports {
+  color: #17243b;
+}
+.app-dashboard .app-page-header,
+.app-inventory .app-page-header,
+.app-reports .app-page-header {
+  border-color: #dce5f1 !important;
+}
+.app-dashboard .app-page-header h1,
+.app-inventory .app-page-header h1,
+.app-reports .app-page-header h1 {
+  color: #14233f !important;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.app-dashboard .app-page-header p,
+.app-inventory .app-page-header p,
+.app-reports .app-page-header p {
+  color: #71819a !important;
+}
+.app-dashboard > div[class*="grid"] > div,
+.app-dashboard > div[class*="grid"] > section {
+  min-width: 0;
+}
+.app-dashboard [class~="bg-slate-900"],
+.app-inventory [class~="bg-slate-900"],
+.app-reports [class~="bg-slate-900"] {
+  background-color: #ffffff !important;
+  border-color: #e1e8f2 !important;
+  box-shadow: 0 3px 12px rgba(23, 43, 77, 0.045);
+}
+.app-dashboard [class~="bg-slate-800"],
+.app-inventory [class~="bg-slate-800"],
+.app-reports [class~="bg-slate-800"] {
+  background-color: #f1f5fb !important;
+  border-color: #e1e8f2 !important;
+}
+.app-dashboard [class~="text-white"],
+.app-inventory [class~="text-white"],
+.app-reports [class~="text-white"],
+.app-dashboard [class~="text-slate-100"],
+.app-inventory [class~="text-slate-100"],
+.app-reports [class~="text-slate-100"] {
+  color: #17243b !important;
+}
+.app-dashboard [class~="text-slate-300"],
+.app-inventory [class~="text-slate-300"],
+.app-reports [class~="text-slate-300"] {
+  color: #435571 !important;
+}
+.app-dashboard [class~="text-slate-400"],
+.app-inventory [class~="text-slate-400"],
+.app-reports [class~="text-slate-400"] {
+  color: #64748b !important;
+}
+.app-dashboard [class~="text-slate-500"],
+.app-inventory [class~="text-slate-500"],
+.app-reports [class~="text-slate-500"] {
+  color: #8290a5 !important;
+}
+.app-dashboard [class~="border-white/10"],
+.app-inventory [class~="border-white/10"],
+.app-reports [class~="border-white/10"],
+.app-dashboard [class~="divide-white/10"] > *,
+.app-inventory [class~="divide-white/10"] > *,
+.app-reports [class~="divide-white/10"] > * {
+  border-color: #e5ebf3 !important;
+}
+.app-dashboard [class~="bg-slate-900"][class~="border"],
+.app-inventory [class~="bg-slate-900"][class~="border"],
+.app-reports [class~="bg-slate-900"][class~="border"] {
+  border-radius: 1rem;
+}
+.app-dashboard [class~="rounded-xl"],
+.app-inventory [class~="rounded-xl"],
+.app-reports [class~="rounded-xl"] {
+  border-radius: 1rem;
+}
+.app-dashboard [class~="bg-slate-900"][class~="p-0.5"] {
+  background: #edf2f9 !important;
+  border-color: #dce5f1 !important;
+}
+.app-dashboard button[class*="bg-blue-600"] {
+  background: linear-gradient(110deg, #1760e9, #347cf4) !important;
+  box-shadow: 0 3px 9px rgba(37,99,235,.18);
+}
+.app-dashboard canvas { max-width: 100%; }
+.app-dashboard .h-64 { min-height: 14rem; }
+.app-dashboard > .grid:first-of-type > div {
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.app-dashboard > .grid:first-of-type > div:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 22px rgba(23,43,77,.08);
+}
+.app-dashboard .app-page-header > div:first-child > div:first-child,
+.app-inventory .app-page-header > div:first-child > div:first-child,
+.app-reports .app-page-header > div:first-child > div:first-child {
+  border-color: #dce7f5 !important;
+  background: #eaf1fc !important;
+  color: #2563c9 !important;
+}
+.app-inventory table,
+.app-reports table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.app-inventory thead tr,
+.app-reports thead tr {
+  background: #f4f7fc;
+}
+.app-inventory thead th,
+.app-reports thead th {
+  color: #60718b !important;
+  font-size: .7rem;
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.app-inventory tbody tr,
+.app-reports tbody tr {
+  transition: background-color 120ms ease;
+}
+.app-inventory tbody tr:hover,
+.app-reports tbody tr:hover {
+  background: #f4f8ff !important;
+}
+.app-inventory input,
+.app-inventory select,
+.app-reports input,
+.app-reports select {
+  border-color: #d9e2ef !important;
+  background-color: #ffffff !important;
+  color: #17243b !important;
+}
+.app-inventory input::placeholder,
+.app-reports input::placeholder {
+  color: #94a3b8 !important;
+}
+.app-reports [class*="bg-slate-800/30"],
+.app-reports [class*="bg-slate-800/"] {
+  background: #f5f8fc !important;
+  border-color: #e4ebf4 !important;
+}
+.app-reports [class*="text-red-400"] { color: #dc5b64 !important; }
+.app-reports [class*="text-emerald-400"] { color: #15966a !important; }
+.app-reports [class*="text-blue-400"] { color: #2868d7 !important; }
+.app-reports [class*="text-amber-400"] { color: #bd7b14 !important; }
+.app-dashboard [class*="text-emerald-400"] { color: #15966a !important; }
+.app-dashboard [class*="text-red-400"] { color: #dc5b64 !important; }
+.app-dashboard [class*="text-amber-400"] { color: #bd7b14 !important; }
+.app-dashboard [class*="text-blue-400"] { color: #2868d7 !important; }
+.app-inventory [class*="text-emerald-400"] { color: #15966a !important; }
+.app-inventory [class*="text-red-400"] { color: #dc5b64 !important; }
+.app-inventory [class*="text-amber-400"] { color: #bd7b14 !important; }
+.app-inventory [class*="text-blue-400"] { color: #2868d7 !important; }
+@media (max-width: 767px) {
+  .app-dashboard .app-page-header,
+  .app-inventory .app-page-header,
+  .app-reports .app-page-header {
+    padding-top: .65rem;
+    padding-bottom: .8rem;
+  }
+  .app-dashboard .app-page-header h1,
+  .app-inventory .app-page-header h1,
+  .app-reports .app-page-header h1 { font-size: 1.25rem !important; }
+  .app-dashboard .grid,
+  .app-inventory .grid,
+  .app-reports .grid { min-width: 0; }
+  .app-dashboard .h-64 { height: 14rem; }
+  .app-inventory table,
+  .app-reports table { min-width: 42rem; }
+  .app-inventory .overflow-x-auto,
+  .app-reports .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-dashboard button,
+  .app-inventory button,
+  .app-reports button { transition-duration: 150ms; }
+}
+
+
+/* Shared light workspace for customers, suppliers and purchasing. */
+.app-business-page { color: #17243b; }
+.app-business-page .app-page-header {
+  border-color: #dce5f1 !important;
+}
+.app-business-page .app-page-header h1 {
+  color: #14233f !important;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.app-business-page .app-page-header p { color: #71819a !important; }
+.app-business-page [class~="bg-slate-900"] {
+  background-color: #ffffff !important;
+  border-color: #e1e8f2 !important;
+  box-shadow: 0 3px 12px rgba(23,43,77,.045);
+}
+.app-business-page [class~="bg-slate-800"] {
+  background-color: #f1f5fb !important;
+  border-color: #e1e8f2 !important;
+}
+.app-business-page [class~="text-white"],
+.app-business-page [class~="text-slate-100"] { color: #17243b !important; }
+.app-business-page [class~="text-slate-300"] { color: #435571 !important; }
+.app-business-page [class~="text-slate-400"] { color: #64748b !important; }
+.app-business-page [class~="text-slate-500"] { color: #8290a5 !important; }
+.app-business-page [class~="border-white/10"] { border-color: #e5ebf3 !important; }
+.app-business-page input,
+.app-business-page select,
+.app-business-page textarea {
+  border-color: #d9e2ef !important;
+  background-color: #ffffff !important;
+  color: #17243b !important;
+}
+.app-business-page input::placeholder,
+.app-business-page textarea::placeholder { color: #94a3b8 !important; }
+.app-business-page [class*="bg-slate-800/"] {
+  background: #f5f8fc !important;
+  border-color: #e4ebf4 !important;
+}
+.app-business-page .app-page-header > div:first-child > div:first-child {
+  border-color: #dce7f5 !important;
+  background: #eaf1fc !important;
+  color: #2563c9 !important;
+}
+.app-business-page [class~="text-emerald-400"] { color: #15966a !important; }
+.app-business-page [class~="text-red-400"] { color: #dc5b64 !important; }
+.app-business-page [class~="text-amber-400"] { color: #bd7b14 !important; }
+.app-business-page [class~="text-blue-400"] { color: #2868d7 !important; }
+@media (max-width: 767px) {
+  .app-business-page .app-page-header { padding-top: .65rem; padding-bottom: .8rem; }
+  .app-business-page .app-page-header h1 { font-size: 1.25rem !important; }
+}
+
+
+/* ===== Dark theme counterpart: preserve a true dark workspace ===== */
+.dark body,
+.dark #root { background: #080f1d; color: #e5edf8; }
+.dark .app-shell { background: #080f1d !important; color: #e5edf8; }
+.dark .app-main { background: #080f1d; }
+.dark .app-sidebar,
+.dark .app-sidebar-panel {
+  background: linear-gradient(180deg, #101b2d 0%, #0b1423 100%) !important;
+  border-color: #26364d !important;
+}
+.dark .app-sidebar-brand,
+.dark .app-sidebar-panel > div:last-child { border-color: #26364d !important; }
+.dark .app-sidebar-brand span { color: #f1f5fb !important; }
+.dark .app-sidebar nav > div > p { color: #8293ad !important; }
+.dark .app-sidebar-link { color: #b7c5d9 !important; }
+.dark .app-sidebar-link:hover { background: #1c2b42 !important; color: #ffffff !important; }
+.dark .app-sidebar-link[aria-current="page"] {
+  background: linear-gradient(105deg, #1759d6, #2877ed) !important;
+  color: #ffffff !important;
+}
+.dark .app-sidebar-link[aria-current="page"] svg { color: #ffffff !important; }
+.dark .app-sidebar-panel input {
+  background: #111e31 !important;
+  border-color: #30415a !important;
+  color: #e5edf8 !important;
+}
+.dark .app-sidebar-panel input::placeholder { color: #71839d !important; }
+.dark .app-theme-toggle {
+  border-color: #30415a !important;
+  background: #16243a !important;
+  color: #e1eafa !important;
+}
+.dark .app-theme-toggle:hover { background: #20334f !important; }
+.dark .app-dashboard,
+.dark .app-inventory,
+.dark .app-reports,
+.dark .app-business-page { color: #e5edf8 !important; }
+.dark .app-dashboard .app-page-header,
+.dark .app-inventory .app-page-header,
+.dark .app-reports .app-page-header,
+.dark .app-business-page .app-page-header { border-color: #26364d !important; }
+.dark .app-dashboard .app-page-header h1,
+.dark .app-inventory .app-page-header h1,
+.dark .app-reports .app-page-header h1,
+.dark .app-business-page .app-page-header h1 { color: #f1f5fb !important; }
+.dark .app-dashboard .app-page-header p,
+.dark .app-inventory .app-page-header p,
+.dark .app-reports .app-page-header p,
+.dark .app-business-page .app-page-header p { color: #94a7c1 !important; }
+.dark .app-dashboard [class~="bg-slate-900"],
+.dark .app-inventory [class~="bg-slate-900"],
+.dark .app-reports [class~="bg-slate-900"],
+.dark .app-business-page [class~="bg-slate-900"] {
+  background: #111d30 !important;
+  border-color: #293b55 !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,.16) !important;
+}
+.dark .app-dashboard [class~="bg-slate-800"],
+.dark .app-inventory [class~="bg-slate-800"],
+.dark .app-reports [class~="bg-slate-800"],
+.dark .app-business-page [class~="bg-slate-800"] {
+  background: #1a2a42 !important;
+  border-color: #30435f !important;
+}
+.dark .app-dashboard [class~="text-white"],
+.dark .app-inventory [class~="text-white"],
+.dark .app-reports [class~="text-white"],
+.dark .app-business-page [class~="text-white"],
+.dark .app-dashboard [class~="text-slate-100"],
+.dark .app-inventory [class~="text-slate-100"],
+.dark .app-reports [class~="text-slate-100"],
+.dark .app-business-page [class~="text-slate-100"] { color: #f1f5fb !important; }
+.dark .app-dashboard [class~="text-slate-300"],
+.dark .app-inventory [class~="text-slate-300"],
+.dark .app-reports [class~="text-slate-300"],
+.dark .app-business-page [class~="text-slate-300"] { color: #c1cee0 !important; }
+.dark .app-dashboard [class~="text-slate-400"],
+.dark .app-inventory [class~="text-slate-400"],
+.dark .app-reports [class~="text-slate-400"],
+.dark .app-business-page [class~="text-slate-400"] { color: #9aacc4 !important; }
+.dark .app-dashboard [class~="text-slate-500"],
+.dark .app-inventory [class~="text-slate-500"],
+.dark .app-reports [class~="text-slate-500"],
+.dark .app-business-page [class~="text-slate-500"] { color: #8194af !important; }
+.dark .app-dashboard [class~="border-white/10"],
+.dark .app-inventory [class~="border-white/10"],
+.dark .app-reports [class~="border-white/10"],
+.dark .app-business-page [class~="border-white/10"] { border-color: #293b55 !important; }
+.dark .app-dashboard [class*="bg-slate-800/"],
+.dark .app-inventory [class*="bg-slate-800/"],
+.dark .app-reports [class*="bg-slate-800/"],
+.dark .app-business-page [class*="bg-slate-800/"] {
+  background: #17263d !important;
+  border-color: #2a3d58 !important;
+}
+.dark .app-inventory input,
+.dark .app-inventory select,
+.dark .app-reports input,
+.dark .app-reports select,
+.dark .app-business-page input,
+.dark .app-business-page select,
+.dark .app-business-page textarea {
+  background: #101d30 !important;
+  border-color: #344762 !important;
+  color: #e5edf8 !important;
+}
+.dark .app-inventory input::placeholder,
+.dark .app-reports input::placeholder,
+.dark .app-business-page input::placeholder,
+.dark .app-business-page textarea::placeholder { color: #7f91aa !important; }
+.dark .app-inventory thead tr,
+.dark .app-reports thead tr { background: #17263d !important; }
+.dark .app-inventory thead th,
+.dark .app-reports thead th { color: #a9bad0 !important; }
+.dark .app-inventory tbody tr:hover,
+.dark .app-reports tbody tr:hover { background: #1a2b44 !important; }
+.dark .app-dashboard .app-page-header > div:first-child > div:first-child,
+.dark .app-inventory .app-page-header > div:first-child > div:first-child,
+.dark .app-reports .app-page-header > div:first-child > div:first-child,
+.dark .app-business-page .app-page-header > div:first-child > div:first-child {
+  border-color: #29466e !important;
+  background: #172e4d !important;
+  color: #8db9ff !important;
+}
+/* Dark palette for the point-of-sale screen and its controls. */
+.dark .pos-screen { color: #e5edf8; }
+.dark .pos-screen .pos-catalog-section-title strong { color: #f1f5fb; }
+.dark .pos-screen .pos-catalog-section-title span { color: #9aacc4; }
+.dark .pos-screen .pos-product-unit-price { color: #9aacc4; }
+.dark .pos-screen .pos-product-card,
+.dark .pos-screen .pos-cart-column > div {
+  background: #111d30 !important;
+  border-color: #293b55 !important;
+  color: #e5edf8 !important;
+}
+.dark .pos-screen .pos-product-card [class*="text-slate-900"],
+.dark .pos-screen .pos-product-card [class*="text-gray-900"] { color: #f1f5fb !important; }
+.dark .pos-screen .pos-product-card [class*="text-slate-500"],
+.dark .pos-screen .pos-product-card [class*="text-slate-600"] { color: #9aacc4 !important; }
+.dark .pos-screen .pos-cart-footer { background: #111d30 !important; }
+.dark .pos-screen .pos-cart-footer [class*="text-slate-400"] { color: #9aacc4 !important; }
+.dark .pos-screen .pos-cart-footer [class*="text-slate-100"] { color: #f1f5fb !important; }
+.dark .pos-screen .pos-cart-footer .pos-cart-adjustment { border-color: #293b55 !important; }
+.dark .pos-screen .pos-cart-total {
+  background: linear-gradient(105deg, #1248b9 0%, #1d63d6 100%) !important;
+}
+.dark .pos-screen .pos-cart-total span { color: #ffffff !important; }
+.dark .pos-screen .pos-cart-pay { color: #ffffff !important; }
+.dark .pos-screen input,
+.dark .pos-screen select { background: #101d30 !important; border-color: #344762 !important; color: #e5edf8 !important; }
+@media (max-width: 767px) {
+  .dark .app-sidebar-panel { box-shadow: 18px 0 48px rgba(0,0,0,.45); }
+}
+
+
+/* ===== Consistencia visual final: carrito, unidades y temas ===== */
+.pos-screen {
+  --pos-line: #dce5f1;
+  --pos-muted: #64748b;
+  --pos-ink: #17243b;
+}
+.pos-screen .pos-cart-item {
+  color: var(--pos-ink);
+  border-color: #e8edf5 !important;
+}
+.pos-screen .pos-cart-item-head p:first-child { color: #17243b !important; }
+.pos-screen .pos-cart-item-head p:nth-child(3) { color: #64748b !important; }
+.pos-screen .pos-cart-quantity > button {
+  flex: 0 0 2.5rem;
+  border-radius: .7rem !important;
+}
+.pos-screen .pos-cart-quantity > button:nth-child(2) {
+  min-width: 4.25rem;
+  padding-inline: .35rem;
+  gap: .25rem;
+  white-space: nowrap;
+}
+.pos-screen .pos-cart-quantity > button:nth-child(2) span {
+  color: #64748b !important;
+  font-size: .68rem;
+  font-weight: 650;
+}
+.pos-screen .pos-product-unit-price { color: #64748b; }
+.pos-screen .pos-reference-topbar {
+  min-width: 0;
+}
+.pos-screen .pos-reference-location { max-width: 44%; }
+.pos-screen .pos-reference-user { min-width: 0; }
+.pos-screen .pos-cart-column,
+.pos-screen .pos-cart-column > div { min-width: 0; }
+.pos-screen input,
+.pos-screen select,
+.pos-screen button { font: inherit; }
+.pos-screen button:focus-visible,
+.app-shell button:focus-visible,
+.app-shell a:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .pos-screen .pos-reference-topbar {
+    min-height: 3.6rem;
+    margin: 0 0 .75rem;
+    padding: .55rem .7rem;
+    gap: .5rem;
+    border-radius: .85rem;
+  }
+  .pos-screen .pos-reference-brand { flex: 1 1 auto; gap: .45rem; }
+  .pos-screen .pos-reference-brand-mark { width: 2.15rem; height: 2.15rem; }
+  .pos-screen .pos-reference-brand strong { font-size: .78rem; }
+  .pos-screen .pos-reference-brand small { font-size: .62rem; }
+  .pos-screen .pos-reference-location { display: none; }
+  .pos-screen .pos-reference-user { flex: 0 1 auto; gap: .4rem; }
+  .pos-screen .pos-reference-user > span:nth-child(2) { max-width: 6.5rem; }
+  .pos-screen .pos-reference-user strong { font-size: .72rem; }
+  .pos-screen .pos-reference-user small { font-size: .61rem; }
+  .pos-screen .pos-reference-avatar { width: 2rem; height: 2rem; }
+  .pos-screen .pos-reference-cash { display: none; }
+  .pos-screen .pos-heading { margin-bottom: .65rem; }
+  .pos-screen .pos-cart-quantity > button {
+    flex-basis: 2.65rem;
+    min-height: 2.65rem;
+  }
+  .pos-screen .pos-cart-quantity > button:nth-child(2) { min-width: 4.5rem; }
+}
+@media (min-width: 768px) and (min-height: 440px) and (max-width: 1100px) {
+  .pos-screen .pos-reference-topbar { gap: .55rem; padding-inline: .8rem; }
+  .pos-screen .pos-reference-location { padding-inline: .55rem; }
+  .pos-screen .pos-reference-user { gap: .4rem; }
+  .pos-screen .pos-reference-cash { display: none; }
+}
+
+/* El tema oscuro tiene prioridad sobre las reglas claras heredadas del POS. */
+.dark .pos-screen {
+  --pos-line: #293b55;
+  --pos-muted: #9aacc4;
+  --pos-ink: #e5edf8;
+  color: #e5edf8 !important;
+}
+.dark .pos-screen .pos-heading {
+  border-color: #293b55 !important;
+  background: linear-gradient(110deg, #111d30, #17263d) !important;
+}
+.dark .pos-screen .pos-heading h1,
+.dark .pos-screen .pos-catalog-section-title strong { color: #f1f5fb !important; }
+.dark .pos-screen .pos-heading p,
+.dark .pos-screen .pos-catalog-section-title span { color: #9aacc4 !important; }
+.dark .pos-screen .pos-catalog-toolbar {
+  border-color: #293b55 !important;
+  background: rgba(17,29,48,.97) !important;
+}
+.dark .pos-screen .pos-catalog-toolbar button:not(.bg-blue-600) {
+  border-color: #344762 !important;
+  background: #17263d !important;
+  color: #c1cee0 !important;
+}
+.dark .pos-screen .pos-product-card {
+  border-color: #293b55 !important;
+  background: #111d30 !important;
+}
+.dark .pos-screen .pos-product-card > button:first-child { color: #e5edf8 !important; }
+.dark .pos-screen .pos-product-card .text-white,
+.dark .pos-screen .pos-product-card .text-slate-100 { color: #f1f5fb !important; }
+.dark .pos-screen .pos-product-card .text-slate-400,
+.dark .pos-screen .pos-product-card .text-slate-500 { color: #9aacc4 !important; }
+.dark .pos-screen .pos-product-media {
+  background: linear-gradient(145deg, #1a2a42, #142238) !important;
+}
+.dark .pos-screen .pos-cart-column > div {
+  border-color: #293b55 !important;
+  background: #111d30 !important;
+}
+.dark .pos-screen .pos-cart-item {
+  color: #e5edf8 !important;
+  border-color: #293b55 !important;
+  background: #111d30 !important;
+}
+.dark .pos-screen .pos-cart-item-head p:first-child,
+.dark .pos-screen .pos-cart-item .text-white,
+.dark .pos-screen .pos-cart-quantity > button:nth-child(2) {
+  color: #f1f5fb !important;
+}
+.dark .pos-screen .pos-cart-item-head p:nth-child(3),
+.dark .pos-screen .pos-cart-quantity > button:nth-child(2) span {
+  color: #9aacc4 !important;
+}
+.dark .pos-screen .pos-cart-quantity > button:first-child,
+.dark .pos-screen .pos-cart-quantity > button:last-child {
+  border-color: #344762 !important;
+  background: #1a2a42 !important;
+  color: #bfdbfe !important;
+}
+.dark .pos-screen .pos-cart-footer {
+  border-color: #293b55 !important;
+  background: #0e192b !important;
+}
+.dark .pos-screen .pos-cart-footer .pos-cart-total span:first-child { color: #d4deeb !important; }
+.dark .pos-screen .pos-cart-footer .pos-cart-total span:last-child { color: #93c5fd !important; }
+.dark .pos-screen .pos-cart-column input,
+.dark .pos-screen .pos-cart-column select,
+.dark .pos-screen input,
+.dark .pos-screen select {
+  border-color: #344762 !important;
+  background: #101d30 !important;
+  color: #e5edf8 !important;
+}
+.dark .pos-screen input::placeholder { color: #7f91aa !important; }
+.dark .pos-screen .pos-cart-column .py-12 { color: #9aacc4 !important; }
+.dark .pos-screen .pos-cart-column .py-12 p:first-of-type { color: #e5edf8 !important; }
+
+/* Ajustes visuales de formularios y catálogo de unidades de medida. */
+.app-shell input,
+.app-shell select,
+.app-shell textarea {
+  border-radius: .65rem;
+}
+.app-shell button { -webkit-tap-highlight-color: transparent; }
+.dark .app-shell [role="dialog"] {
+  border-color: #293b55 !important;
+  background: #111d30 !important;
+  color: #e5edf8;
+}
+.dark .app-shell [role="dialog"] input,
+.dark .app-shell [role="dialog"] select,
+.dark .app-shell [role="dialog"] textarea {
+  border-color: #344762 !important;
+  background: #101d30 !important;
+  color: #e5edf8 !important;
+}
+.dark .app-shell [role="dialog"] label,
+.dark .app-shell [role="dialog"] p { color: #c1cee0; }
+.dark .app-shell [role="dialog"] h2,
+.dark .app-shell [role="dialog"] h3 { color: #f1f5fb; }
+
+
+/* Nueva venta móvil/tablet: reservar el área del menú dentro del encabezado,
+   sin añadir una franja vertical que desplace el catálogo. */
+@media (max-width: 1023px) {
+  .pos-screen .pos-reference-topbar {
+    box-sizing: border-box;
+    padding-left: 3.6rem;
+  }
+}
+
+
+/* ===== Todo en Talla · sistema visual monocromático global =====
+   Unifica todas las pantallas en blanco, negro y grises.
+   Los colores semánticos de éxito, alerta y error se conservan. */
+html:not(.dark) body { background: #f5f5f5 !important; color: #171717; }
+html.dark body { background: #090909 !important; color: #f5f5f5; }
+
+html:not(.dark) .app-shell,
+html:not(.dark) .app-shell-content,
+html:not(.dark) .app-main {
+  background: #f5f5f5 !important;
+  color: #171717 !important;
+}
+html.dark .app-shell,
+html.dark .app-shell-content,
+html.dark .app-main {
+  background: #090909 !important;
+  color: #f5f5f5 !important;
+}
+
+/* Navegación y cabeceras */
+html:not(.dark) .app-sidebar,
+html:not(.dark) .app-sidebar-panel {
+  background: #171717 !important;
+  border-color: #333 !important;
+}
+html:not(.dark) .app-sidebar-link[aria-current="page"] {
+  background: #fff !important;
+  border-color: #fff !important;
+  color: #111 !important;
+  box-shadow: inset 3px 0 0 #111 !important;
+}
+html:not(.dark) .app-sidebar-link[aria-current="page"] svg { color: #111 !important; }
+html:not(.dark) .app-sidebar-brand [class*="bg-blue-600"] { background: #fff !important; color: #111 !important; }
+html.dark .app-sidebar,
+html.dark .app-sidebar-panel {
+  background: #050505 !important;
+  border-color: #303030 !important;
+}
+html.dark .app-sidebar-link[aria-current="page"] {
+  background: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+  color: #111 !important;
+  box-shadow: inset 3px 0 0 #111 !important;
+}
+html.dark .app-sidebar-link[aria-current="page"] svg { color: #111 !important; }
+html.dark .app-sidebar-brand [class*="bg-blue-600"] { background: #f5f5f5 !important; color: #111 !important; }
+.app-page-header { border-color: #d4d4d4 !important; }
+html.dark .app-page-header { border-color: #333 !important; }
+
+/* Superficies, tarjetas y formularios en todas las páginas */
+html:not(.dark) .app-main [class~="bg-slate-950"],
+html:not(.dark) .app-main [class~="bg-slate-900"],
+html:not(.dark) .app-main [class~="bg-slate-800"],
+html:not(.dark) .app-main [class~="bg-gray-900"],
+html:not(.dark) .app-main [class~="bg-gray-800"] {
+  background-color: #fff !important;
+}
+html:not(.dark) .app-main [class~="text-white"],
+html:not(.dark) .app-main [class~="text-slate-100"],
+html:not(.dark) .app-main [class~="text-slate-200"],
+html:not(.dark) .app-main [class~="text-gray-100"] { color: #171717 !important; }
+html:not(.dark) .app-main [class~="text-slate-300"],
+html:not(.dark) .app-main [class~="text-slate-400"],
+html:not(.dark) .app-main [class~="text-slate-500"],
+html:not(.dark) .app-main [class~="text-gray-400"],
+html:not(.dark) .app-main [class~="text-gray-500"] { color: #666 !important; }
+html:not(.dark) .app-main [class*="border-white/"],
+html:not(.dark) .app-main [class~="border-slate-700"],
+html:not(.dark) .app-main [class~="border-slate-800"],
+html:not(.dark) .app-main [class~="border-gray-700"] { border-color: #e5e5e5 !important; }
+html:not(.dark) .app-main input:not([type="checkbox"]):not([type="radio"]),
+html:not(.dark) .app-main select,
+html:not(.dark) .app-main textarea {
+  background-color: #fff !important;
+  color: #171717 !important;
+  border-color: #d4d4d4 !important;
+}
+html:not(.dark) .app-main input::placeholder,
+html:not(.dark) .app-main textarea::placeholder { color: #888 !important; }
+
+/* Primarios negros; el blanco se reserva para el texto sobre negro. */
+html:not(.dark) .app-main [class~="bg-blue-600"],
+html:not(.dark) .app-main [class~="bg-blue-700"] {
+  background: #171717 !important;
+  border-color: #171717 !important;
+  color: #fff !important;
+}
+html:not(.dark) .app-main [class~="text-blue-400"],
+html:not(.dark) .app-main [class~="text-blue-500"],
+html:not(.dark) .app-main [class~="text-blue-600"],
+html:not(.dark) .app-main [class~="text-indigo-500"] { color: #333 !important; }
+
+/* Tema oscuro: carbón, negro y blanco, sin fondos azulados. */
+html.dark .app-main [class~="bg-slate-950"],
+html.dark .app-main [class~="bg-slate-900"],
+html.dark .app-main [class~="bg-slate-800"],
+html.dark .app-main [class~="bg-gray-900"],
+html.dark .app-main [class~="bg-gray-800"] { background-color: #1c1c1c !important; }
+html.dark .app-main [class~="text-white"],
+html.dark .app-main [class~="text-slate-100"],
+html.dark .app-main [class~="text-slate-200"],
+html.dark .app-main [class~="text-gray-100"] { color: #f5f5f5 !important; }
+html.dark .app-main [class~="text-slate-300"],
+html.dark .app-main [class~="text-slate-400"],
+html.dark .app-main [class~="text-slate-500"],
+html.dark .app-main [class~="text-gray-400"],
+html.dark .app-main [class~="text-gray-500"] { color: #aaa !important; }
+html.dark .app-main [class*="border-white/"],
+html.dark .app-main [class~="border-slate-700"],
+html.dark .app-main [class~="border-slate-800"],
+html.dark .app-main [class~="border-gray-700"] { border-color: #383838 !important; }
+html.dark .app-main input:not([type="checkbox"]):not([type="radio"]),
+html.dark .app-main select,
+html.dark .app-main textarea {
+  background-color: #111 !important;
+  color: #f5f5f5 !important;
+  border-color: #444 !important;
+}
+html.dark .app-main input::placeholder,
+html.dark .app-main textarea::placeholder { color: #888 !important; }
+html.dark .app-main [class~="bg-blue-600"],
+html.dark .app-main [class~="bg-blue-700"] {
+  background: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+  color: #111 !important;
+}
+html.dark .app-main [class~="text-blue-400"],
+html.dark .app-main [class~="text-blue-500"],
+html.dark .app-main [class~="text-blue-600"],
+html.dark .app-main [class~="text-indigo-500"] { color: #ddd !important; }
+
+/* Diálogos, tablas y superficies flotantes */
+html:not(.dark) .app-shell [role="dialog"] { background: #fff !important; color: #171717 !important; border-color: #ddd !important; }
+html.dark .app-shell [role="dialog"] { background: #171717 !important; color: #f5f5f5 !important; border-color: #383838 !important; }
+html:not(.dark) .app-main table thead { background: #eee !important; color: #171717 !important; }
+html.dark .app-main table thead { background: #242424 !important; color: #f5f5f5 !important; }
+html:not(.dark) .app-main table tbody tr { border-color: #e5e5e5 !important; }
+html.dark .app-main table tbody tr { border-color: #383838 !important; }
+
+/* Nueva Venta mantiene jerarquía visual y controles táctiles, ahora en escala neutra. */
+html:not(.dark) .pos-screen .pos-heading,
+html:not(.dark) .pos-screen .pos-catalog-toolbar,
+html:not(.dark) .pos-screen .pos-product-card,
+html:not(.dark) .pos-screen .pos-cart-column > div {
+  background: #fff !important;
+  border-color: #dedede !important;
+}
+html:not(.dark) .pos-screen .pos-cart-header,
+html:not(.dark) .pos-screen .pos-cart-total,
+html:not(.dark) .pos-screen .pos-cart-pay {
+  background: #171717 !important;
+  color: #fff !important;
+}
+html:not(.dark) .pos-screen .pos-cart-header *,
+html:not(.dark) .pos-screen .pos-cart-total *,
+html:not(.dark) .pos-screen .pos-cart-pay * { color: #fff !important; }
+html:not(.dark) .pos-screen .pos-heading h1,
+html:not(.dark) .pos-screen .pos-product-card .text-white,
+html:not(.dark) .pos-screen .pos-cart-item-head p:first-child { color: #171717 !important; }
+html:not(.dark) .pos-screen .pos-product-media { background: #f1f1f1 !important; }
+html.dark .pos-screen .pos-heading,
+html.dark .pos-screen .pos-catalog-toolbar,
+html.dark .pos-screen .pos-product-card,
+html.dark .pos-screen .pos-cart-column > div { background: #171717 !important; border-color: #383838 !important; }
+html.dark .pos-screen .pos-cart-header,
+html.dark .pos-screen .pos-cart-total,
+html.dark .pos-screen .pos-cart-pay { background: #f5f5f5 !important; color: #111 !important; }
+html.dark .pos-screen .pos-cart-header *,
+html.dark .pos-screen .pos-cart-total *,
+html.dark .pos-screen .pos-cart-pay * { color: #111 !important; }
+html.dark .pos-screen .pos-heading h1,
+html.dark .pos-screen .pos-product-card .text-white,
+html.dark .pos-screen .pos-cart-item-head p:first-child { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-product-media { background: #242424 !important; }
+
+.app-main :is(button, a, input, select, textarea) { transition-property: color, background-color, border-color, box-shadow; }
+.app-main :is(button, a):focus-visible,
+.app-sidebar :is(button, a):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .app-main { padding-inline: max(.75rem, env(safe-area-inset-left)) !important; }
+  .app-main .app-page-header { gap: .75rem; }
+  .app-main .app-page-header h1 { font-size: 1.25rem; line-height: 1.35; }
+}
+
+
+/* Auth screens: scoped neutral palette; never flatten text gradients globally. */
+.cc-welcome-screen,
+.cc-login-screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(.75rem, 3vw, 1.5rem);
+  background: #090909 !important;
+  color: #f5f5f5 !important;
+}
+.cc-welcome-screen > .cc-welcome-wrap,
+.cc-login-screen > .cc-login-wrap { width: 100%; max-width: 28rem; min-width: 0; }
+.cc-welcome-card,
+.cc-auth-card {
+  width: 100%;
+  max-height: calc(100svh - 1.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #343434 !important;
+  border-radius: 1.25rem;
+  background: #151515 !important;
+  color: #f5f5f5 !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.45);
+  scrollbar-width: thin;
+}
+.cc-welcome-card { padding: clamp(1rem, 4vw, 2rem); }
+.cc-auth-card { padding: clamp(1rem, 4vw, 2rem); }
+.cc-brand-mark {
+  background: #f2f2f2 !important;
+  color: #111 !important;
+  border: 1px solid #fff !important;
+  box-shadow: 0 8px 22px rgba(255,255,255,.08) !important;
+}
+.cc-brand-mark svg { color: #111 !important; }
+.cc-brand-title {
+  background: none !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  letter-spacing: -.045em;
+}
+.cc-welcome-card p,
+.cc-auth-card p { color: #b8b8b8; }
+.cc-welcome-card .text-slate-100,
+.cc-auth-card .text-slate-100,
+.cc-auth-card .text-slate-200 { color: #f4f4f4 !important; }
+.cc-welcome-card .text-slate-400,
+.cc-auth-card .text-slate-400 { color: #aaa !important; }
+.cc-welcome-card .text-slate-500,
+.cc-auth-card .text-slate-500 { color: #929292 !important; }
+.cc-feature-card {
+  border-color: #373737 !important;
+  background: #202020 !important;
+  color: #f5f5f5 !important;
+}
+.cc-feature-card > span:last-child > span:first-child { color: #f5f5f5 !important; }
+.cc-feature-card > span:last-child > span:last-child { color: #aaa !important; }
+.cc-primary-button {
+  min-height: 3.5rem;
+  background: #f2f2f2 !important;
+  color: #111 !important;
+  box-shadow: 0 8px 24px rgba(255,255,255,.08) !important;
+}
+.cc-primary-button svg { color: #111 !important; }
+.cc-auth-card input {
+  background: #202020 !important;
+  border-color: #484848 !important;
+  color: #fff !important;
+}
+.cc-auth-card input::placeholder { color: #8d8d8d !important; }
+.cc-auth-card label { color: #bdbdbd !important; }
+.cc-auth-card .cc-onboarding-notice {
+  border-color: #414141 !important;
+  background: #202020 !important;
+}
+.cc-auth-card .cc-onboarding-notice p:first-child { color: #fff !important; }
+.cc-auth-card .cc-onboarding-notice p:last-child { color: #bdbdbd !important; }
+.cc-auth-card .cc-pin-cell { background: #202020 !important; border-color: #484848 !important; }
+.cc-auth-card .cc-create-account {
+  min-height: 3.25rem;
+  background: #f2f2f2 !important;
+  color: #111 !important;
+}
+.cc-auth-card .cc-create-account svg { color: #111 !important; }
+.cc-auth-card .cc-auth-footer { color: #929292 !important; }
+@media (max-width: 480px) {
+  .cc-welcome-screen,
+  .cc-login-screen { align-items: flex-start; padding: .65rem; }
+  .cc-welcome-card,
+  .cc-auth-card {
+    max-height: calc(100svh - 1.3rem);
+    border-radius: 1rem;
+    padding: 1rem;
+  }
+  .cc-welcome-card .cc-brand-mark,
+  .cc-auth-card .cc-brand-mark { width: 3.5rem; height: 3.5rem; }
+  .cc-welcome-card .cc-brand-mark svg,
+  .cc-auth-card .cc-brand-mark svg { width: 1.7rem; height: 1.7rem; }
+  .cc-welcome-card .cc-brand-title { font-size: 2.15rem; }
+  .cc-auth-card .cc-brand-title { font-size: 1.9rem; }
+  .cc-welcome-card .cc-feature-card { padding: .65rem; gap: .7rem; }
+  .cc-welcome-card .cc-feature-card > span:first-child { width: 2.5rem; height: 2.5rem; }
+  .cc-welcome-card .cc-feature-card > span:last-child > span:last-child { white-space: normal; }
+  .cc-auth-card .cc-onboarding-notice { margin-bottom: 1rem; }
+  .cc-auth-card .cc-auth-header { margin-bottom: 1.15rem; }
+}
+@media (min-width: 640px) {
+  .cc-welcome-card { padding: 2rem; }
+  .cc-auth-card { padding: 2rem; }
+}
+@media (max-height: 700px) {
+  .cc-welcome-screen,
+  .cc-login-screen { align-items: flex-start; }
+  .cc-welcome-card,
+  .cc-auth-card { max-height: calc(100svh - 1.5rem); }
+}
+ 
+html:not(.dark) .app-main [class*="bg-blue-"],
+html:not(.dark) .app-main [class*="bg-indigo-"],
+html:not(.dark) .app-main [class*="bg-violet-"],
+html:not(.dark) .app-main [class*="bg-purple-"],
+html:not(.dark) .app-main [class*="bg-fuchsia-"],
+html:not(.dark) .app-main [class*="bg-sky-"],
+html:not(.dark) .app-main [class*="bg-cyan-"],
+html:not(.dark) .app-main [class*="bg-teal-"] {
+  background-color: #eee !important;
+  background-image: none !important;
+  color: #171717 !important;
+  border-color: #d4d4d4 !important;
+}
+html.dark .app-main [class*="bg-blue-"],
+html.dark .app-main [class*="bg-indigo-"],
+html.dark .app-main [class*="bg-violet-"],
+html.dark .app-main [class*="bg-purple-"],
+html.dark .app-main [class*="bg-fuchsia-"],
+html.dark .app-main [class*="bg-sky-"],
+html.dark .app-main [class*="bg-cyan-"],
+html.dark .app-main [class*="bg-teal-"] {
+  background-color: #292929 !important;
+  background-image: none !important;
+  color: #f5f5f5 !important;
+  border-color: #444 !important;
+}
+html:not(.dark) .app-main [class*="text-blue-"],
+html:not(.dark) .app-main [class*="text-indigo-"],
+html:not(.dark) .app-main [class*="text-violet-"],
+html:not(.dark) .app-main [class*="text-purple-"],
+html:not(.dark) .app-main [class*="text-fuchsia-"],
+html:not(.dark) .app-main [class*="text-sky-"],
+html:not(.dark) .app-main [class*="text-cyan-"],
+html:not(.dark) .app-main [class*="text-teal-"] { color: #333 !important; }
+html.dark .app-main [class*="text-blue-"],
+html.dark .app-main [class*="text-indigo-"],
+html.dark .app-main [class*="text-violet-"],
+html.dark .app-main [class*="text-purple-"],
+html.dark .app-main [class*="text-fuchsia-"],
+html.dark .app-main [class*="text-sky-"],
+html.dark .app-main [class*="text-cyan-"],
+html.dark .app-main [class*="text-teal-"] { color: #ddd !important; }
+
+html:not(.dark) .app-main [class~="bg-blue-600"] [class~="text-white"],
+html:not(.dark) .app-main [class~="bg-blue-700"] [class~="text-white"] { color: #fff !important; }
+html.dark .app-main [class~="bg-blue-600"] [class~="text-white"],
+html.dark .app-main [class~="bg-blue-700"] [class~="text-white"] { color: #111 !important; }
+
+
+/* ===== Nueva Venta responsive rebuild: phone, compact tablet and desktop ===== */
+.pos-screen,
+.pos-screen * { box-sizing: border-box; }
+.pos-screen { width: 100%; max-width: 100%; min-width: 0; }
+.pos-screen .pos-reference-topbar { min-width: 0; }
+.pos-screen .pos-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  min-width: 0;
+}
+.pos-screen .pos-layout > *,
+.pos-screen .pos-product-grid > *,
+.pos-screen .pos-cart-column { min-width: 0; }
+.pos-screen .pos-catalog-toolbar { min-width: 0; }
+.pos-screen .pos-catalog-toolbar > div:first-child { min-width: 0; }
+.pos-screen .pos-catalog-toolbar input { width: 100%; min-width: 0; }
+.pos-screen .pos-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: .75rem;
+}
+.pos-screen .pos-product-card { min-width: 0; }
+.pos-screen .pos-product-card > button:first-child { min-width: 0; }
+.pos-screen .pos-cart-column > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: auto;
+  min-height: 22rem;
+  max-height: none;
+}
+.pos-screen .pos-cart-column .pos-cart-footer { margin-top: auto; }
+.pos-screen .pos-cart-column .pos-cart-pay { min-height: 3.25rem; }
+.pos-screen .pos-cart-header { flex-wrap: wrap; gap: .5rem; }
+
+/* A single search result uses the available row instead of looking lost in a grid. */
+.pos-screen .pos-product-grid:has(> .pos-product-card:only-child) > .pos-product-card {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 23rem;
+}
+.pos-screen .pos-product-grid:has(> .pos-product-card:only-child) > .pos-product-card > button:first-child {
+  flex-direction: row;
+  align-items: stretch;
+  min-height: 7.25rem;
+}
+.pos-screen .pos-product-grid:has(> .pos-product-card:only-child) .pos-product-media {
+  width: 7.25rem;
+  min-width: 7.25rem;
+  height: 7.25rem;
+  aspect-ratio: auto;
+  flex: 0 0 7.25rem;
+}
+.pos-screen .pos-product-grid:has(> .pos-product-card:only-child) .pos-product-card > button:first-child > span:last-child {
+  justify-content: center;
+  padding: .75rem;
+}
+.pos-screen .pos-product-grid:has(> .pos-product-card:only-child) .pos-product-card > button:first-child > span:last-child > span:first-child {
+  min-height: 0;
+}
+
+/* Phone: one-column workspace, compact identity bar and a persistent cart handle. */
+@media (max-width: 767px) {
+  .pos-screen { padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
+  .pos-screen .pos-reference-topbar {
+    min-height: 3.5rem;
+    margin: -.15rem 0 .75rem;
+    padding: .45rem .75rem .45rem 3.5rem;
+    border-radius: .85rem;
+    gap: .5rem;
+  }
+  .pos-screen .pos-reference-brand { flex: 1 1 auto; gap: .55rem; }
+  .pos-screen .pos-reference-brand-mark { width: 2.25rem; height: 2.25rem; border-radius: .7rem; }
+  .pos-screen .pos-reference-brand strong { font-size: .82rem; }
+  .pos-screen .pos-reference-brand small { font-size: .64rem; }
+  .pos-screen .pos-reference-location,
+  .pos-screen .pos-reference-user { display: none; }
+  .pos-screen .pos-heading {
+    margin-bottom: .75rem;
+    padding: .8rem .9rem;
+    border-radius: .9rem;
+  }
+  .pos-screen .pos-heading h1 { font-size: 1.2rem !important; line-height: 1.25; }
+  .pos-screen .pos-heading p { overflow: hidden; text-overflow: ellipsis; }
+  .pos-screen .pos-layout { grid-template-columns: minmax(0, 1fr); gap: .9rem; padding-bottom: 0; }
+  .pos-screen .pos-catalog-section-title { margin: .1rem 0 .5rem; }
+  .pos-screen .pos-catalog-toolbar {
+    position: relative;
+    top: auto;
+    z-index: 5;
+    margin: 0 0 .7rem;
+    padding: .6rem;
+    border-radius: .85rem;
+  }
+  .pos-screen .pos-catalog-toolbar > div:first-child { padding-left: 0 !important; }
+  .pos-screen .pos-catalog-toolbar > div:first-child > div { flex: 1 1 auto; }
+  .pos-screen .pos-catalog-toolbar > div:first-child button { width: 2.75rem; min-width: 2.75rem; }
+  .pos-screen .pos-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .pos-screen .pos-product-card { border-radius: .85rem !important; }
+  .pos-screen .pos-product-media { aspect-ratio: 1 / 1; }
+  .pos-screen .pos-product-card .text-sm { overflow-wrap: anywhere; }
+  .pos-screen .pos-cart-column { display: none !important; }
+
+  .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 {
+    z-index: 45;
+    padding-top: .45rem;
+    border-top: 1px solid #dedede;
+    background: rgba(255,255,255,.97) !important;
+    color: #171717 !important;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 -8px 24px rgba(0,0,0,.1);
+  }
+  .dark .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 {
+    border-color: #383838;
+    background: rgba(17,17,17,.97) !important;
+    color: #f5f5f5 !important;
+    box-shadow: 0 -8px 24px rgba(0,0,0,.35);
+  }
+  .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 > div { padding: .45rem .85rem; }
+  .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 button:first-child { min-height: 3rem; }
+  .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 button:first-child p:last-child {
+    color: #171717 !important;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+  .dark .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 button:first-child p:last-child { color: #f5f5f5 !important; }
+  .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 button:disabled { opacity: .45; }
+  .pos-screen [role="dialog"][aria-label="Carrito de venta"] > div:last-child {
+    max-height: 92dvh;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pos-screen [role="dialog"][aria-label="Carrito de venta"] .pos-cart-footer {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+  }
+  .pos-screen .pos-product-grid:has(> .pos-product-card:only-child) > .pos-product-card {
+    max-width: 100%;
+  }
+  .pos-screen .pos-product-grid:has(> .pos-product-card:only-child) > .pos-product-card > button:first-child {
+    min-height: 6.5rem;
+  }
+  .pos-screen .pos-product-grid:has(> .pos-product-card:only-child) .pos-product-media {
+    width: 6.5rem;
+    min-width: 6.5rem;
+    height: 6.5rem;
+    flex-basis: 6.5rem;
+  }
+}
+
+/* Compact tablets: stack the cart under the catalog to avoid squeezed columns. */
+@media (min-width: 768px) and (max-width: 900px) {
+  .pos-screen .pos-reference-topbar { gap: .5rem; padding-inline: .75rem; }
+  .pos-screen .pos-reference-location { padding: .45rem .55rem; }
+  .pos-screen .pos-reference-user { gap: .4rem; }
+  .pos-screen .pos-reference-user small,
+  .pos-screen .pos-reference-cash { display: none; }
+  .pos-screen .pos-layout { grid-template-columns: minmax(0, 1fr); }
+  .pos-screen .pos-cart-column { position: static !important; }
+  .pos-screen .pos-cart-column > div {
+    height: auto !important;
+    min-height: 22rem;
+    max-height: none;
+  }
+  .pos-screen .pos-product-grid { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+}
+
+/* Standard tablet and laptop: reserve a real checkout column. */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    gap: .9rem;
+  }
+  .pos-screen .pos-cart-column { position: sticky; top: .5rem; }
+  .pos-screen .pos-cart-column > div {
+    height: min(calc(100dvh - 8rem), 48rem) !important;
+    min-height: 25rem;
+  }
+  .pos-screen .pos-product-grid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .pos-screen .pos-layout { grid-template-columns: minmax(0, 1fr) minmax(21rem, 25rem); gap: 1.1rem; }
+}
+
+/* Keep payment controls inside the viewport on phones and small tablets. */
+@media (max-width: 900px) {
+  .pos-payment-screen { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .pos-payment-screen > .grid { grid-template-columns: minmax(0, 1fr); }
+  .pos-payment-screen > .grid > div { min-width: 0; }
+  .pos-payment-screen .fixed.inset-x-0.bottom-0 { padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+}
+
+
+/* Comisiones: controles alineados y métricas compactas en pantallas pequeñas. */
+@media (max-width: 767px) {
+  .app-page-header:has(.comisiones-header-actions) { gap: .55rem; }
+  .app-page-header:has(.comisiones-header-actions) > div:last-child {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    margin-left: 0;
+  }
+  .comisiones-header-actions {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .5rem;
+  }
+  .comisiones-header-actions .comisiones-refresh {
+    min-height: 2.65rem;
+    padding-inline: .65rem;
+    white-space: nowrap;
+  }
+  .comisiones-period-filter,
+  .comisiones-period-filter > *,
+  .comisiones-period-filter select {
+    width: 100%;
+    min-width: 0;
+  }
+  .comisiones-kpis { gap: .6rem; }
+  .comisiones-kpis > * { min-width: 0; padding: .8rem !important; }
+  .comisiones-kpis > * > div:first-child { gap: .55rem; margin-bottom: .35rem; }
+  .comisiones-kpis > * > div:first-child > div:first-child {
+    width: 2.15rem;
+    height: 2.15rem;
+    flex: 0 0 2.15rem;
+  }
+  .comisiones-kpis > * > div:first-child > span {
+    font-size: .68rem;
+    line-height: 1.25;
+  }
+  .comisiones-kpis > * > p { font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .comisiones-empty-state { min-height: 0; }
+}
+@media (min-width: 768px) {
+  .comisiones-header-actions { display: flex; align-items: center; gap: .5rem; }
+  .comisiones-period-filter { min-width: 10rem; }
+}
+
+/* ===== Monocromo: métodos de pago, cabecera del carrito y FAB ===== */
+html:not(.dark) .pos-screen .pos-payment-shortcuts button {
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #d4d4d4 !important;
+  color: #171717 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+html:not(.dark) .pos-screen .pos-payment-shortcuts button svg { color: #171717 !important; }
+html:not(.dark) .pos-screen .pos-payment-shortcuts button:hover {
+  background: #f0f0f0 !important;
+  background-image: none !important;
+}
+html.dark .pos-screen .pos-payment-shortcuts button {
+  background: #1f1f1f !important;
+  background-image: none !important;
+  border: 1px solid #3a3a3a !important;
+  color: #f5f5f5 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+html.dark .pos-screen .pos-payment-shortcuts button svg { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-payment-shortcuts button:hover { background: #2a2a2a !important; }
+
+/* Cabecera del carrito: blanca en claro, con texto oscuro legible. */
+html:not(.dark) .pos-screen .pos-cart-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e5e5e5 !important;
+}
+html:not(.dark) .pos-screen .pos-cart-header *,
+html:not(.dark) .pos-screen .pos-cart-header .text-white { color: #171717 !important; }
+html:not(.dark) .pos-screen .pos-cart-header button {
+  background: #f0f0f0 !important;
+  border: 1px solid #d4d4d4 !important;
+  color: #171717 !important;
+}
+html:not(.dark) .pos-screen .pos-cart-header button svg { color: #525252 !important; }
+html:not(.dark) .pos-screen .pos-cart-header .inline-flex {
+  background: #f0f0f0 !important;
+  border: 1px solid #d4d4d4 !important;
+  color: #171717 !important;
+}
+html:not(.dark) .pos-screen .pos-cart-header .inline-flex:has(> svg:only-child) {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+html.dark .pos-screen .pos-cart-header { background: #f5f5f5 !important; }
+html.dark .pos-screen .pos-cart-header *,
+html.dark .pos-screen .pos-cart-header .text-white { color: #111111 !important; }
+
+/* Badge de cantidad en la tarjeta: negro con número blanco (invertido en oscuro). */
+html:not(.dark) .pos-screen .pos-product-card > span.absolute,
+html:not(.dark) .pos-screen .pos-product-card > span.absolute.bg-blue-600 {
+  background: #171717 !important;
+  color: #ffffff !important;
+  border: 1px solid #171717 !important;
+  box-shadow: none !important;
+}
+html.dark .pos-screen .pos-product-card > span.absolute,
+html.dark .pos-screen .pos-product-card > span.absolute.bg-blue-600 {
+  background: #f5f5f5 !important;
+  color: #111111 !important;
+  border-color: #f5f5f5 !important;
+  box-shadow: none !important;
+}
+html .pos-screen .pos-product-card > span.absolute * { color: inherit !important; }
+
+/* El enlace de descuento global, en gris neutro. */
+html:not(.dark) .pos-screen .pos-cart-footer button.w-full.text-xs,
+html:not(.dark) .pos-screen .pos-cart-footer button.w-full.text-xs:hover,
+html:not(.dark) .pos-screen button[class*="hover:text-emerald-400"] {
+  color: #525252 !important;
+}
+html.dark .pos-screen .pos-cart-footer button.w-full.text-xs { color: #cfcfcf !important; }
+
+/* FAB de Clara: monocromo y fuera del carrito móvil. */
+html button[aria-label="Abrir Clara"] {
+  background: #171717 !important;
+  color: #ffffff !important;
+  border: 1px solid #171717 !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18) !important;
+  bottom: 6.25rem !important;
+  right: 1rem !important;
+}
+html .app-shell > button[aria-label="Abrir Clara"] { bottom: 6.25rem !important; }
+html.dark button[aria-label="Abrir Clara"] {
+  background: #f5f5f5 !important;
+  color: #111111 !important;
+  border-color: #f5f5f5 !important;
+}
+body:has(.pos-screen [class*="fixed inset-0 z-50"]) button[aria-label="Abrir Clara"] { display: none !important; }
+/* "Cobrar venta": negro en claro, blanco en oscuro (coherente con el resto del monocromo). */
+html:not(.dark) .pos-screen .pos-cart-footer .pos-cart-pay,
+html:not(.dark) .pos-screen .pos-cart-pay {
+  background: #171717 !important;
+  background-image: none !important;
+  border: 1px solid #171717 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,.16) !important;
+}
+html:not(.dark) .pos-screen .pos-cart-pay svg { color: #ffffff !important; }
+html:not(.dark) .pos-screen .pos-cart-pay:hover { background: #2e2e2e !important; filter: none !important; }
+html.dark .pos-screen .pos-cart-footer .pos-cart-pay,
+html.dark .pos-screen .pos-cart-pay {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  border: 1px solid #f5f5f5 !important;
+  color: #111111 !important;
+  box-shadow: none !important;
+}
+html.dark .pos-screen .pos-cart-pay svg { color: #111111 !important; }
+
+/* ===== Barra lateral monocromática (claro y oscuro) ===== */
+html:not(.dark) .app-sidebar,
+html:not(.dark) .app-sidebar-panel {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  border-color: #d4d4d4 !important;
+}
+html:not(.dark) .app-sidebar-brand,
+html:not(.dark) .app-sidebar-panel > div:last-child { border-color: #d4d4d4 !important; }
+html:not(.dark) .app-sidebar-brand > div:first-child > div,
+html:not(.dark) .app-sidebar-brand > div:first-child + div {
+  background: #171717 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+html:not(.dark) .app-sidebar-brand span,
+html:not(.dark) .app-sidebar-brand [class*="text-white"] { color: #171717 !important; }
+html:not(.dark) .app-sidebar nav > div > p { color: #737373 !important; }
+html:not(.dark) .app-sidebar-link {
+  color: #404040 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+html:not(.dark) .app-sidebar-link svg { color: #525252 !important; }
+html:not(.dark) .app-sidebar-link:hover {
+  background: #e8e8e8 !important;
+  color: #171717 !important;
+  border-color: transparent !important;
+}
+html:not(.dark) .app-sidebar-link:hover svg { color: #171717 !important; }
+html:not(.dark) .app-sidebar-link[aria-current="page"] {
+  background: #171717 !important;
+  background-image: none !important;
+  border-color: #171717 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+html:not(.dark) .app-sidebar-link[aria-current="page"] svg { color: #ffffff !important; }
+html:not(.dark) .app-sidebar-panel > div:last-child p,
+html:not(.dark) .app-sidebar-panel > div:last-child span,
+html:not(.dark) .app-sidebar-panel > div:last-child svg { color: #525252 !important; }
+html:not(.dark) .app-sidebar-panel input {
+  background: #ffffff !important;
+  border-color: #d4d4d4 !important;
+  color: #171717 !important;
+}
+html:not(.dark) .app-sidebar-panel input::placeholder { color: #8a8a8a !important; }
+html:not(.dark) .app-sidebar-panel button[class*="bg-slate-9"],
+html:not(.dark) .app-sidebar-panel [class*="bg-slate-950"] {
+  background: #e8e8e8 !important;
+  color: #171717 !important;
+  border-color: #d4d4d4 !important;
+}
+html.dark .app-sidebar,
+html.dark .app-sidebar-panel {
+  background: #111111 !important;
+  background-image: none !important;
+  border-color: #2e2e2e !important;
+}
+html.dark .app-sidebar-link { color: #c4c4c4 !important; }
+html.dark .app-sidebar-link svg { color: #a3a3a3 !important; }
+html.dark .app-sidebar-link:hover { background: #1f1f1f !important; color: #ffffff !important; }
+html.dark .app-sidebar-link[aria-current="page"] {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  border-color: #f5f5f5 !important;
+  color: #111111 !important;
+  box-shadow: none !important;
+}
+html.dark .app-sidebar-link[aria-current="page"] svg { color: #111111 !important; }
+html.dark .app-sidebar-brand span { color: #f5f5f5 !important; }
+
+/* Las superficies semitransparentes (bg-slate-800/50, bg-slate-900/80…) también
+   deben leerse como tarjetas blancas en claro y oscuras en oscuro. */
+html:not(.dark) .app-main [class*="bg-slate-800/"],
+html:not(.dark) .app-main [class*="bg-slate-900/"],
+html:not(.dark) .app-main [class*="bg-slate-950/"],
+html:not(.dark) .app-main [class*="bg-gray-800/"],
+html:not(.dark) .app-main [class*="bg-gray-900/"] {
+  background-color: #ffffff !important;
+}
+html.dark .app-main [class*="bg-slate-800/"],
+html.dark .app-main [class*="bg-slate-900/"],
+html.dark .app-main [class*="bg-slate-950/"] {
+  background-color: #1a1a1a !important;
+}
+
+/* Iconos de cabecera y botones con tinte de color: escala neutra. */
+html:not(.dark) .app-main .app-page-header [class*="bg-blue-"]:not(button),
+html:not(.dark) .app-main .app-page-header [class*="bg-emerald-"]:not(button),
+html:not(.dark) .app-main .app-page-header [class*="bg-amber-"]:not(button),
+html:not(.dark) .app-main .app-page-header [class*="bg-red-"]:not(button),
+html:not(.dark) .app-main .app-page-header [class*="bg-violet-"]:not(button),
+html:not(.dark) .app-main .app-page-header [class*="bg-slate-"]:not(button) {
+  background-color: #f0f0f0 !important;
+  color: #171717 !important;
+}
+html:not(.dark) .app-main .app-page-header [class*="text-blue-"]:not(button):not(button *),
+html:not(.dark) .app-main .app-page-header [class*="text-emerald-"]:not(button):not(button *),
+html:not(.dark) .app-main .app-page-header [class*="text-amber-"]:not(button):not(button *),
+html:not(.dark) .app-main .app-page-header [class*="text-violet-"]:not(button):not(button *),
+html:not(.dark) .app-main .app-page-header [class*="text-indigo-"]:not(button):not(button *) {
+  color: #171717 !important;
+}
+html:not(.dark) .app-main .app-page-header button[class*="bg-"] {
+  background: #171717 !important;
+  border: 1px solid #171717 !important;
+  color: #ffffff !important;
+}
+html:not(.dark) .app-main .app-page-header button[class*="bg-"] svg { color: #ffffff !important; }
+html.dark .app-main .app-page-header button[class*="bg-"] {
+  background: #f5f5f5 !important;
+  border: 1px solid #f5f5f5 !important;
+  color: #111111 !important;
+}
+html.dark .app-main .app-page-header button[class*="bg-"] svg { color: #111111 !important; }
+
+/* ===== Login / bienvenida: botón de entrar y badge de rol en la escala neutra ===== */
+.cc-login-screen button[class*="bg-gradient-to-r"],
+.cc-login-screen button[class*="from-blue-600"],
+.cc-welcome-screen button[class*="bg-gradient-to-r"] {
+  background: #f2f2f2 !important;
+  background-image: none !important;
+  color: #111111 !important;
+  box-shadow: 0 8px 24px rgba(255,255,255,.08) !important;
+}
+.cc-login-screen button[class*="bg-gradient-to-r"] svg { color: #111111 !important; }
+.cc-login-screen .bg-purple-500\/20,
+.cc-login-screen [class*="bg-purple-"] {
+  background-color: #2a2a2a !important;
+  color: #f5f5f5 !important;
+}
+.cc-login-screen [class*="text-purple-"],
+.cc-login-screen [class*="text-violet-"],
+.cc-login-screen [class*="text-indigo-"],
+.cc-login-screen [class*="text-blue-"] { color: #f5f5f5 !important; }
+.cc-login-screen .cc-pin-cell { color: #f5f5f5 !important; }
+
+/* El botón "Modo oscuro" del pie del sidebar: gris neutro, no azul. */
+html.dark .app-sidebar-panel button[class*="bg-slate-"],
+html.dark .app-sidebar-panel [class*="bg-slate-950"],
+html.dark .app-sidebar-panel [class*="bg-slate-900"] {
+  background: #1f1f1f !important;
+  border-color: #333 !important;
+  color: #e5e5e5 !important;
+}
+html.dark .app-sidebar-panel button[class*="bg-slate-"] svg { color: #e5e5e5 !important; }
+html.dark .app-sidebar-panel input {
+  background: #1a1a1a !important;
+  border-color: #333 !important;
+  color: #f5f5f5 !important;
+}
+
+/* POS en oscuro: barra de referencia, chips de categoría y cabecera del carrito. */
+html.dark .pos-screen .pos-reference-topbar {
+  background: #141414 !important;
+  background-image: none !important;
+  border-color: #2e2e2e !important;
+  color: #f5f5f5 !important;
+}
+html.dark .pos-screen .pos-reference-topbar * { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-catalog-toolbar button[class*="bg-blue-"],
+html.dark .pos-screen .pos-catalog-toolbar button[class*="bg-slate-"] {
+  background: #1f1f1f !important;
+  border-color: #333 !important;
+  color: #e5e5e5 !important;
+}
+html.dark .pos-screen .pos-catalog-toolbar button[class*="bg-blue-"] {
+  background: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+  color: #111111 !important;
+}
+html.dark .pos-screen .pos-catalog-toolbar button[class*="bg-blue-"] svg { color: #111111 !important; }
+html.dark .pos-screen .pos-catalog-toolbar button[class*="bg-slate-"] svg { color: #e5e5e5 !important; }
+html.dark .pos-screen .pos-cart-header { border-bottom: 1px solid #333 !important; }
+html.dark .pos-screen .pos-cart-header button {
+  background: #1f1f1f !important;
+  border: 1px solid #333 !important;
+  color: #111111 !important;
+}
+html.dark .app-sidebar-panel button {
+  background: #1f1f1f !important;
+  border-color: #333 !important;
+  color: #e5e5e5 !important;
+}
+html.dark .app-sidebar-panel button svg { color: #e5e5e5 !important; }
+
+/* Logo de la marca: en oscuro el cuadro es claro y el icono debe ser oscuro. */
+html.dark .app-sidebar-brand > div:first-child > div,
+html.dark .app-sidebar-brand > div:first-child + div,
+html.dark .app-sidebar-brand button[class*="bg-blue-600"] {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  color: #111111 !important;
+  box-shadow: none !important;
+}
+html.dark .app-sidebar-brand > div:first-child > div svg,
+html.dark .app-sidebar-brand > div:first-child + div svg,
+html.dark .app-sidebar-brand button[class*="bg-blue-600"] svg { color: #111111 !important; stroke: #111111 !important; }
+html:not(.dark) .app-sidebar-brand > div:first-child > div svg,
+html:not(.dark) .app-sidebar-brand > div:first-child + div svg,
+html:not(.dark) .app-sidebar-brand button[class*="bg-blue-600"] svg { color: #ffffff !important; stroke: #ffffff !important; }
+
+/* Cabecera del carrito: en claro blanca con texto negro; en oscuro gris oscura, no un bloque blanco. */
+html.dark .pos-screen .pos-cart-header,
+html.dark .pos-screen .pos-cart-column .pos-cart-header {
+  background: #1a1a1a !important;
+  background-image: none !important;
+  border-bottom: 1px solid #2e2e2e !important;
+}
+html.dark .pos-screen .pos-cart-header *,
+html.dark .pos-screen .pos-cart-header .text-white,
+html.dark .pos-screen .pos-cart-column .pos-cart-header .text-white { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-cart-header button,
+html.dark .pos-screen .pos-cart-header .inline-flex {
+  background: #242424 !important;
+  border: 1px solid #3a3a3a !important;
+  color: #f5f5f5 !important;
+}
+html.dark .pos-screen .pos-cart-header button svg,
+html.dark .pos-screen .pos-cart-header .inline-flex svg { color: #d4d4d4 !important; }
+html.dark .pos-screen .pos-cart-header .inline-flex:has(> svg:only-child) {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+html.dark .pos-screen .pos-cart-header .inline-flex * { color: #f5f5f5 !important; }
+
+/* El link activo del sidebar en oscuro: gris suave, no un bloque blanco. */
+html.dark .app-sidebar-link[aria-current="page"] {
+  background: #2a2a2a !important;
+  background-image: none !important;
+  border-color: #3a3a3a !important;
+  color: #ffffff !important;
+  box-shadow: inset 3px 0 0 #f5f5f5 !important;
+}
+html.dark .app-sidebar-link[aria-current="page"] svg { color: #ffffff !important; }
+
+/* =========================================================================
+   Panel derecho de Nueva Venta (tablet / escritorio)
+   Patrón POS profesional (Square, makspos): el panel es una columna flex con
+   UNA sola zona de scroll (items) y el resumen + cobro anclados abajo.
+   Los métodos de pago son compactos y no desbordan el texto.
+   ========================================================================= */
+@media (min-width: 768px) {
+  /* La tarjeta del carrito: alto acotado y reparto flex en vertical. */
+  .pos-screen .pos-cart-column > div {
+    display: flex !important;
+    flex-direction: column !important;
+    height: min(calc(100dvh - 7rem), 46rem) !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 7rem) !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+
+  /* Cabecera del carrito: no se encoge nunca. */
+  .pos-screen .pos-cart-column .pos-cart-header {
+    flex: 0 0 auto !important;
+  }
+
+  /* Zona de items: es lo único que scrollea y cede altura. */
+  .pos-screen .pos-cart-column > div > .flex-1 {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Pie: resumen + cobro anclados, con tamaño que depende del contenido. */
+  .pos-screen .pos-cart-column .pos-cart-footer {
+    flex: 0 0 auto !important;
+    padding: 0.75rem !important;
+    gap: 0.6rem;
+    space-y: 0;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer > * + * {
+    margin-top: 0.6rem !important;
+  }
+
+  /* Resumen de totales en dos columnas de texto compactas. */
+  .pos-screen .pos-cart-column .pos-cart-footer .space-y-1\.5 > * {
+    font-size: 0.75rem;
+    line-height: 1.15rem;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total {
+    margin: 0 !important;
+    padding: 0.5rem 0.75rem !important;
+    border-radius: 0.7rem !important;
+    align-items: center;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total span:first-child { font-size: 0.95rem; }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total span:last-child { font-size: 1.15rem; }
+
+  /* Descuento global: fila fina, no un botón de 40px. */
+  .pos-screen .pos-cart-column .pos-cart-footer > button.w-full {
+    min-height: 0 !important;
+    padding: 0.15rem 0 !important;
+    font-size: 0.7rem !important;
+    line-height: 1.1rem;
+  }
+
+  /* Métodos de pago: 4 columnas, texto sin salirse y alto fijo pequeño. */
+  .pos-screen .pos-cart-column .pos-payment-shortcuts {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0.35rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts button {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 3.6rem !important;
+    padding: 0.3rem 0.2rem !important;
+    gap: 0.2rem !important;
+    overflow: hidden !important;
+    border-radius: 0.6rem !important;
+    font-size: 0.6rem !important;
+    line-height: 1.05 !important;
+    text-align: center;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    hyphens: auto;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts button span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: clip;
+    font-size: 0.6rem !important;
+    line-height: 1.05 !important;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts svg {
+    width: 1.05rem !important;
+    height: 1.05rem !important;
+    flex: 0 0 auto;
+  }
+
+  /* Cobrar venta: ancho completo, altura cómoda pero no gigante. */
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-pay {
+    min-height: 2.85rem !important;
+    font-size: 0.95rem !important;
+    letter-spacing: -0.01em;
+  }
+
+  /* Items: menos aire para que quepan más productos antes de scrollear. */
+  .pos-screen .pos-cart-column .pos-cart-item {
+    padding: 0.55rem 0.75rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item-head {
+    margin-bottom: 0.35rem !important;
+    gap: 0.55rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:first-child,
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:last-child {
+    width: 2rem !important;
+    height: 2rem !important;
+    min-width: 2rem !important;
+    border-radius: 0.55rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:nth-child(2) {
+    min-width: 2.2rem !important;
+    height: 2rem !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* Selector de cliente: cabecera compacta. */
+  .pos-screen .pos-cart-column > div > .px-3.pt-3 {
+    padding: 0.55rem 0.75rem 0.35rem !important;
+  }
+  .pos-screen .pos-cart-column > div > .px-3.pt-3 label {
+    margin-bottom: 0.25rem !important;
+    font-size: 0.68rem !important;
+  }
+  .pos-screen .pos-cart-column > div > .px-3.pt-3 select {
+    height: 2.35rem !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* Carrito vacío: ocupa el hueco disponible sin empujar el pie. */
+  .pos-screen .pos-cart-column .py-12 {
+    min-height: 0 !important;
+    height: 100%;
+  }
+}
+
+/* Tablets compactas (768–900px): el carrito va debajo del catálogo, sin alto fijo. */
+@media (min-width: 768px) and (max-width: 900px) {
+  .pos-screen .pos-cart-column > div {
+    height: auto !important;
+    max-height: none !important;
+  }
+  .pos-screen .pos-cart-column > div > .flex-1 {
+    max-height: 22rem;
+  }
+}
+
+/* Ajustes finos del panel derecho: el FAB de Clara no tapa "Cobrar venta"
+   y los items del carrito caben más compactos. */
+@media (min-width: 768px) {
+  .pos-screen .pos-cart-column .pos-cart-item {
+    padding: 0.5rem 0.75rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item-head {
+    margin-bottom: 0.3rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item-head p {
+    font-size: 0.8rem !important;
+    line-height: 1.1rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item .pos-cart-quantity {
+    gap: 0.15rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts button {
+    height: 3.25rem !important;
+    font-size: 0.58rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts button span {
+    font-size: 0.58rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts svg {
+    width: 0.95rem !important;
+    height: 0.95rem !important;
+  }
+}
+/* El botón flotante de Clara se aparta cuando hay panel de carrito visible. */
+@media (min-width: 768px) {
+  html body .pos-screen ~ button[aria-label="Abrir Clara"],
+  html body button[aria-label="Abrir Clara"] {
+    bottom: 1.25rem !important;
+  }
+}
+
+/* El panel del carrito: el pie no se come el alto de los items. */
+@media (min-width: 768px) {
+  .pos-screen .pos-cart-column .pos-cart-footer {
+    padding: 0.6rem 0.75rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer > * + * {
+    margin-top: 0.45rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .space-y-1\.5 {
+    row-gap: 0.1rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .space-y-1\.5 > * {
+    font-size: 0.7rem;
+    line-height: 1.05rem;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total {
+    padding: 0.4rem 0.6rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total span:last-child {
+    font-size: 1.05rem;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-payment-shortcuts button {
+    height: 2.9rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-pay {
+    min-height: 2.6rem !important;
+  }
+  /* Con pocos items el carrito no deja un hueco vacío enorme: la lista
+     crece hasta llenar el espacio y el pie queda pegado abajo. */
+  .pos-screen .pos-cart-column > div > .flex-1 {
+    flex: 1 1 auto !important;
+  }
+}
+
+/* El contenedor de la lista del carrito no debe permitir scroll: si la lista
+   crece, la zona visible debe mostrar el inicio de los items y scrollear dentro. */
+@media (min-width: 768px) {
+  .pos-screen .pos-cart-column > div > .flex-1 {
+    display: block !important;
+    overflow-y: auto !important;
+    min-height: 0 !important;
+  }
+  /* Scrollbar discreta y siempre visible para que se note que hay más items. */
+  .pos-screen .pos-cart-column > div > .flex-1 {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+  .pos-screen .pos-cart-column > div > .flex-1::-webkit-scrollbar { width: 8px; }
+  .pos-screen .pos-cart-column > div > .flex-1::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+  }
+  html.dark .pos-screen .pos-cart-column > div > .flex-1 { scrollbar-color: #3a3a3a transparent; }
+  html.dark .pos-screen .pos-cart-column > div > .flex-1::-webkit-scrollbar-thumb { background: #3a3a3a; }
+}
+
+/* Modo oscuro: la zona de items y el pie del carrito mantienen su tono,
+   y el estado vacío no pinta un bloque blanco. */
+html.dark .pos-screen .pos-cart-column > div { background: #1a1a1a !important; }
+html.dark .pos-screen .pos-cart-column .pos-cart-footer { background: #141414 !important; border-top-color: #2e2e2e !important; }
+html.dark .pos-screen .pos-cart-column .pos-cart-item { background: #1a1a1a !important; border-bottom-color: #262626 !important; }
+html.dark .pos-screen .pos-cart-column .pos-cart-item-head p:first-child { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-cart-column .pos-cart-item .text-right p:first-child { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-cart-column .pos-cart-quantity > button:first-child,
+html.dark .pos-screen .pos-cart-column .pos-cart-quantity > button:last-child {
+  background: #242424 !important;
+  border-color: #3a3a3a !important;
+  color: #e5e5e5 !important;
+}
+html.dark .pos-screen .pos-cart-column .pos-cart-quantity > button:nth-child(2) { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-cart-column .py-12 { background: transparent !important; }
+html.dark .pos-screen .pos-cart-column .py-12 > svg {
+  background: #242424 !important;
+  color: #d4d4d4 !important;
+}
+html.dark .pos-screen .pos-cart-column > div > .px-3.pt-3 label { color: #a3a3a3 !important; }
+
+/* Oscuro: la banda del Total y el botón de cobro deben ser legibles
+   (texto claro sobre fondo oscuro), no blanco sobre blanco. */
+html.dark .pos-screen .pos-cart-footer .pos-cart-total,
+html.dark .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  border: 1px solid #f5f5f5 !important;
+}
+html.dark .pos-screen .pos-cart-footer .pos-cart-total span,
+html.dark .pos-screen .pos-cart-footer .pos-cart-total span:first-child,
+html.dark .pos-screen .pos-cart-footer .pos-cart-total span:last-child { color: #111111 !important; }
+
+html.dark .pos-screen .pos-cart-footer .pos-cart-pay,
+html.dark .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-pay {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  border: 1px solid #f5f5f5 !important;
+  color: #111111 !important;
+  box-shadow: none !important;
+}
+html.dark .pos-screen .pos-cart-footer .pos-cart-pay svg { color: #111111 !important; }
+
+/* El panel del carrito en tablet: dar más aire a la lista de items.
+   El pie (resumen + cobro) se queda con lo justo y los items con el resto. */
+@media (min-width: 768px) and (max-height: 900px) {
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-adjustment {
+    font-size: 0.68rem !important;
+    line-height: 1rem !important;
+    min-height: 0 !important;
+  }
+  /* Descuento global: enlace fino, visible y sin robar altura. */
+  .pos-screen .pos-cart-column .pos-cart-footer > button.w-full {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    font-size: 0.66rem !important;
+    line-height: 0.9rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-payment-shortcuts button {
+    height: 2.9rem !important;
+    flex-direction: column !important;
+    gap: 0.15rem !important;
+    font-size: 0.58rem !important;
+    padding: 0.25rem 0.1rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-payment-shortcuts button span {
+    font-size: 0.58rem !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.02 !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-payment-shortcuts svg {
+    width: 0.9rem !important;
+    height: 0.9rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-pay {
+    min-height: 2.5rem !important;
+    font-size: 0.9rem !important;
+  }
+}
+
+/* En tablet el panel ocupa todo el alto disponible: así caben más items. */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .pos-screen .pos-cart-column > div {
+    height: calc(100dvh - 5rem) !important;
+    max-height: calc(100dvh - 5rem) !important;
+    min-height: 0 !important;
+  }
+  .pos-screen .pos-cart-column { top: 0.5rem !important; }
+}
+
+/* Items del carrito en tablet: fila única (nombre + precio) con los
+   controles de cantidad alineados, para que quepan 4-5 sin scrollear. */
+@media (min-width: 768px) and (max-height: 900px) {
+  .pos-screen .pos-cart-column .pos-cart-item { padding: 0.4rem 0.7rem !important; }
+  .pos-screen .pos-cart-column .pos-cart-item-head { margin-bottom: 0.15rem !important; }
+  .pos-screen .pos-cart-column .pos-cart-item > .flex.items-center.justify-between {
+    padding-left: 0 !important;
+    gap: 0.35rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item-head p:first-child { font-size: 0.78rem !important; }
+  .pos-screen .pos-cart-column .pos-cart-item .text-right p:first-child { font-size: 0.82rem !important; }
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:first-child,
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:last-child {
+    width: 1.7rem !important;
+    height: 1.7rem !important;
+    min-width: 1.7rem !important;
+    border-radius: 0.45rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:nth-child(2) {
+    min-width: 2rem !important;
+    height: 1.7rem !important;
+    font-size: 0.72rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item .text-right { min-width: 48px !important; }
+  .pos-screen .pos-cart-column .pos-cart-item-head > div:first-child { width: 34px !important; }
+}
+
+/* El FAB de Clara no debe tapar "Cobrar venta" en el panel de tablet. */
+@media (min-width: 768px) {
+  html body button[aria-label="Abrir Clara"] {
+    right: 0.5rem !important;
+    bottom: 0.5rem !important;
+    width: 2.6rem !important;
+    height: 2.6rem !important;
+  }
+  /* En escritorio/tablet el FAB de Clara se ancla al borde inferior derecho
+     pero por debajo del panel (fuera del área de cobro). */
+  html body button[aria-label="Abrir Clara"] { z-index: 5 !important; }
+}
+
+/* La lista del carrito corta a media fila: añadir un degradado suave al pie
+   para que se note que hay más productos y no parezca un corte. */
+@media (min-width: 768px) {
+  .pos-screen .pos-cart-column .pos-cart-footer {
+    box-shadow: 0 -10px 18px -12px rgba(0,0,0,.18);
+  }
+  html.dark .pos-screen .pos-cart-column .pos-cart-footer {
+    box-shadow: 0 -10px 18px -12px rgba(0,0,0,.55);
   }
 }

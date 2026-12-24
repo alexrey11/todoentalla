@@ -1,19 +1,18 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-  FileBarChart,
-  Download,
-  FileText,
-  FileSpreadsheet,
-  Package,
-  Wallet,
-  TrendingUp,
-  Users,
-  DollarSign,
-  AlertTriangle,
-  Check,
+    FileBarChart,
+    Download,
+    FileText,
+    FileSpreadsheet,
+    Package,
+    TrendingUp,
+    Users,
+    DollarSign,
+    AlertTriangle,
+    Check
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { Card, Button, Badge, EmptyState } from '@/components/ui';
+import { Card, Button, Badge } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db, stockTotalProducto } from '@/db';
@@ -116,8 +115,8 @@ export function Reportes({ usuarioActual }: ReportesProps) {
         setTimeout(() => setGenerado(null), 3000);
         toast.ok('PDF generado', nombre);
       }
-    } catch (e: any) {
-      toast.error('Error al generar PDF', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al generar PDF', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGenerando(null);
     }
@@ -158,8 +157,8 @@ export function Reportes({ usuarioActual }: ReportesProps) {
         setTimeout(() => setGenerado(null), 3000);
         toast.ok('CSV generado', nombre);
       }
-    } catch (e: any) {
-      toast.error('Error al generar CSV', e?.message);
+    } catch (e: unknown) {
+      toast.error('Error al generar CSV', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGenerando(null);
     }
@@ -167,7 +166,7 @@ export function Reportes({ usuarioActual }: ReportesProps) {
 
   if (cargando) {
     return (
-      <div className="animate-fade-in">
+      <div className="app-reports animate-fade-in">
         <PageHeader title="Reportes" subtitle="Cargando…" icon={<FileBarChart className="w-5 h-5" />} />
         <Card className="mt-4 flex items-center justify-center py-12">
           <div className="w-8 h-8 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-500" />
