@@ -1254,7 +1254,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   // ===== RENDER: CAJA CERRADA =====
   if (cajaCerrada) {
     const estado = obtenerEstadoCaja(pdvActivo.id!);
-    const puedeReabrir = usuarioActual.rol === 'admin' || usuarioActual.rol === 'jefe';
+    const puedeReabrir = usuarioActual.rol === 'admin';
 
     return (
       <div className="animate-fade-in">
@@ -1312,11 +1312,19 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                     toast.warn('Motivo requerido');
                     return;
                   }
-                  reabrirCaja(pdvActivo.id!, usuarioActual.nombre, motivoReapertura.trim());
-                  await registrarLog('gasto_editado', 'Caja reabierta', {
+                  if (usuarioActual.rol !== 'admin') {
+                    toast.error('Solo el administrador propietario puede reabrir la caja.');
+                    return;
+                  }
+                  if (!reabrirCaja(pdvActivo.id!, usuarioActual.nombre, motivoReapertura.trim())) {
+                    toast.error('No se pudo actualizar el estado de la caja. Inténtalo de nuevo.');
+                    return;
+                  }
+                  await registrarLog('caja_reabierta', 'Caja reabierta', {
                     usuarioId: usuarioActual.id,
                     usuarioNombre: usuarioActual.nombre,
-                    detalles: motivoReapertura.trim(),
+                    puntoDeVentaId: pdvActivo.id,
+                    detalles: 'PDV: ' + pdvActivo.nombre + ' · Motivo: ' + motivoReapertura.trim(),
                   });
                   setCajaCerrada(false);
                   setModalReapertura(false);
