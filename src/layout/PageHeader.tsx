@@ -14,7 +14,7 @@ export function PageHeader({ title, subtitle, actions, icon, className }: PageHe
   return (
     <header
       className={cn(
-        'flex min-w-0 flex-col gap-3 border-b border-white/10 py-3 sm:py-4 md:flex-row md:items-center md:justify-between md:gap-4',
+        'app-page-header flex min-w-0 flex-col gap-3 border-b border-white/10 py-3 sm:py-4 md:flex-row md:items-center md:justify-between md:gap-4',
         className
       )}
     >
