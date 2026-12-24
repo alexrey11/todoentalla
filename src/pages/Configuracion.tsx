@@ -520,6 +520,10 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
   };
 
   const borrarDatosNegocio = async () => {
+    if (!esAdminOJefe) {
+      toast.error('Acceso restringido', 'Solo un administrador o jefe puede borrar los datos del negocio.');
+      return;
+    }
     try {
       // Conservar usuarios, licencias, preferencias, PDV, unidades y auditoría.
       // El resto de tablas contiene datos operativos del negocio.
@@ -1295,6 +1299,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                 </div>
               </Card>
 
+              {esAdminOJefe && (
               <Card className="border-red-500/20">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-3">
                   <div className="w-10 h-10 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
@@ -1317,6 +1322,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                   </div>
                 </div>
               </Card>
+              )}
 
               {esMaster && (
                 <Card className="border-violet-500/20">
