@@ -58,8 +58,18 @@ export async function updateAppStateOnBoot(): Promise<{
     previousVersion: string | null;
     currentVersion: string;
 }> {
-    const info = await App.getInfo();
-    const currentVersion = `${info.version} (${info.build})`;
+    // El plugin App solo debe consultarse en Android/iOS. En navegador web
+    // getInfo puede no estar implementado y dejar la pantalla de arranque
+    // bloqueada indefinidamente.
+    let currentVersion = 'web';
+    if (Capacitor.isNativePlatform()) {
+        try {
+            const info = await App.getInfo();
+            currentVersion = `${info.version} (${info.build})`;
+        } catch (error) {
+            console.warn('[appState] No se pudo leer la versión nativa:', error);
+        }
+    }
     const now = new Date().toISOString();
 
     const existing = await readState();
