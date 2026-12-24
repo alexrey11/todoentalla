@@ -405,6 +405,8 @@ export function FichaCosto({ usuarioNombre = 'Sistema' }: FichaCostoProps) {
                                         <div className="col-span-12 sm:col-span-3">
                                             <Input
                                                 type="number"
+                                                min="0"
+                                                step="any"
                                                 value={ing.cantidad}
                                                 onChange={(e) =>
                                                     actualizarIngrediente(idx, 'cantidad', e.target.value)
