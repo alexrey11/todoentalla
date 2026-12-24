@@ -373,12 +373,12 @@ export function Cotizaciones({ usuarioActual, onIrAVista }: CotizacionesProps) {
           </div>
           <div>
             <label className="text-xs text-slate-400 mb-1.5 block">Agregar producto</label>
-            <div className="flex items-center gap-2">
-              <Select value={productoSeleccionado} onChange={(e) => setProductoSeleccionado(e.target.value)} className="flex-1">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Select value={productoSeleccionado} onChange={(e) => setProductoSeleccionado(e.target.value)} className="min-w-0 flex-1">
                 <option value="">Selecciona un producto...</option>
                 {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre} — {formatCurrency(p.precioVenta)}</option>)}
               </Select>
-              <Button variant="secondary" onClick={agregarProducto} disabled={!productoSeleccionado} leftIcon={<Plus className="w-4 h-4" />}>Agregar</Button>
+              <Button variant="secondary" fullWidth onClick={agregarProducto} disabled={!productoSeleccionado} leftIcon={<Plus className="w-4 h-4" />} className="sm:w-auto">Agregar</Button>
             </div>
           </div>
           {items.length > 0 ? (
