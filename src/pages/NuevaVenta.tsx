@@ -2024,7 +2024,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         fullWidth
         size="lg"
         className="pos-cart-pay"
-        onClick={iniciarPago}
+        onClick={() => iniciarPago()}
         leftIcon={<CreditCard className="w-5 h-5" />}
       >
         Cobrar venta
@@ -2295,7 +2295,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             </button>
             <Button
               size="lg"
-              onClick={iniciarPago}
+              onClick={() => iniciarPago()}
               leftIcon={<CreditCard className="w-5 h-5" />}
               className="shrink-0"
             >
