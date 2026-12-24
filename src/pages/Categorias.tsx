@@ -30,7 +30,6 @@ import imageCompression from 'browser-image-compression';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 import { limpiarGeneralSiVacia } from '@/utils/limpiarGeneral';
-import { recargarUnidadesCache } from '@/db';
 
 // ============ HELPERS DE IMAGEN (fuera del componente) ============
 
