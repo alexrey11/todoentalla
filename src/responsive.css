@@ -1089,3 +1089,192 @@
 @media (max-width: 1023px) {
   .app-sidebar-panel { box-shadow: 18px 0 48px rgba(20, 43, 80, 0.2); }
 }
+
+
+/* ===== Business workspace: Dashboard, inventory and reports ===== */
+.app-dashboard,
+.app-inventory,
+.app-reports {
+  color: #17243b;
+}
+.app-dashboard .app-page-header,
+.app-inventory .app-page-header,
+.app-reports .app-page-header {
+  border-color: #dce5f1 !important;
+}
+.app-dashboard .app-page-header h1,
+.app-inventory .app-page-header h1,
+.app-reports .app-page-header h1 {
+  color: #14233f !important;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.app-dashboard .app-page-header p,
+.app-inventory .app-page-header p,
+.app-reports .app-page-header p {
+  color: #71819a !important;
+}
+.app-dashboard > div[class*="grid"] > div,
+.app-dashboard > div[class*="grid"] > section {
+  min-width: 0;
+}
+.app-dashboard [class~="bg-slate-900"],
+.app-inventory [class~="bg-slate-900"],
+.app-reports [class~="bg-slate-900"] {
+  background-color: #ffffff !important;
+  border-color: #e1e8f2 !important;
+  box-shadow: 0 3px 12px rgba(23, 43, 77, 0.045);
+}
+.app-dashboard [class~="bg-slate-800"],
+.app-inventory [class~="bg-slate-800"],
+.app-reports [class~="bg-slate-800"] {
+  background-color: #f1f5fb !important;
+  border-color: #e1e8f2 !important;
+}
+.app-dashboard [class~="text-white"],
+.app-inventory [class~="text-white"],
+.app-reports [class~="text-white"],
+.app-dashboard [class~="text-slate-100"],
+.app-inventory [class~="text-slate-100"],
+.app-reports [class~="text-slate-100"] {
+  color: #17243b !important;
+}
+.app-dashboard [class~="text-slate-300"],
+.app-inventory [class~="text-slate-300"],
+.app-reports [class~="text-slate-300"] {
+  color: #435571 !important;
+}
+.app-dashboard [class~="text-slate-400"],
+.app-inventory [class~="text-slate-400"],
+.app-reports [class~="text-slate-400"] {
+  color: #64748b !important;
+}
+.app-dashboard [class~="text-slate-500"],
+.app-inventory [class~="text-slate-500"],
+.app-reports [class~="text-slate-500"] {
+  color: #8290a5 !important;
+}
+.app-dashboard [class~="border-white/10"],
+.app-inventory [class~="border-white/10"],
+.app-reports [class~="border-white/10"],
+.app-dashboard [class~="divide-white/10"] > *,
+.app-inventory [class~="divide-white/10"] > *,
+.app-reports [class~="divide-white/10"] > * {
+  border-color: #e5ebf3 !important;
+}
+.app-dashboard [class~="bg-slate-900"][class~="border"],
+.app-inventory [class~="bg-slate-900"][class~="border"],
+.app-reports [class~="bg-slate-900"][class~="border"] {
+  border-radius: 1rem;
+}
+.app-dashboard [class~="rounded-xl"],
+.app-inventory [class~="rounded-xl"],
+.app-reports [class~="rounded-xl"] {
+  border-radius: 1rem;
+}
+.app-dashboard [class~="bg-slate-900"][class~="p-0.5"] {
+  background: #edf2f9 !important;
+  border-color: #dce5f1 !important;
+}
+.app-dashboard button[class*="bg-blue-600"] {
+  background: linear-gradient(110deg, #1760e9, #347cf4) !important;
+  box-shadow: 0 3px 9px rgba(37,99,235,.18);
+}
+.app-dashboard canvas { max-width: 100%; }
+.app-dashboard .h-64 { min-height: 14rem; }
+.app-dashboard > .grid:first-of-type > div {
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.app-dashboard > .grid:first-of-type > div:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 22px rgba(23,43,77,.08);
+}
+.app-dashboard .app-page-header > div:first-child > div:first-child,
+.app-inventory .app-page-header > div:first-child > div:first-child,
+.app-reports .app-page-header > div:first-child > div:first-child {
+  border-color: #dce7f5 !important;
+  background: #eaf1fc !important;
+  color: #2563c9 !important;
+}
+.app-inventory table,
+.app-reports table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.app-inventory thead tr,
+.app-reports thead tr {
+  background: #f4f7fc;
+}
+.app-inventory thead th,
+.app-reports thead th {
+  color: #60718b !important;
+  font-size: .7rem;
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.app-inventory tbody tr,
+.app-reports tbody tr {
+  transition: background-color 120ms ease;
+}
+.app-inventory tbody tr:hover,
+.app-reports tbody tr:hover {
+  background: #f4f8ff !important;
+}
+.app-inventory input,
+.app-inventory select,
+.app-reports input,
+.app-reports select {
+  border-color: #d9e2ef !important;
+  background-color: #ffffff !important;
+  color: #17243b !important;
+}
+.app-inventory input::placeholder,
+.app-reports input::placeholder {
+  color: #94a3b8 !important;
+}
+.app-reports [class*="bg-slate-800/30"],
+.app-reports [class*="bg-slate-800/"] {
+  background: #f5f8fc !important;
+  border-color: #e4ebf4 !important;
+}
+.app-reports [class*="text-red-400"] { color: #dc5b64 !important; }
+.app-reports [class*="text-emerald-400"] { color: #15966a !important; }
+.app-reports [class*="text-blue-400"] { color: #2868d7 !important; }
+.app-reports [class*="text-amber-400"] { color: #bd7b14 !important; }
+.app-dashboard [class*="text-emerald-400"] { color: #15966a !important; }
+.app-dashboard [class*="text-red-400"] { color: #dc5b64 !important; }
+.app-dashboard [class*="text-amber-400"] { color: #bd7b14 !important; }
+.app-dashboard [class*="text-blue-400"] { color: #2868d7 !important; }
+.app-inventory [class*="text-emerald-400"] { color: #15966a !important; }
+.app-inventory [class*="text-red-400"] { color: #dc5b64 !important; }
+.app-inventory [class*="text-amber-400"] { color: #bd7b14 !important; }
+.app-inventory [class*="text-blue-400"] { color: #2868d7 !important; }
+@media (max-width: 767px) {
+  .app-dashboard .app-page-header,
+  .app-inventory .app-page-header,
+  .app-reports .app-page-header {
+    padding-top: .65rem;
+    padding-bottom: .8rem;
+  }
+  .app-dashboard .app-page-header h1,
+  .app-inventory .app-page-header h1,
+  .app-reports .app-page-header h1 { font-size: 1.25rem !important; }
+  .app-dashboard .grid,
+  .app-inventory .grid,
+  .app-reports .grid { min-width: 0; }
+  .app-dashboard .h-64 { height: 14rem; }
+  .app-inventory table,
+  .app-reports table { min-width: 42rem; }
+  .app-inventory .overflow-x-auto,
+  .app-reports .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-dashboard button,
+  .app-inventory button,
+  .app-reports button { transition-duration: 150ms; }
+}
