@@ -2531,3 +2531,52 @@ html.dark .app-main .app-page-header button[class*="bg-"] svg { color: #111111 !
 .cc-login-screen [class*="text-indigo-"],
 .cc-login-screen [class*="text-blue-"] { color: #f5f5f5 !important; }
 .cc-login-screen .cc-pin-cell { color: #f5f5f5 !important; }
+
+/* El botón "Modo oscuro" del pie del sidebar: gris neutro, no azul. */
+html.dark .app-sidebar-panel button[class*="bg-slate-"],
+html.dark .app-sidebar-panel [class*="bg-slate-950"],
+html.dark .app-sidebar-panel [class*="bg-slate-900"] {
+  background: #1f1f1f !important;
+  border-color: #333 !important;
+  color: #e5e5e5 !important;
+}
+html.dark .app-sidebar-panel button[class*="bg-slate-"] svg { color: #e5e5e5 !important; }
+html.dark .app-sidebar-panel input {
+  background: #1a1a1a !important;
+  border-color: #333 !important;
+  color: #f5f5f5 !important;
+}
+
+/* POS en oscuro: barra de referencia, chips de categoría y cabecera del carrito. */
+html.dark .pos-screen .pos-reference-topbar {
+  background: #141414 !important;
+  background-image: none !important;
+  border-color: #2e2e2e !important;
+  color: #f5f5f5 !important;
+}
+html.dark .pos-screen .pos-reference-topbar * { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-catalog-toolbar button[class*="bg-blue-"],
+html.dark .pos-screen .pos-catalog-toolbar button[class*="bg-slate-"] {
+  background: #1f1f1f !important;
+  border-color: #333 !important;
+  color: #e5e5e5 !important;
+}
+html.dark .pos-screen .pos-catalog-toolbar button[class*="bg-blue-"] {
+  background: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+  color: #111111 !important;
+}
+html.dark .pos-screen .pos-catalog-toolbar button[class*="bg-blue-"] svg { color: #111111 !important; }
+html.dark .pos-screen .pos-catalog-toolbar button[class*="bg-slate-"] svg { color: #e5e5e5 !important; }
+html.dark .pos-screen .pos-cart-header { border-bottom: 1px solid #333 !important; }
+html.dark .pos-screen .pos-cart-header button {
+  background: #1f1f1f !important;
+  border: 1px solid #333 !important;
+  color: #111111 !important;
+}
+html.dark .app-sidebar-panel button {
+  background: #1f1f1f !important;
+  border-color: #333 !important;
+  color: #e5e5e5 !important;
+}
+html.dark .app-sidebar-panel button svg { color: #e5e5e5 !important; }
