@@ -58,6 +58,7 @@ import {
 } from '@/utils/preferencias';
 import { guardarArchivo, compartirArchivo } from '@/utils/descargas';
 import { registrarLog } from '@/utils/logger';
+import { toast } from '@/utils/toast';
 import { mergeBackup } from '@/utils/mergeBackup';
 import { navSections } from '@/layout/navConfig';
 
