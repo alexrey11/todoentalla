@@ -1009,3 +1009,33 @@
   }
   .pos-screen .pos-payment-shortcuts svg { width: 1.2rem; height: 1.2rem; }
 }
+
+
+/* Reference checkout summary: always-visible discount/tax and blue total band. */
+.pos-screen .pos-cart-footer .pos-cart-adjustment {
+  min-height: 1.55rem;
+  align-items: center;
+}
+.pos-screen .pos-cart-footer .pos-cart-total {
+  margin: 0.55rem -1rem -0.15rem;
+  padding: 0.75rem 1rem !important;
+  border: 0 !important;
+  border-radius: 0.8rem;
+  background: linear-gradient(105deg, #0755e9 0%, #2875f0 100%);
+}
+.pos-screen .pos-cart-footer .pos-cart-total span:first-child,
+.pos-screen .pos-cart-footer .pos-cart-total span:last-child {
+  color: #ffffff !important;
+}
+.pos-screen .pos-cart-footer .pos-cart-total span:first-child {
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+.pos-screen .pos-cart-footer .pos-cart-total span:last-child {
+  font-size: clamp(1.45rem, 2.1vw, 1.9rem);
+  font-weight: 850;
+}
+.pos-screen .pos-reference-cash:has(b) { white-space: nowrap; }
+@media (max-width: 767px) {
+  .pos-screen .pos-cart-footer .pos-cart-total { margin-inline: -1rem; }
+}
