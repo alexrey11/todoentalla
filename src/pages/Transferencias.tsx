@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { Card, Button, Badge, Input, Select, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
-import { db, stockTotalProducto } from '@/db';
+import { db, stockTotalProducto, permiteFracciones } from '@/db';
 import type { Producto, PuntoDeVenta, MovimientoInventario, Usuario } from '@/db';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
@@ -93,10 +93,12 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
     : 0;
 
   const cantidadTransferencia = Number(form.cantidad);
+  const aceptaFracciones = permiteFracciones(productoSeleccionado?.unidadMedida);
   const formValido = Boolean(
     form.productoId &&
     form.cantidad.trim() &&
-    Number.isInteger(cantidadTransferencia) &&
+    Number.isFinite(cantidadTransferencia) &&
+    (aceptaFracciones || Number.isInteger(cantidadTransferencia)) &&
     cantidadTransferencia > 0 &&
     form.pdvOrigenId &&
     form.pdvDestinoId &&
@@ -471,23 +473,21 @@ export function Transferencias({ usuarioActual }: TransferenciasProps) {
                 </div>
               )}
               <div>
-                <label className="text-xs text-slate-400 mb-1.5 block">Cantidad *</label>
+                <label className="text-xs text-slate-400 mb-1.5 block">Cantidad *{productoSeleccionado?.unidadMedida ? ` (${productoSeleccionado.unidadMedida})` : ''}</label>
                 <Input
                   type="number"
                   value={form.cantidad}
                   onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
                   placeholder="0"
                   className="tabular-nums"
-                  min="1"
-                  max={
-                    productoSeleccionado
-                      ? stockDisponible
-                      : undefined
-                  }
+                  min={aceptaFracciones ? '0.01' : '1'}
+                  step={aceptaFracciones ? 'any' : '1'}
+                  max={productoSeleccionado ? stockDisponible : undefined}
                 />
                 {productoSeleccionado && (
                   <p className="text-xs text-slate-500 mt-1">
-                    Disponible: {stockDisponible}
+                    Disponible: {stockDisponible} {productoSeleccionado.unidadMedida || 'u'}
+                    {aceptaFracciones && ' · Se permiten decimales'}
                   </p>
                 )}
               </div>
