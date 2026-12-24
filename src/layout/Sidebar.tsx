@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Menu, Search, ChevronLeft, LogOut, Store, X } from 'lucide-react';
+import { Menu, Search, ChevronLeft, LogOut, Store, X, Moon, Sun } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { useTheme } from '@/ThemeContext';
 import { navSections, type NavItem } from './navConfig';
 import type { Rol } from '@/types';
 import { cargarPreferencias, vendedorPuedeVer, type Preferencias, PREFERENCIAS_DEFAULT } from '@/utils/preferencias';
@@ -23,6 +24,7 @@ export function Sidebar({ activeId, onNavigate, userRol, userName, pdvNombre, on
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_DEFAULT);
+  const { isDark, toggleTheme } = useTheme();
 
   const toggleCollapsed = () => {
     const next = !collapsed;
@@ -94,6 +96,10 @@ export function Sidebar({ activeId, onNavigate, userRol, userName, pdvNombre, on
       </nav>
 
       <div className="shrink-0 space-y-2 border-t border-white/10 p-3">
+        <button type="button" onClick={toggleTheme} className="app-theme-toggle flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/10 px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/5" aria-label={isDark ? 'Activar modo claro' : 'Activar modo oscuro'} title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
+          {isDark ? <Sun className="h-5 w-5 shrink-0" /> : <Moon className="h-5 w-5 shrink-0" />}
+          {!collapsed && <span>{isDark ? 'Modo claro' : 'Modo oscuro'}</span>}
+        </button>
         {!collapsed && <div className="flex items-center gap-2.5 px-1"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-slate-800 text-sm font-semibold text-slate-300">{userName.charAt(0).toUpperCase()}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-slate-100">{userName}</p><p className="truncate text-xs capitalize text-slate-500">{userRol}</p></div><button type="button" onClick={onLogout} className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-500 transition-colors hover:text-red-400" title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut className="h-5 w-5" /></button></div>}
         {!collapsed && <div className="flex items-center gap-2 px-1 text-xs text-slate-500"><Store className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{pdvNombre}</span></div>}
         {collapsed && <button type="button" onClick={onLogout} className="flex h-11 w-full items-center justify-center rounded-lg text-slate-500 hover:bg-white/5 hover:text-red-400" title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut className="h-5 w-5" /></button>}
