@@ -23,7 +23,7 @@ import {
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
-import { db, permiteFracciones, stockTotalProducto } from '@/db';
+import { db, permiteFracciones, stockTotalProducto, asegurarUnidadesPredeterminadas } from '@/db';
 import type { Categoria, Producto, UnidadMedida } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import imageCompression from 'browser-image-compression';
@@ -222,7 +222,7 @@ export function Categorias() {
     precioVenta: '',
     stockActual: '',
     stockMinimo: '',
-    unidadMedida: 'unidad',
+    unidadMedida: 'u',
     codigoBarras: '',
     fechaVencimiento: '',
     imagen: '' as string | undefined,
@@ -339,7 +339,7 @@ export function Categorias() {
   // ===== CARGAR UNIDADES DE MEDIDA =====
   useEffect(() => {
     const cargar = async () => {
-      const todas = await recargarUnidadesCache();
+      const todas = await asegurarUnidadesPredeterminadas();
       setUnidadesActivas(todas.filter((u) => u.activa));
     };
     cargar();
@@ -497,7 +497,7 @@ export function Categorias() {
       precioVenta: '',
       stockActual: '',
       stockMinimo: '',
-      unidadMedida: 'unidad',
+      unidadMedida: 'u',
       codigoBarras: '',
       fechaVencimiento: '',
       imagen: undefined,
@@ -513,7 +513,11 @@ export function Categorias() {
       precioVenta: String(prod.precioVenta ?? 0),
       stockActual: String(prod.stockActual ?? 0),
       stockMinimo: String(prod.stockMinimo ?? 0),
-      unidadMedida: prod.unidadMedida ?? 'unidad',
+      unidadMedida: unidadesActivas.find((u) =>
+        u.abreviatura.toLowerCase() === (prod.unidadMedida ?? '').toLowerCase() ||
+        u.nombre.toLowerCase() === (prod.unidadMedida ?? '').toLowerCase() ||
+        ((prod.unidadMedida ?? '').toLowerCase() === 'unidad' && u.abreviatura === 'u')
+      )?.abreviatura ?? prod.unidadMedida ?? 'u',
       codigoBarras: prod.codigoBarras ?? '',
       fechaVencimiento: prod.fechaVencimiento
         ? new Date(prod.fechaVencimiento).toISOString().split('T')[0]
