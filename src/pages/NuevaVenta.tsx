@@ -808,7 +808,10 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
       toast.error('Sin punto de venta');
       return;
     }
-    if (cajaCerrada) {
+    // No confiar solo en el estado React: otra pestaña/dispositivo puede
+    // haber cerrado la caja desde que se montó esta pantalla.
+    if (cajaCerrada || estaCajaCerrada(pdvId)) {
+      setCajaCerrada(true);
       toast.error('Caja cerrada', 'Reabre la caja para vender');
       return;
     }
@@ -893,6 +896,9 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         db.movimientosInventario,
         db.clientes,
         async () => {
+          // Segunda comprobación justo antes de escribir la venta para reducir
+          // la ventana de carrera con un cierre efectuado desde otra pantalla.
+          if (estaCajaCerrada(pdvId)) throw new Error('CAJA_CERRADA');
           const productosPdv = await db.productos
             .where('puntoDeVentaId')
             .equals(pdvId)
@@ -1200,7 +1206,12 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     } catch (e: unknown) {
       console.error('[nueva-venta] Error registrando:', e);
       const mensaje = e instanceof Error ? e.message : 'Error inesperado';
-      toast.error('Error al registrar venta', mensaje);
+      if (mensaje === 'CAJA_CERRADA') {
+        setCajaCerrada(true);
+        toast.error('Caja cerrada', 'Reabre la caja para vender');
+      } else {
+        toast.error('Error al registrar venta', mensaje);
+      }
     } finally {
       registrandoVentaRef.current = false;
       setRegistrandoVenta(false);
