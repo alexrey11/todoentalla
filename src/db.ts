@@ -779,25 +779,25 @@ export class CuentaClaraDB extends Dexie {
         }).upgrade(async (tx) => {
             const unidadesIniciales: Omit<UnidadMedida, 'id'>[] = [
                 // Unidades contables (no fraccionables)
-                { nombre: 'Unidad', abreviatura: 'u', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 1, creadoEn: new Date() },
-                { nombre: 'Pieza', abreviatura: 'pz', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 2, creadoEn: new Date() },
-                { nombre: 'Docena', abreviatura: 'doc', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 3, creadoEn: new Date() },
-                { nombre: 'Paquete', abreviatura: 'paq', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 4, creadoEn: new Date() },
-                { nombre: 'Caja', abreviatura: 'cja', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 5, creadoEn: new Date() },
-                { nombre: 'Saco', abreviatura: 'sco', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 6, creadoEn: new Date() },
+                { nombre: 'Unidad', abreviatura: 'u', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 1, creadoEn: new Date() },
+                { nombre: 'Pieza', abreviatura: 'pz', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 2, creadoEn: new Date() },
+                { nombre: 'Docena', abreviatura: 'doc', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 3, creadoEn: new Date() },
+                { nombre: 'Paquete', abreviatura: 'paq', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 4, creadoEn: new Date() },
+                { nombre: 'Caja', abreviatura: 'cja', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 5, creadoEn: new Date() },
+                { nombre: 'Saco', abreviatura: 'sco', tipo: 'unidad', permiteFracciones: false, activa: true, esSistema: true, orden: 6, creadoEn: new Date() },
                 // Peso (fraccionables)
-                { nombre: 'Kilogramo', abreviatura: 'kg', tipo: 'peso', permiteFracciones: true, factorBase: 1000, unidadBase: 'g', activa: true, esSistema: true, creadoEn: new Date(), orden: 10, creadoEn: new Date() },
-                { nombre: 'Gramo', abreviatura: 'g', tipo: 'peso', permiteFracciones: true, factorBase: 1, unidadBase: 'g', activa: true, esSistema: true, creadoEn: new Date(), orden: 11, creadoEn: new Date() },
-                { nombre: 'Libra', abreviatura: 'lb', tipo: 'peso', permiteFracciones: true, factorBase: 453.592, unidadBase: 'g', activa: true, esSistema: true, creadoEn: new Date(), orden: 12, creadoEn: new Date() },
-                { nombre: 'Onza', abreviatura: 'oz', tipo: 'peso', permiteFracciones: true, factorBase: 28.3495, unidadBase: 'g', activa: true, esSistema: true, creadoEn: new Date(), orden: 13, creadoEn: new Date() },
+                { nombre: 'Kilogramo', abreviatura: 'kg', tipo: 'peso', permiteFracciones: true, factorBase: 1000, unidadBase: 'g', activa: true, esSistema: true, orden: 10, creadoEn: new Date() },
+                { nombre: 'Gramo', abreviatura: 'g', tipo: 'peso', permiteFracciones: true, factorBase: 1, unidadBase: 'g', activa: true, esSistema: true, orden: 11, creadoEn: new Date() },
+                { nombre: 'Libra', abreviatura: 'lb', tipo: 'peso', permiteFracciones: true, factorBase: 453.592, unidadBase: 'g', activa: true, esSistema: true, orden: 12, creadoEn: new Date() },
+                { nombre: 'Onza', abreviatura: 'oz', tipo: 'peso', permiteFracciones: true, factorBase: 28.3495, unidadBase: 'g', activa: true, esSistema: true, orden: 13, creadoEn: new Date() },
                 // Volumen (fraccionables)
-                { nombre: 'Litro', abreviatura: 'L', tipo: 'volumen', permiteFracciones: true, factorBase: 1000, unidadBase: 'ml', activa: true, esSistema: true, creadoEn: new Date(), orden: 20, creadoEn: new Date() },
-                { nombre: 'Mililitro', abreviatura: 'ml', tipo: 'volumen', permiteFracciones: true, factorBase: 1, unidadBase: 'ml', activa: true, esSistema: true, creadoEn: new Date(), orden: 21, creadoEn: new Date() },
+                { nombre: 'Litro', abreviatura: 'L', tipo: 'volumen', permiteFracciones: true, factorBase: 1000, unidadBase: 'ml', activa: true, esSistema: true, orden: 20, creadoEn: new Date() },
+                { nombre: 'Mililitro', abreviatura: 'ml', tipo: 'volumen', permiteFracciones: true, factorBase: 1, unidadBase: 'ml', activa: true, esSistema: true, orden: 21, creadoEn: new Date() },
                 // Longitud (fraccionables)
-                { nombre: 'Metro', abreviatura: 'm', tipo: 'longitud', permiteFracciones: true, factorBase: 100, unidadBase: 'cm', activa: true, esSistema: true, creadoEn: new Date(), orden: 30, creadoEn: new Date() },
-                { nombre: 'Centímetro', abreviatura: 'cm', tipo: 'longitud', permiteFracciones: true, factorBase: 1, unidadBase: 'cm', activa: true, esSistema: true, creadoEn: new Date(), orden: 31, creadoEn: new Date() },
+                { nombre: 'Metro', abreviatura: 'm', tipo: 'longitud', permiteFracciones: true, factorBase: 100, unidadBase: 'cm', activa: true, esSistema: true, orden: 30, creadoEn: new Date() },
+                { nombre: 'Centímetro', abreviatura: 'cm', tipo: 'longitud', permiteFracciones: true, factorBase: 1, unidadBase: 'cm', activa: true, esSistema: true, orden: 31, creadoEn: new Date() },
                 // Otros (para negocios específicos)
-                { nombre: 'Mazo', abreviatura: 'mz', tipo: 'otro', permiteFracciones: false, activa: true, esSistema: true, creadoEn: new Date(), orden: 40, creadoEn: new Date() },
+                { nombre: 'Mazo', abreviatura: 'mz', tipo: 'otro', permiteFracciones: false, activa: true, esSistema: true, orden: 40, creadoEn: new Date() },
             ];
             await tx.table('unidadesMedida').bulkAdd(unidadesIniciales);
         });
