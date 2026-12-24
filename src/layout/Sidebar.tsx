@@ -97,7 +97,7 @@ export function Sidebar({ activeId, onNavigate, userRol, userName, pdvNombre, on
       </nav>
 
       <div className="shrink-0 space-y-2 border-t border-white/10 p-3">
-        <button type="button" onClick={toggleTheme} className="app-theme-toggle flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/10 px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/5" aria-label={isDark ? 'Activar modo claro' : 'Activar modo oscuro'} title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
+        <button type="button" onClick={toggleTheme} className={cn('app-theme-toggle flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/10 px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/5', contentCollapsed && 'justify-center px-0')} aria-label={isDark ? 'Activar modo claro' : 'Activar modo oscuro'} title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
           {isDark ? <Sun className="h-5 w-5 shrink-0" /> : <Moon className="h-5 w-5 shrink-0" />}
           {!contentCollapsed && <span>{isDark ? 'Modo claro' : 'Modo oscuro'}</span>}
         </button>
