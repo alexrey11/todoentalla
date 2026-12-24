@@ -115,10 +115,11 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
         const fechaVenta = new Date(venta.fecha);
         return fechaVenta >= inicioHoy && fechaVenta < finHoy;
       });
-      // Solo las ventas completadas forman parte del efectivo esperado.
-      // Las canceladas, devueltas o fallidas no deben inflar el arqueo.
+      // Las ventas completadas y totalmente devueltas conservan el cobro original:
+      // las devoluciones se descuentan por separado más abajo. Solo se excluyen
+      // ventas canceladas o fallidas para evitar tanto omisiones como doble descuento.
       const ventasEfectivoDelDia = ventasDelDia
-        .filter((venta) => venta.estado === 'completada')
+        .filter((venta) => venta.estado === 'completada' || venta.estado === 'devuelta')
         .reduce((total, venta) =>
           total + (venta.metodosPago ?? [])
             .filter((pago) => pago.tipo === 'efectivo')
