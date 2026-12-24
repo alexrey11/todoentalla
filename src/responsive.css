@@ -2143,3 +2143,54 @@ html.dark .app-main [class~="bg-blue-700"] [class~="text-white"] { color: #111 !
   .pos-payment-screen > .grid > div { min-width: 0; }
   .pos-payment-screen .fixed.inset-x-0.bottom-0 { padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
 }
+
+
+/* Comisiones: controles alineados y métricas compactas en pantallas pequeñas. */
+@media (max-width: 767px) {
+  .app-page-header:has(.comisiones-header-actions) { gap: .55rem; }
+  .app-page-header:has(.comisiones-header-actions) > div:last-child {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    margin-left: 0;
+  }
+  .comisiones-header-actions {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .5rem;
+  }
+  .comisiones-header-actions .comisiones-refresh {
+    min-height: 2.65rem;
+    padding-inline: .65rem;
+    white-space: nowrap;
+  }
+  .comisiones-period-filter,
+  .comisiones-period-filter > *,
+  .comisiones-period-filter select {
+    width: 100%;
+    min-width: 0;
+  }
+  .comisiones-kpis { gap: .6rem; }
+  .comisiones-kpis > * { min-width: 0; padding: .8rem !important; }
+  .comisiones-kpis > * > div:first-child { gap: .55rem; margin-bottom: .35rem; }
+  .comisiones-kpis > * > div:first-child > div:first-child {
+    width: 2.15rem;
+    height: 2.15rem;
+    flex: 0 0 2.15rem;
+  }
+  .comisiones-kpis > * > div:first-child > span {
+    font-size: .68rem;
+    line-height: 1.25;
+  }
+  .comisiones-kpis > * > p { font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .comisiones-empty-state { min-height: 0; }
+}
+@media (min-width: 768px) {
+  .comisiones-header-actions { display: flex; align-items: center; gap: .5rem; }
+  .comisiones-period-filter { min-width: 10rem; }
+}
