@@ -2630,3 +2630,401 @@ html.dark .app-sidebar-link[aria-current="page"] {
   box-shadow: inset 3px 0 0 #f5f5f5 !important;
 }
 html.dark .app-sidebar-link[aria-current="page"] svg { color: #ffffff !important; }
+
+/* =========================================================================
+   Panel derecho de Nueva Venta (tablet / escritorio)
+   Patrón POS profesional (Square, makspos): el panel es una columna flex con
+   UNA sola zona de scroll (items) y el resumen + cobro anclados abajo.
+   Los métodos de pago son compactos y no desbordan el texto.
+   ========================================================================= */
+@media (min-width: 768px) {
+  /* La tarjeta del carrito: alto acotado y reparto flex en vertical. */
+  .pos-screen .pos-cart-column > div {
+    display: flex !important;
+    flex-direction: column !important;
+    height: min(calc(100dvh - 7rem), 46rem) !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 7rem) !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+
+  /* Cabecera del carrito: no se encoge nunca. */
+  .pos-screen .pos-cart-column .pos-cart-header {
+    flex: 0 0 auto !important;
+  }
+
+  /* Zona de items: es lo único que scrollea y cede altura. */
+  .pos-screen .pos-cart-column > div > .flex-1 {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Pie: resumen + cobro anclados, con tamaño que depende del contenido. */
+  .pos-screen .pos-cart-column .pos-cart-footer {
+    flex: 0 0 auto !important;
+    padding: 0.75rem !important;
+    gap: 0.6rem;
+    space-y: 0;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer > * + * {
+    margin-top: 0.6rem !important;
+  }
+
+  /* Resumen de totales en dos columnas de texto compactas. */
+  .pos-screen .pos-cart-column .pos-cart-footer .space-y-1\.5 > * {
+    font-size: 0.75rem;
+    line-height: 1.15rem;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total {
+    margin: 0 !important;
+    padding: 0.5rem 0.75rem !important;
+    border-radius: 0.7rem !important;
+    align-items: center;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total span:first-child { font-size: 0.95rem; }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total span:last-child { font-size: 1.15rem; }
+
+  /* Descuento global: fila fina, no un botón de 40px. */
+  .pos-screen .pos-cart-column .pos-cart-footer > button.w-full {
+    min-height: 0 !important;
+    padding: 0.15rem 0 !important;
+    font-size: 0.7rem !important;
+    line-height: 1.1rem;
+  }
+
+  /* Métodos de pago: 4 columnas, texto sin salirse y alto fijo pequeño. */
+  .pos-screen .pos-cart-column .pos-payment-shortcuts {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0.35rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts button {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 3.6rem !important;
+    padding: 0.3rem 0.2rem !important;
+    gap: 0.2rem !important;
+    overflow: hidden !important;
+    border-radius: 0.6rem !important;
+    font-size: 0.6rem !important;
+    line-height: 1.05 !important;
+    text-align: center;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    hyphens: auto;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts button span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: clip;
+    font-size: 0.6rem !important;
+    line-height: 1.05 !important;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts svg {
+    width: 1.05rem !important;
+    height: 1.05rem !important;
+    flex: 0 0 auto;
+  }
+
+  /* Cobrar venta: ancho completo, altura cómoda pero no gigante. */
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-pay {
+    min-height: 2.85rem !important;
+    font-size: 0.95rem !important;
+    letter-spacing: -0.01em;
+  }
+
+  /* Items: menos aire para que quepan más productos antes de scrollear. */
+  .pos-screen .pos-cart-column .pos-cart-item {
+    padding: 0.55rem 0.75rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item-head {
+    margin-bottom: 0.35rem !important;
+    gap: 0.55rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:first-child,
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:last-child {
+    width: 2rem !important;
+    height: 2rem !important;
+    min-width: 2rem !important;
+    border-radius: 0.55rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:nth-child(2) {
+    min-width: 2.2rem !important;
+    height: 2rem !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* Selector de cliente: cabecera compacta. */
+  .pos-screen .pos-cart-column > div > .px-3.pt-3 {
+    padding: 0.55rem 0.75rem 0.35rem !important;
+  }
+  .pos-screen .pos-cart-column > div > .px-3.pt-3 label {
+    margin-bottom: 0.25rem !important;
+    font-size: 0.68rem !important;
+  }
+  .pos-screen .pos-cart-column > div > .px-3.pt-3 select {
+    height: 2.35rem !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* Carrito vacío: ocupa el hueco disponible sin empujar el pie. */
+  .pos-screen .pos-cart-column .py-12 {
+    min-height: 0 !important;
+    height: 100%;
+  }
+}
+
+/* Tablets compactas (768–900px): el carrito va debajo del catálogo, sin alto fijo. */
+@media (min-width: 768px) and (max-width: 900px) {
+  .pos-screen .pos-cart-column > div {
+    height: auto !important;
+    max-height: none !important;
+  }
+  .pos-screen .pos-cart-column > div > .flex-1 {
+    max-height: 22rem;
+  }
+}
+
+/* Ajustes finos del panel derecho: el FAB de Clara no tapa "Cobrar venta"
+   y los items del carrito caben más compactos. */
+@media (min-width: 768px) {
+  .pos-screen .pos-cart-column .pos-cart-item {
+    padding: 0.5rem 0.75rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item-head {
+    margin-bottom: 0.3rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item-head p {
+    font-size: 0.8rem !important;
+    line-height: 1.1rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item .pos-cart-quantity {
+    gap: 0.15rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts button {
+    height: 3.25rem !important;
+    font-size: 0.58rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts button span {
+    font-size: 0.58rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-payment-shortcuts svg {
+    width: 0.95rem !important;
+    height: 0.95rem !important;
+  }
+}
+/* El botón flotante de Clara se aparta cuando hay panel de carrito visible. */
+@media (min-width: 768px) {
+  html body .pos-screen ~ button[aria-label="Abrir Clara"],
+  html body button[aria-label="Abrir Clara"] {
+    bottom: 1.25rem !important;
+  }
+}
+
+/* El panel del carrito: el pie no se come el alto de los items. */
+@media (min-width: 768px) {
+  .pos-screen .pos-cart-column .pos-cart-footer {
+    padding: 0.6rem 0.75rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer > * + * {
+    margin-top: 0.45rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .space-y-1\.5 {
+    row-gap: 0.1rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .space-y-1\.5 > * {
+    font-size: 0.7rem;
+    line-height: 1.05rem;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total {
+    padding: 0.4rem 0.6rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total span:last-child {
+    font-size: 1.05rem;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-payment-shortcuts button {
+    height: 2.9rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-pay {
+    min-height: 2.6rem !important;
+  }
+  /* Con pocos items el carrito no deja un hueco vacío enorme: la lista
+     crece hasta llenar el espacio y el pie queda pegado abajo. */
+  .pos-screen .pos-cart-column > div > .flex-1 {
+    flex: 1 1 auto !important;
+  }
+}
+
+/* El contenedor de la lista del carrito no debe permitir scroll: si la lista
+   crece, la zona visible debe mostrar el inicio de los items y scrollear dentro. */
+@media (min-width: 768px) {
+  .pos-screen .pos-cart-column > div > .flex-1 {
+    display: block !important;
+    overflow-y: auto !important;
+    min-height: 0 !important;
+  }
+  /* Scrollbar discreta y siempre visible para que se note que hay más items. */
+  .pos-screen .pos-cart-column > div > .flex-1 {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+  .pos-screen .pos-cart-column > div > .flex-1::-webkit-scrollbar { width: 8px; }
+  .pos-screen .pos-cart-column > div > .flex-1::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+  }
+  html.dark .pos-screen .pos-cart-column > div > .flex-1 { scrollbar-color: #3a3a3a transparent; }
+  html.dark .pos-screen .pos-cart-column > div > .flex-1::-webkit-scrollbar-thumb { background: #3a3a3a; }
+}
+
+/* Modo oscuro: la zona de items y el pie del carrito mantienen su tono,
+   y el estado vacío no pinta un bloque blanco. */
+html.dark .pos-screen .pos-cart-column > div { background: #1a1a1a !important; }
+html.dark .pos-screen .pos-cart-column .pos-cart-footer { background: #141414 !important; border-top-color: #2e2e2e !important; }
+html.dark .pos-screen .pos-cart-column .pos-cart-item { background: #1a1a1a !important; border-bottom-color: #262626 !important; }
+html.dark .pos-screen .pos-cart-column .pos-cart-item-head p:first-child { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-cart-column .pos-cart-item .text-right p:first-child { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-cart-column .pos-cart-quantity > button:first-child,
+html.dark .pos-screen .pos-cart-column .pos-cart-quantity > button:last-child {
+  background: #242424 !important;
+  border-color: #3a3a3a !important;
+  color: #e5e5e5 !important;
+}
+html.dark .pos-screen .pos-cart-column .pos-cart-quantity > button:nth-child(2) { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-cart-column .py-12 { background: transparent !important; }
+html.dark .pos-screen .pos-cart-column .py-12 > svg {
+  background: #242424 !important;
+  color: #d4d4d4 !important;
+}
+html.dark .pos-screen .pos-cart-column > div > .px-3.pt-3 label { color: #a3a3a3 !important; }
+
+/* Oscuro: la banda del Total y el botón de cobro deben ser legibles
+   (texto claro sobre fondo oscuro), no blanco sobre blanco. */
+html.dark .pos-screen .pos-cart-footer .pos-cart-total,
+html.dark .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-total {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  border: 1px solid #f5f5f5 !important;
+}
+html.dark .pos-screen .pos-cart-footer .pos-cart-total span,
+html.dark .pos-screen .pos-cart-footer .pos-cart-total span:first-child,
+html.dark .pos-screen .pos-cart-footer .pos-cart-total span:last-child { color: #111111 !important; }
+
+html.dark .pos-screen .pos-cart-footer .pos-cart-pay,
+html.dark .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-pay {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  border: 1px solid #f5f5f5 !important;
+  color: #111111 !important;
+  box-shadow: none !important;
+}
+html.dark .pos-screen .pos-cart-footer .pos-cart-pay svg { color: #111111 !important; }
+
+/* El panel del carrito en tablet: dar más aire a la lista de items.
+   El pie (resumen + cobro) se queda con lo justo y los items con el resto. */
+@media (min-width: 768px) and (max-height: 900px) {
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-adjustment {
+    font-size: 0.68rem !important;
+    line-height: 1rem !important;
+    min-height: 0 !important;
+  }
+  /* Descuento global: enlace fino, visible y sin robar altura. */
+  .pos-screen .pos-cart-column .pos-cart-footer > button.w-full {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    font-size: 0.66rem !important;
+    line-height: 0.9rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-payment-shortcuts button {
+    height: 2.9rem !important;
+    flex-direction: column !important;
+    gap: 0.15rem !important;
+    font-size: 0.58rem !important;
+    padding: 0.25rem 0.1rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-payment-shortcuts button span {
+    font-size: 0.58rem !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.02 !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-payment-shortcuts svg {
+    width: 0.9rem !important;
+    height: 0.9rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-footer .pos-cart-pay {
+    min-height: 2.5rem !important;
+    font-size: 0.9rem !important;
+  }
+}
+
+/* En tablet el panel ocupa todo el alto disponible: así caben más items. */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .pos-screen .pos-cart-column > div {
+    height: calc(100dvh - 5rem) !important;
+    max-height: calc(100dvh - 5rem) !important;
+    min-height: 0 !important;
+  }
+  .pos-screen .pos-cart-column { top: 0.5rem !important; }
+}
+
+/* Items del carrito en tablet: fila única (nombre + precio) con los
+   controles de cantidad alineados, para que quepan 4-5 sin scrollear. */
+@media (min-width: 768px) and (max-height: 900px) {
+  .pos-screen .pos-cart-column .pos-cart-item { padding: 0.4rem 0.7rem !important; }
+  .pos-screen .pos-cart-column .pos-cart-item-head { margin-bottom: 0.15rem !important; }
+  .pos-screen .pos-cart-column .pos-cart-item > .flex.items-center.justify-between {
+    padding-left: 0 !important;
+    gap: 0.35rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item-head p:first-child { font-size: 0.78rem !important; }
+  .pos-screen .pos-cart-column .pos-cart-item .text-right p:first-child { font-size: 0.82rem !important; }
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:first-child,
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:last-child {
+    width: 1.7rem !important;
+    height: 1.7rem !important;
+    min-width: 1.7rem !important;
+    border-radius: 0.45rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-quantity > button:nth-child(2) {
+    min-width: 2rem !important;
+    height: 1.7rem !important;
+    font-size: 0.72rem !important;
+  }
+  .pos-screen .pos-cart-column .pos-cart-item .text-right { min-width: 48px !important; }
+  .pos-screen .pos-cart-column .pos-cart-item-head > div:first-child { width: 34px !important; }
+}
+
+/* El FAB de Clara no debe tapar "Cobrar venta" en el panel de tablet. */
+@media (min-width: 768px) {
+  html body button[aria-label="Abrir Clara"] {
+    right: 0.5rem !important;
+    bottom: 0.5rem !important;
+    width: 2.6rem !important;
+    height: 2.6rem !important;
+  }
+  /* En escritorio/tablet el FAB de Clara se ancla al borde inferior derecho
+     pero por debajo del panel (fuera del área de cobro). */
+  html body button[aria-label="Abrir Clara"] { z-index: 5 !important; }
+}
+
+/* La lista del carrito corta a media fila: añadir un degradado suave al pie
+   para que se note que hay más productos y no parezca un corte. */
+@media (min-width: 768px) {
+  .pos-screen .pos-cart-column .pos-cart-footer {
+    box-shadow: 0 -10px 18px -12px rgba(0,0,0,.18);
+  }
+  html.dark .pos-screen .pos-cart-column .pos-cart-footer {
+    box-shadow: 0 -10px 18px -12px rgba(0,0,0,.55);
+  }
+}
