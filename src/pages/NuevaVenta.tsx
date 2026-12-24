@@ -2226,7 +2226,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             <div className="pos-cart-header flex items-center justify-between p-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5 text-slate-400" />
-                <span className="text-sm font-semibold text-white">Carrito de venta</span>
+                <span className="text-sm font-semibold text-white">Nueva Venta</span>
                 {carrito.length > 0 && <Badge variant="info">{carrito.length}</Badge>}
               </div>
               {carrito.length > 0 && (
