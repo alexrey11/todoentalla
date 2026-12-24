@@ -14,6 +14,29 @@ export interface MergeReport {
     errores: string[];
 }
 
+const CAMPOS_FECHA = new Set([
+    'creadoEn', 'fechaCreacion', 'fechaVencimiento', 'fecha',
+    'fechaActualizacion', 'fechaPagoFiado', 'validaHasta',
+    'fechaActivacion', 'abiertoEn', 'cerradoEn', 'fechaModificacion',
+]);
+
+/** JSON convierte Date a texto ISO; rehidratamos los campos de fecha antes de Dexie. */
+function rehidratarFechas(valor: unknown): unknown {
+    if (Array.isArray(valor)) return valor.map(rehidratarFechas);
+    if (!valor || typeof valor !== 'object') return valor;
+
+    const resultado: Record<string, unknown> = {};
+    for (const [clave, contenido] of Object.entries(valor)) {
+        if (CAMPOS_FECHA.has(clave) && typeof contenido === 'string') {
+            const fecha = new Date(contenido);
+            resultado[clave] = Number.isFinite(fecha.getTime()) ? fecha : contenido;
+        } else {
+            resultado[clave] = rehidratarFechas(contenido);
+        }
+    }
+    return resultado;
+}
+
 export async function mergeBackup(datos: Record<string, unknown>): Promise<MergeReport> {
     const report: MergeReport = {
         nuevos: {},
@@ -53,7 +76,8 @@ export async function mergeBackup(datos: Record<string, unknown>): Promise<Merge
 
                 // Se conservan los IDs originales para mantener las relaciones
                 // entre ventas, clientes, productos, compras y devoluciones.
-                await tabla.bulkAdd(registros);
+                const registrosRehidratados = registros.map(rehidratarFechas);
+                await tabla.bulkAdd(registrosRehidratados);
                 report.nuevos[tabla.name] = registros.length;
                 report.totalNuevos += registros.length;
             }
