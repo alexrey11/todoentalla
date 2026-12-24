@@ -204,6 +204,11 @@ export function Usuarios({ usuarioActual }: UsuariosProps) {
         setDeleteId(null);
         return;
       }
+      if (usr?.rol === 'admin' && usuarioActual.rol !== 'admin') {
+        toast.error('Acción denegada', 'Solo el administrador propietario puede eliminar otra cuenta administradora');
+        setDeleteId(null);
+        return;
+      }
       if (usr?.rol === 'admin' && usuarios.filter(u => u.rol === 'admin' && u.activo !== false).length === 1) {
         toast.error('Acción denegada', 'No puedes eliminar al único administrador');
         setDeleteId(null);
