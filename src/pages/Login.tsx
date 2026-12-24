@@ -298,7 +298,7 @@ export default function Login({ onLogin }: LoginProps) {
   const esOnboarding = !cargando && usuarios.length === 0;
 
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-slate-950 p-4 md:p-6">
+    <div className="relative flex cc-login-screen relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-slate-950 p-3 sm:p-4 md:p-6">
       <style>{STYLES}</style>
 
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -306,8 +306,8 @@ export default function Login({ onLogin }: LoginProps) {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.045)_1px,transparent_0)] bg-[size:24px_24px]" />
       </div>
 
-      <div className="relative w-full max-w-md">
-        <div ref={cardRef} className="max-h-[95vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/60 ring-1 ring-inset ring-white/5 backdrop-blur-xl md:p-8">
+      <div className="cc-login-wrap relative w-full max-w-md">
+        <div ref={cardRef} className="cc-auth-card max-h-[95vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900/80 p-5 sm:p-6 shadow-2xl shadow-black/60 ring-1 ring-inset ring-white/5 backdrop-blur-xl md:p-8">
 
           {/* Estado de licencia */}
           <div className="cc-fade-up mb-4 flex justify-center">
@@ -319,10 +319,10 @@ export default function Login({ onLogin }: LoginProps) {
 
           {/* Logo + título */}
           <div className="cc-fade-up mb-6 flex flex-col items-center text-center">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-600 to-violet-600 shadow-lg shadow-indigo-600/40 ring-2 ring-white/10">
+            <div className="mb-4 cc-brand-mark flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-600 to-violet-600 shadow-lg shadow-indigo-600/40 ring-2 ring-white/10">
               <Store className="h-8 w-8 text-white" />
             </div>
-            <h1 className="bg-gradient-to-r from-blue-400 via-indigo-400 to-violet-400 bg-clip-text text-3xl font-black tracking-tight text-transparent md:text-4xl">
+            <h1 className="cc-brand-title bg-gradient-to-r from-blue-400 via-indigo-400 to-violet-400 bg-clip-text text-3xl font-black tracking-tight text-transparent md:text-4xl">
               TodoenTalla
             </h1>
             <p className="mt-1 text-sm font-medium text-slate-400 md:text-base">
