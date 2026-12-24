@@ -497,24 +497,6 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
 
       const report = await mergeBackup(datos);
 
-      const partesNuevas: string[] = [];
-      Object.entries(report.nuevos).forEach(([k, v]) => partesNuevas.push(`+${v} ${k}`));
-      const resumenNuevos = partesNuevas.length > 0 ? partesNuevas.join(', ') : 'nada nuevo';
-      const resumenStock = '';
-      const avisoSinMatch =
-        report.stockSinMatch.length > 0
-          ? ` ⚠️ Sin coincidencia local: ${report.stockSinMatch.slice(0, 5).join(', ')}${report.stockSinMatch.length > 5 ? '…' : ''}.`
-          : '';
-      const avisoPDV =
-        report.pdvRemapeados > 0
-          ? ` (${report.pdvRemapeados} PDV remapeados por nombre)`
-          : '';
-
-      await registrarLog('backup_importado', 'Backup fusionado', {
-        usuarioId: usuarioActual.id,
-        usuarioNombre: usuarioActual.nombre,
-      });
-
       const huboErrores = report.errores.length > 0;
       setMsgBackup({
         tipo: huboErrores ? 'error' : 'ok',
