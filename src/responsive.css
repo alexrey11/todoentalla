@@ -166,7 +166,7 @@
   touch-action: manipulation;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px) and (min-height: 440px) {
   .pos-screen .pos-layout {
     grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.8fr);
     gap: 1rem;
@@ -397,7 +397,7 @@
 .pos-screen .pos-cart-column button,
 .pos-screen .pos-catalog-toolbar button { touch-action: manipulation; }
 
-@media (min-width: 768px) {
+@media (min-width: 768px) and (min-height: 440px) {
   .pos-screen .pos-layout {
     grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.8fr);
     gap: 1rem;
@@ -600,7 +600,7 @@
   .pos-payment-screen button { touch-action: manipulation; }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px) and (min-height: 440px) {
   .pos-payment-screen > .grid > div:first-child {
     position: sticky;
     top: 1rem;
@@ -770,7 +770,7 @@
   .pos-screen .pos-cart-item { border-bottom: 1px solid #e8edf5 !important; }
   .pos-screen .pos-cart-footer { background: #f7f9fd !important; }
 }
-@media (min-width: 768px) {
+@media (min-width: 768px) and (min-height: 440px) {
   .pos-screen .pos-layout {
     grid-template-columns: minmax(0, 1fr) minmax(19rem, 25rem);
     gap: 1rem;
@@ -973,7 +973,7 @@
     min-height: 32rem;
   }
 }
-@media (min-width: 768px) and (max-width: 1279px) {
+@media (min-width: 768px) and (min-height: 440px) and (max-width: 1279px) {
   .pos-screen .pos-layout { grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.85fr); }
   .pos-screen .pos-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pos-reference-brand { flex-basis: auto; }
@@ -1559,7 +1559,7 @@
   }
   .pos-screen .pos-cart-quantity > button:nth-child(2) { min-width: 4.5rem; }
 }
-@media (min-width: 768px) and (max-width: 1100px) {
+@media (min-width: 768px) and (min-height: 440px) and (max-width: 1100px) {
   .pos-screen .pos-reference-topbar { gap: .55rem; padding-inline: .8rem; }
   .pos-screen .pos-reference-location { padding-inline: .55rem; }
   .pos-screen .pos-reference-user { gap: .4rem; }
