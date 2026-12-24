@@ -295,7 +295,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
 
   if (cargando) {
     return (
-      <div className="animate-fade-in">
+      <div className="app-business-page animate-fade-in">
         <PageHeader title="Compras" subtitle="Cargando…" icon={<ShoppingCart className="w-5 h-5" />} />
         <Card className="mt-4 flex items-center justify-center py-12">
           <div className="w-8 h-8 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-500" />
@@ -306,7 +306,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
 
   if (!pdvActivo && !modoTodos) {
     return (
-      <div className="animate-fade-in">
+      <div className="app-business-page animate-fade-in">
         <PageHeader title="Compras" subtitle="Selecciona un punto de venta" icon={<ShoppingCart className="w-5 h-5" />} />
         <Card className="mt-4 flex flex-col items-center justify-center py-16 text-center">
           <Store className="w-8 h-8 text-slate-500 mb-4" />
@@ -320,7 +320,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
   }
 
   return (
-    <div className="animate-fade-in">
+    <div className="app-business-page animate-fade-in">
       <PageHeader
         title="Compras"
         subtitle={pdvActivo?.nombre.replace(/^[^\s]+\s/, '') ?? 'Todos los puntos de venta'}
