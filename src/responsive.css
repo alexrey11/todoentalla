@@ -758,7 +758,6 @@
 .pos-screen .pos-cart-footer .pos-cart-pay {
   background: linear-gradient(105deg, #16a34a, #0a9b59) !important;
 }
-.pos-screen .pos-cart-column .text-white:not(.pos-cart-header *) { color: #172033 !important; }
 
 /* The compact cart drawer follows the same reference palette on phones. */
 @media (max-width: 767px) {
