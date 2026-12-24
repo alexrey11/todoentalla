@@ -1869,3 +1869,82 @@ html.dark .pos-screen .pos-product-media { background: #242424 !important; }
   .app-main .app-page-header { gap: .75rem; }
   .app-main .app-page-header h1 { font-size: 1.25rem; line-height: 1.35; }
 }
+
+
+/* Extensión monocromática para bienvenida, activación y acceso (fuera del AppShell). */
+#root > div:not(.app-shell) [class*="bg-gradient"],
+#root > div:not(.app-shell)[class*="bg-gradient"] {
+  background-image: none !important;
+  background-color: #f5f5f5 !important;
+}
+#root > div:not(.app-shell) [class*="from-blue-"],
+#root > div:not(.app-shell) [class*="from-sky-"],
+#root > div:not(.app-shell) [class*="from-indigo-"],
+#root > div:not(.app-shell) [class*="from-violet-"],
+#root > div:not(.app-shell) [class*="from-purple-"],
+#root > div:not(.app-shell) [class*="from-fuchsia-"],
+#root > div:not(.app-shell) [class*="from-emerald-"],
+#root > div:not(.app-shell) [class*="from-teal-"],
+#root > div:not(.app-shell) [class*="from-amber-"],
+#root > div:not(.app-shell) [class*="from-orange-"] {
+  background-color: #e5e5e5 !important;
+  color: #171717 !important;
+}
+#root > div:not(.app-shell) [class*="text-blue-"],
+#root > div:not(.app-shell) [class*="text-sky-"],
+#root > div:not(.app-shell) [class*="text-indigo-"],
+#root > div:not(.app-shell) [class*="text-violet-"],
+#root > div:not(.app-shell) [class*="text-purple-"],
+#root > div:not(.app-shell) [class*="text-fuchsia-"],
+#root > div:not(.app-shell) [class*="text-emerald-"],
+#root > div:not(.app-shell) [class*="text-teal-"],
+#root > div:not(.app-shell) [class*="text-amber-"],
+#root > div:not(.app-shell) [class*="text-orange-"] { color: #333 !important; }
+
+html:not(.dark) .app-main [class*="bg-blue-"],
+html:not(.dark) .app-main [class*="bg-indigo-"],
+html:not(.dark) .app-main [class*="bg-violet-"],
+html:not(.dark) .app-main [class*="bg-purple-"],
+html:not(.dark) .app-main [class*="bg-fuchsia-"],
+html:not(.dark) .app-main [class*="bg-sky-"],
+html:not(.dark) .app-main [class*="bg-cyan-"],
+html:not(.dark) .app-main [class*="bg-teal-"] {
+  background-color: #eee !important;
+  background-image: none !important;
+  color: #171717 !important;
+  border-color: #d4d4d4 !important;
+}
+html.dark .app-main [class*="bg-blue-"],
+html.dark .app-main [class*="bg-indigo-"],
+html.dark .app-main [class*="bg-violet-"],
+html.dark .app-main [class*="bg-purple-"],
+html.dark .app-main [class*="bg-fuchsia-"],
+html.dark .app-main [class*="bg-sky-"],
+html.dark .app-main [class*="bg-cyan-"],
+html.dark .app-main [class*="bg-teal-"] {
+  background-color: #292929 !important;
+  background-image: none !important;
+  color: #f5f5f5 !important;
+  border-color: #444 !important;
+}
+html:not(.dark) .app-main [class*="text-blue-"],
+html:not(.dark) .app-main [class*="text-indigo-"],
+html:not(.dark) .app-main [class*="text-violet-"],
+html:not(.dark) .app-main [class*="text-purple-"],
+html:not(.dark) .app-main [class*="text-fuchsia-"],
+html:not(.dark) .app-main [class*="text-sky-"],
+html:not(.dark) .app-main [class*="text-cyan-"],
+html:not(.dark) .app-main [class*="text-teal-"] { color: #333 !important; }
+html.dark .app-main [class*="text-blue-"],
+html.dark .app-main [class*="text-indigo-"],
+html.dark .app-main [class*="text-violet-"],
+html.dark .app-main [class*="text-purple-"],
+html.dark .app-main [class*="text-fuchsia-"],
+html.dark .app-main [class*="text-sky-"],
+html.dark .app-main [class*="text-cyan-"],
+html.dark .app-main [class*="text-teal-"] { color: #ddd !important; }
+
+html:not(.dark) .app-main [class~="bg-blue-600"] [class~="text-white"],
+html:not(.dark) .app-main [class~="bg-blue-700"] [class~="text-white"] { color: #fff !important; }
+html.dark .app-main [class~="bg-blue-600"] [class~="text-white"],
+html.dark .app-main [class~="bg-blue-700"] [class~="text-white"] { color: #111 !important; }
