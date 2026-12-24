@@ -1,0 +1,1 @@
+import{d as s}from"./index-CFWTdv1J.js";async function u(r,e,a={}){try{await s.logsSeguridad.add({tipo:r,descripcion:e,usuarioId:a.usuarioId,usuarioNombre:a.usuarioNombre,detalles:a.detalles,puntoDeVentaId:a.puntoDeVentaId,fecha:new Date})}catch(o){console.warn("[logger] No se pudo registrar log:",o)}}export{u as r};

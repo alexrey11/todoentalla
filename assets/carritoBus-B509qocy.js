@@ -1,0 +1,1 @@
+const t="cc:agregar-al-carrito";function o(e){typeof window>"u"||window.dispatchEvent(new CustomEvent(t,{detail:e}))}function a(e){if(typeof window>"u")return()=>{};const r=i=>{const n=i.detail;Array.isArray(n)&&n.length>0&&e(n)};return window.addEventListener(t,r),()=>window.removeEventListener(t,r)}export{o as a,a as e};
