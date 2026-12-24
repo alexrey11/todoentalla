@@ -2037,13 +2037,23 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   return (
     <div className="pos-screen animate-fade-in">
-      <h1 className="sr-only">Nueva Venta</h1>
+      <div className="pos-heading flex items-center justify-between gap-3 mb-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400">Punto de venta</p>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">Nueva venta</h1>
+          <p className="text-xs sm:text-sm text-slate-400 truncate">{pdvActivo.nombre} <span className="text-emerald-400">· Caja abierta</span></p>
+        </div>
+        <div className="hidden sm:flex items-center gap-2 rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2 text-xs text-slate-300">
+          <ShoppingCart className="h-4 w-4 text-blue-400" />
+          <span>{totalItems} {totalItems === 1 ? 'artículo' : 'artículos'}</span>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 tablet:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] gap-3 pb-24 tablet:pb-0">
+      <div className="pos-layout grid grid-cols-1 tablet:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] gap-3 pb-24 tablet:pb-0">
         {/* Catálogo */}
         <div className="min-w-0">
           {/* Búsqueda y categorías siempre a mano */}
-          <div className="sticky -top-3 sm:-top-4 md:-top-6 z-20 bg-slate-950 py-2 space-y-2">
+          <div className="pos-catalog-toolbar sticky -top-3 sm:-top-4 md:-top-6 z-20 bg-slate-950/95 backdrop-blur-xl py-2 space-y-2">
             <div className="flex items-center gap-2 pl-[3.25rem] lg:pl-0">
               <div className="flex-1 min-w-0">
                 <Input
@@ -2098,7 +2108,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           )}
 
           {/* Cuadrícula: se adapta sola al ancho (teléfono, tablet, escritorio) */}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))] gap-2">
+          <div className="pos-product-grid grid grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))] gap-2.5">
             {productosFiltrados.map((producto) => {
               const precio = precioPara(producto);
               const stock = stockTotalProducto(producto);
@@ -2111,7 +2121,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 <div
                   key={producto.id}
                   className={cn(
-                    'pos-product-card relative flex flex-col overflow-hidden rounded-xl border bg-slate-800/90',
+                    'pos-product-card relative flex flex-col overflow-hidden rounded-2xl border bg-slate-800/90',
                     sinStock ? 'border-white/5 opacity-45' : enCarrito > 0 ? 'border-blue-500' : 'border-white/10'
                   )}
                 >
@@ -2195,7 +2205,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         </div>
 
         {/* Carrito desktop */}
-        <div className="hidden tablet:block sticky top-0 self-start min-w-0">
+        <div className="pos-cart-column hidden tablet:block sticky top-0 self-start min-w-0">
           <Card padding="sm" className="flex flex-col h-[calc(100dvh-1.5rem)] lg:h-[calc(100dvh-3rem)] bg-slate-900/95 border-white/10">
             <div className="flex items-center justify-between p-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
