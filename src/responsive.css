@@ -1681,3 +1681,191 @@
     padding-left: 3.6rem;
   }
 }
+
+
+/* ===== Todo en Talla · sistema visual monocromático global =====
+   Unifica todas las pantallas en blanco, negro y grises.
+   Los colores semánticos de éxito, alerta y error se conservan. */
+html:not(.dark) body { background: #f5f5f5 !important; color: #171717; }
+html.dark body { background: #090909 !important; color: #f5f5f5; }
+
+html:not(.dark) .app-shell,
+html:not(.dark) .app-shell-content,
+html:not(.dark) .app-main {
+  background: #f5f5f5 !important;
+  color: #171717 !important;
+}
+html.dark .app-shell,
+html.dark .app-shell-content,
+html.dark .app-main {
+  background: #090909 !important;
+  color: #f5f5f5 !important;
+}
+
+/* Navegación y cabeceras */
+html:not(.dark) .app-sidebar,
+html:not(.dark) .app-sidebar-panel {
+  background: #171717 !important;
+  border-color: #333 !important;
+}
+html:not(.dark) .app-sidebar-link[aria-current="page"] {
+  background: #fff !important;
+  border-color: #fff !important;
+  color: #111 !important;
+  box-shadow: inset 3px 0 0 #111 !important;
+}
+html:not(.dark) .app-sidebar-link[aria-current="page"] svg { color: #111 !important; }
+html:not(.dark) .app-sidebar-brand [class*="bg-blue-600"] { background: #fff !important; color: #111 !important; }
+html.dark .app-sidebar,
+html.dark .app-sidebar-panel {
+  background: #050505 !important;
+  border-color: #303030 !important;
+}
+html.dark .app-sidebar-link[aria-current="page"] {
+  background: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+  color: #111 !important;
+  box-shadow: inset 3px 0 0 #111 !important;
+}
+html.dark .app-sidebar-link[aria-current="page"] svg { color: #111 !important; }
+html.dark .app-sidebar-brand [class*="bg-blue-600"] { background: #f5f5f5 !important; color: #111 !important; }
+.app-page-header { border-color: #d4d4d4 !important; }
+html.dark .app-page-header { border-color: #333 !important; }
+
+/* Superficies, tarjetas y formularios en todas las páginas */
+html:not(.dark) .app-main [class~="bg-slate-950"],
+html:not(.dark) .app-main [class~="bg-slate-900"],
+html:not(.dark) .app-main [class~="bg-slate-800"],
+html:not(.dark) .app-main [class~="bg-gray-900"],
+html:not(.dark) .app-main [class~="bg-gray-800"] {
+  background-color: #fff !important;
+}
+html:not(.dark) .app-main [class~="text-white"],
+html:not(.dark) .app-main [class~="text-slate-100"],
+html:not(.dark) .app-main [class~="text-slate-200"],
+html:not(.dark) .app-main [class~="text-gray-100"] { color: #171717 !important; }
+html:not(.dark) .app-main [class~="text-slate-300"],
+html:not(.dark) .app-main [class~="text-slate-400"],
+html:not(.dark) .app-main [class~="text-slate-500"],
+html:not(.dark) .app-main [class~="text-gray-400"],
+html:not(.dark) .app-main [class~="text-gray-500"] { color: #666 !important; }
+html:not(.dark) .app-main [class*="border-white/"],
+html:not(.dark) .app-main [class~="border-slate-700"],
+html:not(.dark) .app-main [class~="border-slate-800"],
+html:not(.dark) .app-main [class~="border-gray-700"] { border-color: #e5e5e5 !important; }
+html:not(.dark) .app-main input:not([type="checkbox"]):not([type="radio"]),
+html:not(.dark) .app-main select,
+html:not(.dark) .app-main textarea {
+  background-color: #fff !important;
+  color: #171717 !important;
+  border-color: #d4d4d4 !important;
+}
+html:not(.dark) .app-main input::placeholder,
+html:not(.dark) .app-main textarea::placeholder { color: #888 !important; }
+
+/* Primarios negros; el blanco se reserva para el texto sobre negro. */
+html:not(.dark) .app-main [class~="bg-blue-600"],
+html:not(.dark) .app-main [class~="bg-blue-700"] {
+  background: #171717 !important;
+  border-color: #171717 !important;
+  color: #fff !important;
+}
+html:not(.dark) .app-main [class~="text-blue-400"],
+html:not(.dark) .app-main [class~="text-blue-500"],
+html:not(.dark) .app-main [class~="text-blue-600"],
+html:not(.dark) .app-main [class~="text-indigo-500"] { color: #333 !important; }
+
+/* Tema oscuro: carbón, negro y blanco, sin fondos azulados. */
+html.dark .app-main [class~="bg-slate-950"],
+html.dark .app-main [class~="bg-slate-900"],
+html.dark .app-main [class~="bg-slate-800"],
+html.dark .app-main [class~="bg-gray-900"],
+html.dark .app-main [class~="bg-gray-800"] { background-color: #1c1c1c !important; }
+html.dark .app-main [class~="text-white"],
+html.dark .app-main [class~="text-slate-100"],
+html.dark .app-main [class~="text-slate-200"],
+html.dark .app-main [class~="text-gray-100"] { color: #f5f5f5 !important; }
+html.dark .app-main [class~="text-slate-300"],
+html.dark .app-main [class~="text-slate-400"],
+html.dark .app-main [class~="text-slate-500"],
+html.dark .app-main [class~="text-gray-400"],
+html.dark .app-main [class~="text-gray-500"] { color: #aaa !important; }
+html.dark .app-main [class*="border-white/"],
+html.dark .app-main [class~="border-slate-700"],
+html.dark .app-main [class~="border-slate-800"],
+html.dark .app-main [class~="border-gray-700"] { border-color: #383838 !important; }
+html.dark .app-main input:not([type="checkbox"]):not([type="radio"]),
+html.dark .app-main select,
+html.dark .app-main textarea {
+  background-color: #111 !important;
+  color: #f5f5f5 !important;
+  border-color: #444 !important;
+}
+html.dark .app-main input::placeholder,
+html.dark .app-main textarea::placeholder { color: #888 !important; }
+html.dark .app-main [class~="bg-blue-600"],
+html.dark .app-main [class~="bg-blue-700"] {
+  background: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+  color: #111 !important;
+}
+html.dark .app-main [class~="text-blue-400"],
+html.dark .app-main [class~="text-blue-500"],
+html.dark .app-main [class~="text-blue-600"],
+html.dark .app-main [class~="text-indigo-500"] { color: #ddd !important; }
+
+/* Diálogos, tablas y superficies flotantes */
+html:not(.dark) .app-shell [role="dialog"] { background: #fff !important; color: #171717 !important; border-color: #ddd !important; }
+html.dark .app-shell [role="dialog"] { background: #171717 !important; color: #f5f5f5 !important; border-color: #383838 !important; }
+html:not(.dark) .app-main table thead { background: #eee !important; color: #171717 !important; }
+html.dark .app-main table thead { background: #242424 !important; color: #f5f5f5 !important; }
+html:not(.dark) .app-main table tbody tr { border-color: #e5e5e5 !important; }
+html.dark .app-main table tbody tr { border-color: #383838 !important; }
+
+/* Nueva Venta mantiene jerarquía visual y controles táctiles, ahora en escala neutra. */
+html:not(.dark) .pos-screen .pos-heading,
+html:not(.dark) .pos-screen .pos-catalog-toolbar,
+html:not(.dark) .pos-screen .pos-product-card,
+html:not(.dark) .pos-screen .pos-cart-column > div {
+  background: #fff !important;
+  border-color: #dedede !important;
+}
+html:not(.dark) .pos-screen .pos-cart-header,
+html:not(.dark) .pos-screen .pos-cart-total,
+html:not(.dark) .pos-screen .pos-cart-pay {
+  background: #171717 !important;
+  color: #fff !important;
+}
+html:not(.dark) .pos-screen .pos-cart-header *,
+html:not(.dark) .pos-screen .pos-cart-total *,
+html:not(.dark) .pos-screen .pos-cart-pay * { color: #fff !important; }
+html:not(.dark) .pos-screen .pos-heading h1,
+html:not(.dark) .pos-screen .pos-product-card .text-white,
+html:not(.dark) .pos-screen .pos-cart-item-head p:first-child { color: #171717 !important; }
+html:not(.dark) .pos-screen .pos-product-media { background: #f1f1f1 !important; }
+html.dark .pos-screen .pos-heading,
+html.dark .pos-screen .pos-catalog-toolbar,
+html.dark .pos-screen .pos-product-card,
+html.dark .pos-screen .pos-cart-column > div { background: #171717 !important; border-color: #383838 !important; }
+html.dark .pos-screen .pos-cart-header,
+html.dark .pos-screen .pos-cart-total,
+html.dark .pos-screen .pos-cart-pay { background: #f5f5f5 !important; color: #111 !important; }
+html.dark .pos-screen .pos-cart-header *,
+html.dark .pos-screen .pos-cart-total *,
+html.dark .pos-screen .pos-cart-pay * { color: #111 !important; }
+html.dark .pos-screen .pos-heading h1,
+html.dark .pos-screen .pos-product-card .text-white,
+html.dark .pos-screen .pos-cart-item-head p:first-child { color: #f5f5f5 !important; }
+html.dark .pos-screen .pos-product-media { background: #242424 !important; }
+
+.app-main :is(button, a, input, select, textarea) { transition-property: color, background-color, border-color, box-shadow; }
+.app-main :is(button, a):focus-visible,
+.app-sidebar :is(button, a):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .app-main { padding-inline: max(.75rem, env(safe-area-inset-left)) !important; }
+  .app-main .app-page-header { gap: .75rem; }
+  .app-main .app-page-header h1 { font-size: 1.25rem; line-height: 1.35; }
+}
