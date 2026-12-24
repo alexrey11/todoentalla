@@ -1,0 +1,108 @@
+/* Visual polish pass — fixes theme leaks without changing POS behavior. */
+
+/* Sidebar: inactive links must remain readable in the monochrome navigation. */
+.app-sidebar-link:not([aria-current="page"]) {
+  color: #d4d4d4 !important;
+}
+.app-sidebar-link:not([aria-current="page"]) svg {
+  color: #a3a3a3 !important;
+}
+.app-sidebar-link:not([aria-current="page"]):hover {
+  color: #fff !important;
+  background: rgba(255,255,255,.08) !important;
+}
+html.dark .app-sidebar-link:not([aria-current="page"]) {
+  color: #d4d4d4 !important;
+}
+html.dark .app-sidebar-link:not([aria-current="page"]) svg {
+  color: #a3a3a3 !important;
+}
+
+/* Keep every POS surface inside the active theme, including nested utility classes. */
+html.dark .pos-screen .pos-cart-column [class~="bg-white"],
+html.dark .pos-screen .pos-cart-column [class~="bg-gray-50"],
+html.dark .pos-screen .pos-cart-column [class~="bg-slate-50"],
+html.dark .pos-screen .pos-cart-column [class~="bg-slate-100"] {
+  background-color: #242424 !important;
+  color: #f5f5f5 !important;
+}
+html.dark .pos-screen .pos-cart-column [class~="bg-white"] :is(h1,h2,h3,p,span,label,strong,small) {
+  color: inherit;
+}
+html.dark .pos-screen .pos-cart-column [class~="bg-white"] svg {
+  color: currentColor;
+}
+html.dark .pos-screen .pos-cart-column .pos-cart-header,
+html.dark .pos-screen .pos-cart-column .pos-cart-footer {
+  background: #1c1c1c !important;
+  border-color: #383838 !important;
+  color: #f5f5f5 !important;
+}
+html.dark .pos-screen .pos-cart-column .pos-cart-total {
+  background: #f5f5f5 !important;
+  color: #111 !important;
+}
+html.dark .pos-screen .pos-cart-column .pos-cart-total * {
+  color: #111 !important;
+}
+html.dark .pos-screen .pos-cart-column .pos-cart-pay {
+  background: #f5f5f5 !important;
+  color: #111 !important;
+}
+html.dark .pos-screen .pos-cart-column .pos-cart-pay * {
+  color: #111 !important;
+}
+
+/* Modal/form surfaces: prevent white utility backgrounds leaking into dark mode. */
+html.dark .app-shell [role="dialog"] [class~="bg-white"],
+html.dark .app-shell [role="dialog"] [class~="bg-gray-50"],
+html.dark .app-shell [role="dialog"] [class~="bg-slate-50"],
+html.dark .app-shell [role="dialog"] [class~="bg-slate-100"] {
+  background-color: #202020 !important;
+  color: #f5f5f5 !important;
+}
+html.dark .app-shell [role="dialog"] [class~="text-gray-900"],
+html.dark .app-shell [role="dialog"] [class~="text-slate-900"],
+html.dark .app-shell [role="dialog"] [class~="text-black"] {
+  color: #f5f5f5 !important;
+}
+
+/* Light theme: muted/secondary labels remain legible on neutral cards. */
+html:not(.dark) .app-main :is(.text-slate-400,.text-slate-500,.text-gray-400,.text-gray-500) {
+  color: #666 !important;
+}
+html:not(.dark) .app-main :is(input,select,textarea):disabled {
+  background: #f1f1f1 !important;
+  color: #666 !important;
+  border-color: #d4d4d4 !important;
+  opacity: 1;
+}
+html.dark .app-main :is(input,select,textarea):disabled {
+  background: #242424 !important;
+  color: #aaa !important;
+  border-color: #444 !important;
+  opacity: 1;
+}
+
+/* Checkout buttons keep their distinct payment meaning and clear contrast. */
+.pos-screen .pos-cart-column button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(.15);
+}
+.pos-screen :is(input,select,button):focus-visible {
+  outline: 2px solid #737373;
+  outline-offset: 2px;
+}
+html.dark .pos-screen :is(input,select,button):focus-visible {
+  outline-color: #d4d4d4;
+}
+
+/* Avoid accidental horizontal clipping in the cash-counting and migration panels. */
+.app-main :is([data-horizontal-scroll],.overflow-x-auto) {
+  scrollbar-gutter: stable;
+}
+@media (max-width: 767px) {
+  .app-main :is([data-horizontal-scroll],.overflow-x-auto) {
+    max-width: 100%;
+  }
+}
