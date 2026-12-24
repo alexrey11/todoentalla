@@ -521,43 +521,46 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
 
   const borrarDatosNegocio = async () => {
     try {
-      try {
-        await Filesystem.rmdir({
-          path: 'backups',
-          directory: Directory.Data,
-          recursive: true,
-        }).catch(() => { /* no existía */ });
+      // Conservar usuarios, licencias, preferencias, PDV, unidades y auditoría.
+      // El resto de tablas contiene datos operativos del negocio.
+      const tablasConservadas = new Set([
+        'usuarios', 'licencias', 'config', 'logsSeguridad',
+        'puntosDeVenta', 'unidadesMedida',
+      ]);
+      const tablasNegocio = db.tables.filter((tabla) => !tablasConservadas.has(tabla.name));
 
-        await Filesystem.rmdir({
-          path: 'backups',
-          directory: Directory.Documents,
-          recursive: true,
-        }).catch(() => { /* no existía */ });
+      // Borrado atómico: si una tabla falla, Dexie revierte toda la operación.
+      await db.transaction('rw', tablasNegocio, async () => {
+        for (const tabla of tablasNegocio) {
+          await tabla.clear();
+        }
+      });
+
+      // El estado de caja vive en localStorage y no forma parte de las tablas.
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const clave = localStorage.key(i);
+          if (clave?.startsWith('cc.caja-estado.')) localStorage.removeItem(clave);
+        }
+        localStorage.removeItem('cc.last-auto-backup');
+      } catch (e) {
+        console.warn('[borrar-datos] No se pudo limpiar el estado local de caja:', e);
+      }
+
+      // Borrar las copias solo después de que la limpieza de la base haya terminado.
+      try {
+        await Filesystem.rmdir({ path: 'backups', directory: Directory.Data, recursive: true }).catch(() => { /* no existía */ });
+        await Filesystem.rmdir({ path: 'backups', directory: Directory.Documents, recursive: true }).catch(() => { /* no existía */ });
       } catch (e) {
         console.warn('[borrar-datos] No se pudieron limpiar backups:', e);
       }
-
-      try {
-        localStorage.removeItem('cc.last-auto-backup');
-      } catch { /* noop */ }
-
-      await db.categorias.clear();
-      await db.productos.clear();
-      await db.ventas.clear();
-      await db.clientes.clear();
-      await db.tasasCambio.clear();
-      await db.movimientosInventario.clear();
-      await db.cierres.clear();
-      await db.devoluciones.clear();
-      await db.compras.clear();
-      await db.gastos.clear();
 
       await registrarLog('datos_borrados', 'Datos de negocio borrados', {
         usuarioId: usuarioActual.id,
         usuarioNombre: usuarioActual.nombre,
       });
 
-      alert('✅ Datos de negocio borrados (incluidos backups). Recargando…');
+      alert('✅ Datos de negocio borrados (incluidos backups). Usuarios, licencia, puntos de venta y auditoría conservados. Recargando…');
       window.location.reload();
     } catch (e: unknown) {
       alert(`❌ Error: ${(e instanceof Error ? e.message : String(e))}`);
