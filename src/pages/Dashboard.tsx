@@ -300,7 +300,7 @@ export function Dashboard() {
 
   if (cargando) {
     return (
-      <div className="animate-fade-in">
+      <div className="app-dashboard animate-fade-in">
         <PageHeader title="Dashboard" subtitle="Cargando datos…" />
         <Card className="mt-4">
           <div className="flex items-center justify-center py-12">
@@ -432,7 +432,7 @@ export function Dashboard() {
                     border: { color: 'rgba(255,255,255,0.05)' },
                   },
                   y: {
-                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    grid: { color: '#edf1f7' },
                     ticks: {
                       color: '#64748b',
                       font: { size: 11 },
@@ -466,7 +466,7 @@ export function Dashboard() {
                       metodosPago.fiado,
                     ],
                     backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#ef4444'],
-                    borderColor: '#0f172a',
+                    borderColor: '#ffffff',
                     borderWidth: 2,
                     hoverOffset: 4,
                   },
