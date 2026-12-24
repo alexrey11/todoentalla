@@ -1669,16 +1669,11 @@
 .dark .app-shell [role="dialog"] h3 { color: #f1f5fb; }
 
 
-/* Nueva venta móvil: reservar una franja para el botón hamburguesa.
-   El logo queda debajo del control y nunca recibe una capa encima. */
-@media (max-width: 767px) {
-  .pos-screen {
-    padding-top: 3.45rem;
-  }
+/* Nueva venta móvil/tablet: reservar el área del menú dentro del encabezado,
+   sin añadir una franja vertical que desplace el catálogo. */
+@media (max-width: 1023px) {
   .pos-screen .pos-reference-topbar {
-    margin-top: 0;
-  }
-  .pos-screen .pos-reference-brand {
-    padding-left: .15rem;
+    box-sizing: border-box;
+    padding-left: 3.6rem;
   }
 }
