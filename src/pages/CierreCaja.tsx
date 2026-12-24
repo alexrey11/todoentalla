@@ -115,9 +115,15 @@ export function CierreCaja({ usuarioActual }: { usuarioActual: Usuario }) {
         const fechaVenta = new Date(venta.fecha);
         return fechaVenta >= inicioHoy && fechaVenta < finHoy;
       });
-      const ventasEfectivoDelDia = ventasDelDia.reduce((total, venta) =>
-        total + (venta.metodosPago ?? []).filter((pago) => pago.tipo === 'efectivo').reduce((suma, pago) => suma + pago.montoEnCUP, 0), 0
-      );
+      // Solo las ventas completadas forman parte del efectivo esperado.
+      // Las canceladas, devueltas o fallidas no deben inflar el arqueo.
+      const ventasEfectivoDelDia = ventasDelDia
+        .filter((venta) => venta.estado === 'completada')
+        .reduce((total, venta) =>
+          total + (venta.metodosPago ?? [])
+            .filter((pago) => pago.tipo === 'efectivo')
+            .reduce((suma, pago) => suma + pago.montoEnCUP, 0), 0
+        );
       setVentasEfectivoDia(ventasEfectivoDelDia);
       const ventasHoy = ventasDelDia.filter((venta) => venta.estado === 'completada');
 
