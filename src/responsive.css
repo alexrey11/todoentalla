@@ -1948,3 +1948,198 @@ html:not(.dark) .app-main [class~="bg-blue-600"] [class~="text-white"],
 html:not(.dark) .app-main [class~="bg-blue-700"] [class~="text-white"] { color: #fff !important; }
 html.dark .app-main [class~="bg-blue-600"] [class~="text-white"],
 html.dark .app-main [class~="bg-blue-700"] [class~="text-white"] { color: #111 !important; }
+
+
+/* ===== Nueva Venta responsive rebuild: phone, compact tablet and desktop ===== */
+.pos-screen,
+.pos-screen * { box-sizing: border-box; }
+.pos-screen { width: 100%; max-width: 100%; min-width: 0; }
+.pos-screen .pos-reference-topbar { min-width: 0; }
+.pos-screen .pos-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  min-width: 0;
+}
+.pos-screen .pos-layout > *,
+.pos-screen .pos-product-grid > *,
+.pos-screen .pos-cart-column { min-width: 0; }
+.pos-screen .pos-catalog-toolbar { min-width: 0; }
+.pos-screen .pos-catalog-toolbar > div:first-child { min-width: 0; }
+.pos-screen .pos-catalog-toolbar input { width: 100%; min-width: 0; }
+.pos-screen .pos-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: .75rem;
+}
+.pos-screen .pos-product-card { min-width: 0; }
+.pos-screen .pos-product-card > button:first-child { min-width: 0; }
+.pos-screen .pos-cart-column > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: auto;
+  min-height: 22rem;
+  max-height: none;
+}
+.pos-screen .pos-cart-column .pos-cart-footer { margin-top: auto; }
+.pos-screen .pos-cart-column .pos-cart-pay { min-height: 3.25rem; }
+.pos-screen .pos-cart-header { flex-wrap: wrap; gap: .5rem; }
+
+/* A single search result uses the available row instead of looking lost in a grid. */
+.pos-screen .pos-product-grid:has(> .pos-product-card:only-child) > .pos-product-card {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 23rem;
+}
+.pos-screen .pos-product-grid:has(> .pos-product-card:only-child) > .pos-product-card > button:first-child {
+  flex-direction: row;
+  align-items: stretch;
+  min-height: 7.25rem;
+}
+.pos-screen .pos-product-grid:has(> .pos-product-card:only-child) .pos-product-media {
+  width: 7.25rem;
+  min-width: 7.25rem;
+  height: 7.25rem;
+  aspect-ratio: auto;
+  flex: 0 0 7.25rem;
+}
+.pos-screen .pos-product-grid:has(> .pos-product-card:only-child) .pos-product-card > button:first-child > span:last-child {
+  justify-content: center;
+  padding: .75rem;
+}
+.pos-screen .pos-product-grid:has(> .pos-product-card:only-child) .pos-product-card > button:first-child > span:last-child > span:first-child {
+  min-height: 0;
+}
+
+/* Phone: one-column workspace, compact identity bar and a persistent cart handle. */
+@media (max-width: 767px) {
+  .pos-screen { padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
+  .pos-screen .pos-reference-topbar {
+    min-height: 3.5rem;
+    margin: -.15rem 0 .75rem;
+    padding: .45rem .75rem .45rem 3.5rem;
+    border-radius: .85rem;
+    gap: .5rem;
+  }
+  .pos-screen .pos-reference-brand { flex: 1 1 auto; gap: .55rem; }
+  .pos-screen .pos-reference-brand-mark { width: 2.25rem; height: 2.25rem; border-radius: .7rem; }
+  .pos-screen .pos-reference-brand strong { font-size: .82rem; }
+  .pos-screen .pos-reference-brand small { font-size: .64rem; }
+  .pos-screen .pos-reference-location,
+  .pos-screen .pos-reference-user { display: none; }
+  .pos-screen .pos-heading {
+    margin-bottom: .75rem;
+    padding: .8rem .9rem;
+    border-radius: .9rem;
+  }
+  .pos-screen .pos-heading h1 { font-size: 1.2rem !important; line-height: 1.25; }
+  .pos-screen .pos-heading p { overflow: hidden; text-overflow: ellipsis; }
+  .pos-screen .pos-layout { grid-template-columns: minmax(0, 1fr); gap: .9rem; padding-bottom: 0; }
+  .pos-screen .pos-catalog-section-title { margin: .1rem 0 .5rem; }
+  .pos-screen .pos-catalog-toolbar {
+    position: relative;
+    top: auto;
+    z-index: 5;
+    margin: 0 0 .7rem;
+    padding: .6rem;
+    border-radius: .85rem;
+  }
+  .pos-screen .pos-catalog-toolbar > div:first-child { padding-left: 0 !important; }
+  .pos-screen .pos-catalog-toolbar > div:first-child > div { flex: 1 1 auto; }
+  .pos-screen .pos-catalog-toolbar > div:first-child button { width: 2.75rem; min-width: 2.75rem; }
+  .pos-screen .pos-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .pos-screen .pos-product-card { border-radius: .85rem !important; }
+  .pos-screen .pos-product-media { aspect-ratio: 1 / 1; }
+  .pos-screen .pos-product-card .text-sm { overflow-wrap: anywhere; }
+  .pos-screen .pos-cart-column { display: none !important; }
+
+  .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 {
+    z-index: 45;
+    padding-top: .45rem;
+    border-top: 1px solid #dedede;
+    background: rgba(255,255,255,.97) !important;
+    color: #171717 !important;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 -8px 24px rgba(0,0,0,.1);
+  }
+  .dark .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 {
+    border-color: #383838;
+    background: rgba(17,17,17,.97) !important;
+    color: #f5f5f5 !important;
+    box-shadow: 0 -8px 24px rgba(0,0,0,.35);
+  }
+  .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 > div { padding: .45rem .85rem; }
+  .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 button:first-child { min-height: 3rem; }
+  .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 button:first-child p:last-child {
+    color: #171717 !important;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+  .dark .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 button:first-child p:last-child { color: #f5f5f5 !important; }
+  .pos-screen > div.fixed.inset-x-0.bottom-0.z-40 button:disabled { opacity: .45; }
+  .pos-screen [role="dialog"][aria-label="Carrito de venta"] > div:last-child {
+    max-height: 92dvh;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pos-screen [role="dialog"][aria-label="Carrito de venta"] .pos-cart-footer {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+  }
+  .pos-screen .pos-product-grid:has(> .pos-product-card:only-child) > .pos-product-card {
+    max-width: 100%;
+  }
+  .pos-screen .pos-product-grid:has(> .pos-product-card:only-child) > .pos-product-card > button:first-child {
+    min-height: 6.5rem;
+  }
+  .pos-screen .pos-product-grid:has(> .pos-product-card:only-child) .pos-product-media {
+    width: 6.5rem;
+    min-width: 6.5rem;
+    height: 6.5rem;
+    flex-basis: 6.5rem;
+  }
+}
+
+/* Compact tablets: stack the cart under the catalog to avoid squeezed columns. */
+@media (min-width: 768px) and (max-width: 900px) {
+  .pos-screen .pos-reference-topbar { gap: .5rem; padding-inline: .75rem; }
+  .pos-screen .pos-reference-location { padding: .45rem .55rem; }
+  .pos-screen .pos-reference-user { gap: .4rem; }
+  .pos-screen .pos-reference-user small,
+  .pos-screen .pos-reference-cash { display: none; }
+  .pos-screen .pos-layout { grid-template-columns: minmax(0, 1fr); }
+  .pos-screen .pos-cart-column { position: static !important; }
+  .pos-screen .pos-cart-column > div {
+    height: auto !important;
+    min-height: 22rem;
+    max-height: none;
+  }
+  .pos-screen .pos-product-grid { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+}
+
+/* Standard tablet and laptop: reserve a real checkout column. */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    gap: .9rem;
+  }
+  .pos-screen .pos-cart-column { position: sticky; top: .5rem; }
+  .pos-screen .pos-cart-column > div {
+    height: min(calc(100dvh - 8rem), 48rem) !important;
+    min-height: 25rem;
+  }
+  .pos-screen .pos-product-grid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .pos-screen .pos-layout { grid-template-columns: minmax(0, 1fr) minmax(21rem, 25rem); gap: 1.1rem; }
+}
+
+/* Keep payment controls inside the viewport on phones and small tablets. */
+@media (max-width: 900px) {
+  .pos-payment-screen { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .pos-payment-screen > .grid { grid-template-columns: minmax(0, 1fr); }
+  .pos-payment-screen > .grid > div { min-width: 0; }
+  .pos-payment-screen .fixed.inset-x-0.bottom-0 { padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+}
