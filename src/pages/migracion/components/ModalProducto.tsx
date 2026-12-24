@@ -276,25 +276,35 @@ export default function ModalProducto({
                                 />
                             </div>
                             <div>
-                                <label className={label}>Unidad de medida</label>
+                                <label className={label}>Unidad de medida / presentación</label>
                                 <input
                                     type="text"
                                     value={unidadMedida}
                                     onChange={(e) => setUnidadMedida(e.target.value)}
                                     className={input}
-                                    placeholder="Unidad, kg, litro…"
+                                    placeholder="Ej. lb, kg, unidad, litro, caja…"
                                     list="unidades-sugeridas"
+                                    aria-describedby="unidad-medida-ayuda"
                                 />
+                                <p id="unidad-medida-ayuda" className="mt-1 text-[11px] text-slate-400">
+                                    Elige cómo vendes este producto. Puedes escribir una unidad propia.
+                                </p>
                                 <datalist id="unidades-sugeridas">
-                                    <option value="Unidad" />
+                                    <option value="u" />
+                                    <option value="pz" />
+                                    <option value="doc" />
+                                    <option value="paq" />
+                                    <option value="cja" />
+                                    <option value="sco" />
                                     <option value="kg" />
                                     <option value="g" />
-                                    <option value="libra" />
-                                    <option value="litro" />
+                                    <option value="lb" />
+                                    <option value="oz" />
+                                    <option value="L" />
                                     <option value="ml" />
-                                    <option value="metro" />
-                                    <option value="caja" />
-                                    <option value="paquete" />
+                                    <option value="m" />
+                                    <option value="cm" />
+                                    <option value="mz" />
                                 </datalist>
                             </div>
                             <div>
