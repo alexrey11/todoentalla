@@ -1871,36 +1871,121 @@ html.dark .pos-screen .pos-product-media { background: #242424 !important; }
 }
 
 
-/* Extensión monocromática para bienvenida, activación y acceso (fuera del AppShell). */
-#root > div:not(.app-shell) [class*="bg-gradient"],
-#root > div:not(.app-shell)[class*="bg-gradient"] {
-  background-image: none !important;
-  background-color: #f5f5f5 !important;
+/* Auth screens: scoped neutral palette; never flatten text gradients globally. */
+.cc-welcome-screen,
+.cc-login-screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(.75rem, 3vw, 1.5rem);
+  background: #090909 !important;
+  color: #f5f5f5 !important;
 }
-#root > div:not(.app-shell) [class*="from-blue-"],
-#root > div:not(.app-shell) [class*="from-sky-"],
-#root > div:not(.app-shell) [class*="from-indigo-"],
-#root > div:not(.app-shell) [class*="from-violet-"],
-#root > div:not(.app-shell) [class*="from-purple-"],
-#root > div:not(.app-shell) [class*="from-fuchsia-"],
-#root > div:not(.app-shell) [class*="from-emerald-"],
-#root > div:not(.app-shell) [class*="from-teal-"],
-#root > div:not(.app-shell) [class*="from-amber-"],
-#root > div:not(.app-shell) [class*="from-orange-"] {
-  background-color: #e5e5e5 !important;
-  color: #171717 !important;
+.cc-welcome-screen > .cc-welcome-wrap,
+.cc-login-screen > .cc-login-wrap { width: 100%; max-width: 28rem; min-width: 0; }
+.cc-welcome-card,
+.cc-auth-card {
+  width: 100%;
+  max-height: calc(100svh - 1.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #343434 !important;
+  border-radius: 1.25rem;
+  background: #151515 !important;
+  color: #f5f5f5 !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.45);
+  scrollbar-width: thin;
 }
-#root > div:not(.app-shell) [class*="text-blue-"],
-#root > div:not(.app-shell) [class*="text-sky-"],
-#root > div:not(.app-shell) [class*="text-indigo-"],
-#root > div:not(.app-shell) [class*="text-violet-"],
-#root > div:not(.app-shell) [class*="text-purple-"],
-#root > div:not(.app-shell) [class*="text-fuchsia-"],
-#root > div:not(.app-shell) [class*="text-emerald-"],
-#root > div:not(.app-shell) [class*="text-teal-"],
-#root > div:not(.app-shell) [class*="text-amber-"],
-#root > div:not(.app-shell) [class*="text-orange-"] { color: #333 !important; }
-
+.cc-welcome-card { padding: clamp(1rem, 4vw, 2rem); }
+.cc-auth-card { padding: clamp(1rem, 4vw, 2rem); }
+.cc-brand-mark {
+  background: #f2f2f2 !important;
+  color: #111 !important;
+  border: 1px solid #fff !important;
+  box-shadow: 0 8px 22px rgba(255,255,255,.08) !important;
+}
+.cc-brand-mark svg { color: #111 !important; }
+.cc-brand-title {
+  background: none !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  letter-spacing: -.045em;
+}
+.cc-welcome-card p,
+.cc-auth-card p { color: #b8b8b8; }
+.cc-welcome-card .text-slate-100,
+.cc-auth-card .text-slate-100,
+.cc-auth-card .text-slate-200 { color: #f4f4f4 !important; }
+.cc-welcome-card .text-slate-400,
+.cc-auth-card .text-slate-400 { color: #aaa !important; }
+.cc-welcome-card .text-slate-500,
+.cc-auth-card .text-slate-500 { color: #929292 !important; }
+.cc-feature-card {
+  border-color: #373737 !important;
+  background: #202020 !important;
+  color: #f5f5f5 !important;
+}
+.cc-feature-card > span:last-child > span:first-child { color: #f5f5f5 !important; }
+.cc-feature-card > span:last-child > span:last-child { color: #aaa !important; }
+.cc-primary-button {
+  min-height: 3.5rem;
+  background: #f2f2f2 !important;
+  color: #111 !important;
+  box-shadow: 0 8px 24px rgba(255,255,255,.08) !important;
+}
+.cc-primary-button svg { color: #111 !important; }
+.cc-auth-card input {
+  background: #202020 !important;
+  border-color: #484848 !important;
+  color: #fff !important;
+}
+.cc-auth-card input::placeholder { color: #8d8d8d !important; }
+.cc-auth-card label { color: #bdbdbd !important; }
+.cc-auth-card .cc-onboarding-notice {
+  border-color: #414141 !important;
+  background: #202020 !important;
+}
+.cc-auth-card .cc-onboarding-notice p:first-child { color: #fff !important; }
+.cc-auth-card .cc-onboarding-notice p:last-child { color: #bdbdbd !important; }
+.cc-auth-card .cc-pin-cell { background: #202020 !important; border-color: #484848 !important; }
+.cc-auth-card .cc-create-account {
+  min-height: 3.25rem;
+  background: #f2f2f2 !important;
+  color: #111 !important;
+}
+.cc-auth-card .cc-create-account svg { color: #111 !important; }
+.cc-auth-card .cc-auth-footer { color: #929292 !important; }
+@media (max-width: 480px) {
+  .cc-welcome-screen,
+  .cc-login-screen { align-items: flex-start; padding: .65rem; }
+  .cc-welcome-card,
+  .cc-auth-card {
+    max-height: calc(100svh - 1.3rem);
+    border-radius: 1rem;
+    padding: 1rem;
+  }
+  .cc-welcome-card .cc-brand-mark,
+  .cc-auth-card .cc-brand-mark { width: 3.5rem; height: 3.5rem; }
+  .cc-welcome-card .cc-brand-mark svg,
+  .cc-auth-card .cc-brand-mark svg { width: 1.7rem; height: 1.7rem; }
+  .cc-welcome-card .cc-brand-title { font-size: 2.15rem; }
+  .cc-auth-card .cc-brand-title { font-size: 1.9rem; }
+  .cc-welcome-card .cc-feature-card { padding: .65rem; gap: .7rem; }
+  .cc-welcome-card .cc-feature-card > span:first-child { width: 2.5rem; height: 2.5rem; }
+  .cc-welcome-card .cc-feature-card > span:last-child > span:last-child { white-space: normal; }
+  .cc-auth-card .cc-onboarding-notice { margin-bottom: 1rem; }
+  .cc-auth-card .cc-auth-header { margin-bottom: 1.15rem; }
+}
+@media (min-width: 640px) {
+  .cc-welcome-card { padding: 2rem; }
+  .cc-auth-card { padding: 2rem; }
+}
+@media (max-height: 700px) {
+  .cc-welcome-screen,
+  .cc-login-screen { align-items: flex-start; }
+  .cc-welcome-card,
+  .cc-auth-card { max-height: calc(100svh - 1.5rem); }
+}
+ 
 html:not(.dark) .app-main [class*="bg-blue-"],
 html:not(.dark) .app-main [class*="bg-indigo-"],
 html:not(.dark) .app-main [class*="bg-violet-"],
