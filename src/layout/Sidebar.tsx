@@ -67,8 +67,8 @@ export function Sidebar({ activeId, onNavigate, userRol, userName, pdvNombre, on
   const widthClass = collapsed ? 'w-16' : 'w-64';
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-slate-950">
-      <div className={cn('flex h-14 shrink-0 items-center border-b border-white/10 px-3', collapsed ? 'justify-center' : 'justify-between')}>
+    <div className="app-sidebar-panel flex h-full flex-col bg-slate-950">
+      <div className={cn('app-sidebar-brand flex h-14 shrink-0 items-center border-b border-white/10 px-3', collapsed ? 'justify-center' : 'justify-between')}>
         {!collapsed && <div className="flex items-center gap-2.5 overflow-hidden"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600"><Store className="h-5 w-5 text-white" /></div><span className="truncate text-base font-semibold text-white">TodoenTalla</span></div>}
         {collapsed && <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600"><Store className="h-5 w-5 text-white" /></div>}
         <button type="button" onClick={toggleCollapsed} className="hidden min-h-11 min-w-11 items-center justify-center text-slate-500 transition-colors hover:text-slate-100 lg:flex" title={collapsed ? 'Expandir' : 'Colapsar'} aria-label={collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}>
@@ -86,7 +86,7 @@ export function Sidebar({ activeId, onNavigate, userRol, userName, pdvNombre, on
           <div className="space-y-0.5">{section.items.map((item: NavItem) => {
             const active = activeId === item.id;
             const Icon = item.icon;
-            return <button key={item.id} type="button" onClick={() => handleNavigate(item.id)} title={collapsed ? item.label : undefined} aria-current={active ? 'page' : undefined} className={cn('flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors', collapsed && 'justify-center px-0', active ? 'bg-white/5 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white')}>
+            return <button key={item.id} type="button" onClick={() => handleNavigate(item.id)} title={collapsed ? item.label : undefined} aria-current={active ? 'page' : undefined} className={cn('app-sidebar-link flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors', collapsed && 'justify-center px-0', active ? 'bg-white/5 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white')}>
               <Icon className="h-5 w-5 shrink-0" />{!collapsed && <span className="truncate">{item.label}</span>}
             </button>;
           })}</div>
@@ -107,6 +107,6 @@ export function Sidebar({ activeId, onNavigate, userRol, userName, pdvNombre, on
       <button type="button" className="fixed inset-0 z-40 cursor-default bg-black/60 lg:hidden" onClick={() => setMobileOpen(false)} aria-label="Cerrar menú" />
       <div id="mobile-navigation" className="fixed inset-y-0 left-0 z-50 w-[min(20rem,85vw)] shadow-2xl lg:hidden" role="dialog" aria-modal="true" aria-label="Menú de navegación">{sidebarContent}</div>
     </>}
-    <aside className={cn('relative z-20 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-white/10 transition-all duration-300 lg:flex', widthClass)}>{sidebarContent}</aside>
+    <aside className={cn('app-sidebar relative z-20 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-white/10 transition-all duration-300 lg:flex', widthClass)}>{sidebarContent}</aside>
   </>;
 }
