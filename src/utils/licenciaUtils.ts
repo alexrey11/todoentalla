@@ -76,13 +76,18 @@ function esCodigoHeredado(codigo: string): boolean {
 }
 
 /** Códigos nuevos incorporan el plan; los antiguos siguen siendo válidos. */
-export function generarCodigoLicencia(plan: 'mensual' | 'anual' = 'anual'): string {
-    const bytes = new Uint8Array(11);
-    try {
-        window.crypto.getRandomValues(bytes);
-    } catch {
-        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+function bytesAleatorios(longitud: number): Uint8Array {
+    const bytes = new Uint8Array(longitud);
+    const cripto = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+    if (cripto && typeof cripto.getRandomValues === 'function') {
+        cripto.getRandomValues(bytes);
+        return bytes;
     }
+    throw new Error('No hay generador aleatorio seguro disponible para crear la licencia.');
+}
+
+export function generarCodigoLicencia(plan: 'mensual' | 'anual' = 'anual'): string {
+    const bytes = bytesAleatorios(11);
 
     const marcador = plan === 'mensual' ? 'M' : 'A';
     let cuerpoPlano = marcador;

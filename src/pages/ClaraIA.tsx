@@ -1068,8 +1068,20 @@ function saludoSegunHora(): string {
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const formatear = (t: string) =>
-    escapar(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+
+/** Trocea el texto en partes seguras: sólo `**negrita**` y saltos de línea se interpretan. */
+const formatear = (t: string): { texto: string; negrita: boolean }[] => {
+    const partes: { texto: string; negrita: boolean }[] = [];
+    t.split('\n').forEach((linea, i) => {
+        if (i > 0) partes.push({ texto: '\n', negrita: false });
+        linea.split(/(\*\*[^*]+\*\*)/g).forEach((trozo) => {
+            if (!trozo) return;
+            const negrita = trozo.startsWith('**') && trozo.endsWith('**') && trozo.length > 4;
+            partes.push({ texto: negrita ? trozo.slice(2, -2) : trozo, negrita });
+        });
+    });
+    return partes;
+};
 
 // ── Contenido ──────────────────────────────────────────────────
 
@@ -2619,7 +2631,17 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
                                 </div>
                             )}
                             <div className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${m.de === 'bot' ? 'rounded-bl-sm bg-slate-800/80 text-gray-100' : 'ml-auto rounded-br-sm bg-gradient-to-br from-violet-600 to-indigo-700 font-semibold text-white'}`}>
-                                <div dangerouslySetInnerHTML={{ __html: formatear(m.texto) }} />
+                                <div>
+                                    {formatear(m.texto).map((parte, i) =>
+                                        parte.texto === '\n' ? (
+                                            <br key={i} />
+                                        ) : parte.negrita ? (
+                                            <strong key={i}>{parte.texto}</strong>
+                                        ) : (
+                                            <span key={i}>{parte.texto}</span>
+                                        )
+                                    )}
+                                </div>
                                 <div className={`mt-1 text-right text-[10px] ${m.de === 'bot' ? 'text-gray-500' : 'text-white/60'}`}>
                                     {m.hora}
                                 </div>
