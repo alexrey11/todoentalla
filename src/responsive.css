@@ -1332,3 +1332,158 @@
   .app-business-page .app-page-header { padding-top: .65rem; padding-bottom: .8rem; }
   .app-business-page .app-page-header h1 { font-size: 1.25rem !important; }
 }
+
+
+/* ===== Dark theme counterpart: preserve a true dark workspace ===== */
+.dark body,
+.dark #root { background: #080f1d; color: #e5edf8; }
+.dark .app-shell { background: #080f1d !important; color: #e5edf8; }
+.dark .app-main { background: #080f1d; }
+.dark .app-sidebar,
+.dark .app-sidebar-panel {
+  background: linear-gradient(180deg, #101b2d 0%, #0b1423 100%) !important;
+  border-color: #26364d !important;
+}
+.dark .app-sidebar-brand,
+.dark .app-sidebar-panel > div:last-child { border-color: #26364d !important; }
+.dark .app-sidebar-brand span { color: #f1f5fb !important; }
+.dark .app-sidebar nav > div > p { color: #8293ad !important; }
+.dark .app-sidebar-link { color: #b7c5d9 !important; }
+.dark .app-sidebar-link:hover { background: #1c2b42 !important; color: #ffffff !important; }
+.dark .app-sidebar-link[aria-current="page"] {
+  background: linear-gradient(105deg, #1759d6, #2877ed) !important;
+  color: #ffffff !important;
+}
+.dark .app-sidebar-link[aria-current="page"] svg { color: #ffffff !important; }
+.dark .app-sidebar-panel input {
+  background: #111e31 !important;
+  border-color: #30415a !important;
+  color: #e5edf8 !important;
+}
+.dark .app-sidebar-panel input::placeholder { color: #71839d !important; }
+.dark .app-theme-toggle {
+  border-color: #30415a !important;
+  background: #16243a !important;
+  color: #e1eafa !important;
+}
+.dark .app-theme-toggle:hover { background: #20334f !important; }
+.dark .app-dashboard,
+.dark .app-inventory,
+.dark .app-reports,
+.dark .app-business-page { color: #e5edf8 !important; }
+.dark .app-dashboard .app-page-header,
+.dark .app-inventory .app-page-header,
+.dark .app-reports .app-page-header,
+.dark .app-business-page .app-page-header { border-color: #26364d !important; }
+.dark .app-dashboard .app-page-header h1,
+.dark .app-inventory .app-page-header h1,
+.dark .app-reports .app-page-header h1,
+.dark .app-business-page .app-page-header h1 { color: #f1f5fb !important; }
+.dark .app-dashboard .app-page-header p,
+.dark .app-inventory .app-page-header p,
+.dark .app-reports .app-page-header p,
+.dark .app-business-page .app-page-header p { color: #94a7c1 !important; }
+.dark .app-dashboard [class~="bg-slate-900"],
+.dark .app-inventory [class~="bg-slate-900"],
+.dark .app-reports [class~="bg-slate-900"],
+.dark .app-business-page [class~="bg-slate-900"] {
+  background: #111d30 !important;
+  border-color: #293b55 !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,.16) !important;
+}
+.dark .app-dashboard [class~="bg-slate-800"],
+.dark .app-inventory [class~="bg-slate-800"],
+.dark .app-reports [class~="bg-slate-800"],
+.dark .app-business-page [class~="bg-slate-800"] {
+  background: #1a2a42 !important;
+  border-color: #30435f !important;
+}
+.dark .app-dashboard [class~="text-white"],
+.dark .app-inventory [class~="text-white"],
+.dark .app-reports [class~="text-white"],
+.dark .app-business-page [class~="text-white"],
+.dark .app-dashboard [class~="text-slate-100"],
+.dark .app-inventory [class~="text-slate-100"],
+.dark .app-reports [class~="text-slate-100"],
+.dark .app-business-page [class~="text-slate-100"] { color: #f1f5fb !important; }
+.dark .app-dashboard [class~="text-slate-300"],
+.dark .app-inventory [class~="text-slate-300"],
+.dark .app-reports [class~="text-slate-300"],
+.dark .app-business-page [class~="text-slate-300"] { color: #c1cee0 !important; }
+.dark .app-dashboard [class~="text-slate-400"],
+.dark .app-inventory [class~="text-slate-400"],
+.dark .app-reports [class~="text-slate-400"],
+.dark .app-business-page [class~="text-slate-400"] { color: #9aacc4 !important; }
+.dark .app-dashboard [class~="text-slate-500"],
+.dark .app-inventory [class~="text-slate-500"],
+.dark .app-reports [class~="text-slate-500"],
+.dark .app-business-page [class~="text-slate-500"] { color: #8194af !important; }
+.dark .app-dashboard [class~="border-white/10"],
+.dark .app-inventory [class~="border-white/10"],
+.dark .app-reports [class~="border-white/10"],
+.dark .app-business-page [class~="border-white/10"] { border-color: #293b55 !important; }
+.dark .app-dashboard [class*="bg-slate-800/"],
+.dark .app-inventory [class*="bg-slate-800/"],
+.dark .app-reports [class*="bg-slate-800/"],
+.dark .app-business-page [class*="bg-slate-800/"] {
+  background: #17263d !important;
+  border-color: #2a3d58 !important;
+}
+.dark .app-inventory input,
+.dark .app-inventory select,
+.dark .app-reports input,
+.dark .app-reports select,
+.dark .app-business-page input,
+.dark .app-business-page select,
+.dark .app-business-page textarea {
+  background: #101d30 !important;
+  border-color: #344762 !important;
+  color: #e5edf8 !important;
+}
+.dark .app-inventory input::placeholder,
+.dark .app-reports input::placeholder,
+.dark .app-business-page input::placeholder,
+.dark .app-business-page textarea::placeholder { color: #7f91aa !important; }
+.dark .app-inventory thead tr,
+.dark .app-reports thead tr { background: #17263d !important; }
+.dark .app-inventory thead th,
+.dark .app-reports thead th { color: #a9bad0 !important; }
+.dark .app-inventory tbody tr:hover,
+.dark .app-reports tbody tr:hover { background: #1a2b44 !important; }
+.dark .app-dashboard .app-page-header > div:first-child > div:first-child,
+.dark .app-inventory .app-page-header > div:first-child > div:first-child,
+.dark .app-reports .app-page-header > div:first-child > div:first-child,
+.dark .app-business-page .app-page-header > div:first-child > div:first-child {
+  border-color: #29466e !important;
+  background: #172e4d !important;
+  color: #8db9ff !important;
+}
+/* Dark palette for the point-of-sale screen and its controls. */
+.dark .pos-screen { color: #e5edf8; }
+.dark .pos-screen .pos-catalog-section-title strong { color: #f1f5fb; }
+.dark .pos-screen .pos-catalog-section-title span { color: #9aacc4; }
+.dark .pos-screen .pos-product-unit-price { color: #9aacc4; }
+.dark .pos-screen .pos-product-card,
+.dark .pos-screen .pos-cart-column > div {
+  background: #111d30 !important;
+  border-color: #293b55 !important;
+  color: #e5edf8 !important;
+}
+.dark .pos-screen .pos-product-card [class*="text-slate-900"],
+.dark .pos-screen .pos-product-card [class*="text-gray-900"] { color: #f1f5fb !important; }
+.dark .pos-screen .pos-product-card [class*="text-slate-500"],
+.dark .pos-screen .pos-product-card [class*="text-slate-600"] { color: #9aacc4 !important; }
+.dark .pos-screen .pos-cart-footer { background: #111d30 !important; }
+.dark .pos-screen .pos-cart-footer [class*="text-slate-400"] { color: #9aacc4 !important; }
+.dark .pos-screen .pos-cart-footer [class*="text-slate-100"] { color: #f1f5fb !important; }
+.dark .pos-screen .pos-cart-footer .pos-cart-adjustment { border-color: #293b55 !important; }
+.dark .pos-screen .pos-cart-total {
+  background: linear-gradient(105deg, #1248b9 0%, #1d63d6 100%) !important;
+}
+.dark .pos-screen .pos-cart-total span { color: #ffffff !important; }
+.dark .pos-screen .pos-cart-pay { color: #ffffff !important; }
+.dark .pos-screen input,
+.dark .pos-screen select { background: #101d30 !important; border-color: #344762 !important; color: #e5edf8 !important; }
+@media (max-width: 767px) {
+  .dark .app-sidebar-panel { box-shadow: 18px 0 48px rgba(0,0,0,.45); }
+}
