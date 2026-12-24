@@ -1039,3 +1039,53 @@
 @media (max-width: 767px) {
   .pos-screen .pos-cart-footer .pos-cart-total { margin-inline: -1rem; }
 }
+
+
+/* Match the reference's pale vertical navigation rail. */
+.app-sidebar,
+.app-sidebar-panel {
+  background: linear-gradient(180deg, #f0f4fc 0%, #e5ecf8 100%) !important;
+}
+.app-sidebar { border-color: #d5dfef !important; }
+.app-sidebar-brand {
+  border-color: #d5dfef !important;
+}
+.app-sidebar-brand > div:first-child > div,
+.app-sidebar-brand > div:first-child + div {
+  background: linear-gradient(145deg, #2563eb, #1748bd) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+.app-sidebar-brand span { color: #172b50 !important; }
+.app-sidebar nav > div > p { color: #71829e !important; }
+.app-sidebar-link {
+  border-color: transparent !important;
+  color: #23395d !important;
+}
+.app-sidebar-link:hover {
+  border-color: #d5e2f5 !important;
+  background: #e1eaf8 !important;
+  color: #123c86 !important;
+}
+.app-sidebar-link[aria-current="page"] {
+  border-color: #1d5ee8 !important;
+  background: linear-gradient(105deg, #1760ee, #2877f2) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 11px rgba(37, 99, 235, 0.2) !important;
+}
+.app-sidebar-link[aria-current="page"] svg { color: #ffffff !important; }
+.app-sidebar-panel > div:last-child {
+  border-color: #d5dfef !important;
+}
+.app-sidebar-panel > div:last-child p,
+.app-sidebar-panel > div:last-child span,
+.app-sidebar-panel > div:last-child svg { color: #526784 !important; }
+.app-sidebar-panel input {
+  border-color: #d5dfef !important;
+  background: #ffffff !important;
+  color: #172b50 !important;
+}
+.app-sidebar-panel input::placeholder { color: #8b9bb2 !important; }
+@media (max-width: 1023px) {
+  .app-sidebar-panel { box-shadow: 18px 0 48px rgba(20, 43, 80, 0.2); }
+}
