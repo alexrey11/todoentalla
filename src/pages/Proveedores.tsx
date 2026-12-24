@@ -164,7 +164,7 @@ export function Proveedores({ usuarioActual }: ProveedoresProps) {
 
   if (cargando) {
     return (
-      <div className="animate-fade-in">
+      <div className="app-business-page animate-fade-in">
         <PageHeader title="Proveedores" subtitle="Cargando…" icon={<Truck className="w-5 h-5" />} />
         <Card className="mt-4 flex items-center justify-center py-12">
           <div className="w-8 h-8 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-500" />
@@ -174,7 +174,7 @@ export function Proveedores({ usuarioActual }: ProveedoresProps) {
   }
 
   return (
-    <div className="animate-fade-in">
+    <div className="app-business-page animate-fade-in">
       <PageHeader
         title="Proveedores"
         subtitle="Gestiona los proveedores de tu negocio"
