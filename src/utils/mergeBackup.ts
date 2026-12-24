@@ -83,7 +83,7 @@ export async function mergeBackup(datos: Record<string, unknown>): Promise<Merge
             }
         });
 
-        report.stockAjustado = report.nuevos.productos ?? 0;
+        // Esta restauración no fusiona ni recalcula stock: conserva los registros del backup.
         return report;
     } catch (error: unknown) {
         report.nuevos = {};
