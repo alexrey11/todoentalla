@@ -1487,3 +1487,183 @@
 @media (max-width: 767px) {
   .dark .app-sidebar-panel { box-shadow: 18px 0 48px rgba(0,0,0,.45); }
 }
+
+
+/* ===== Consistencia visual final: carrito, unidades y temas ===== */
+.pos-screen {
+  --pos-line: #dce5f1;
+  --pos-muted: #64748b;
+  --pos-ink: #17243b;
+}
+.pos-screen .pos-cart-item {
+  color: var(--pos-ink);
+  border-color: #e8edf5 !important;
+}
+.pos-screen .pos-cart-item-head p:first-child { color: #17243b !important; }
+.pos-screen .pos-cart-item-head p:nth-child(3) { color: #64748b !important; }
+.pos-screen .pos-cart-quantity > button {
+  flex: 0 0 2.5rem;
+  border-radius: .7rem !important;
+}
+.pos-screen .pos-cart-quantity > button:nth-child(2) {
+  min-width: 4.25rem;
+  padding-inline: .35rem;
+  gap: .25rem;
+  white-space: nowrap;
+}
+.pos-screen .pos-cart-quantity > button:nth-child(2) span {
+  color: #64748b !important;
+  font-size: .68rem;
+  font-weight: 650;
+}
+.pos-screen .pos-product-unit-price { color: #64748b; }
+.pos-screen .pos-reference-topbar {
+  min-width: 0;
+}
+.pos-screen .pos-reference-location { max-width: 44%; }
+.pos-screen .pos-reference-user { min-width: 0; }
+.pos-screen .pos-cart-column,
+.pos-screen .pos-cart-column > div { min-width: 0; }
+.pos-screen input,
+.pos-screen select,
+.pos-screen button { font: inherit; }
+.pos-screen button:focus-visible,
+.app-shell button:focus-visible,
+.app-shell a:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .pos-screen .pos-reference-topbar {
+    min-height: 3.6rem;
+    margin: 0 0 .75rem;
+    padding: .55rem .7rem;
+    gap: .5rem;
+    border-radius: .85rem;
+  }
+  .pos-screen .pos-reference-brand { flex: 1 1 auto; gap: .45rem; }
+  .pos-screen .pos-reference-brand-mark { width: 2.15rem; height: 2.15rem; }
+  .pos-screen .pos-reference-brand strong { font-size: .78rem; }
+  .pos-screen .pos-reference-brand small { font-size: .62rem; }
+  .pos-screen .pos-reference-location { display: none; }
+  .pos-screen .pos-reference-user { flex: 0 1 auto; gap: .4rem; }
+  .pos-screen .pos-reference-user > span:nth-child(2) { max-width: 6.5rem; }
+  .pos-screen .pos-reference-user strong { font-size: .72rem; }
+  .pos-screen .pos-reference-user small { font-size: .61rem; }
+  .pos-screen .pos-reference-avatar { width: 2rem; height: 2rem; }
+  .pos-screen .pos-reference-cash { display: none; }
+  .pos-screen .pos-heading { margin-bottom: .65rem; }
+  .pos-screen .pos-cart-quantity > button {
+    flex-basis: 2.65rem;
+    min-height: 2.65rem;
+  }
+  .pos-screen .pos-cart-quantity > button:nth-child(2) { min-width: 4.5rem; }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .pos-screen .pos-reference-topbar { gap: .55rem; padding-inline: .8rem; }
+  .pos-screen .pos-reference-location { padding-inline: .55rem; }
+  .pos-screen .pos-reference-user { gap: .4rem; }
+  .pos-screen .pos-reference-cash { display: none; }
+}
+
+/* El tema oscuro tiene prioridad sobre las reglas claras heredadas del POS. */
+.dark .pos-screen {
+  --pos-line: #293b55;
+  --pos-muted: #9aacc4;
+  --pos-ink: #e5edf8;
+  color: #e5edf8 !important;
+}
+.dark .pos-screen .pos-heading {
+  border-color: #293b55 !important;
+  background: linear-gradient(110deg, #111d30, #17263d) !important;
+}
+.dark .pos-screen .pos-heading h1,
+.dark .pos-screen .pos-catalog-section-title strong { color: #f1f5fb !important; }
+.dark .pos-screen .pos-heading p,
+.dark .pos-screen .pos-catalog-section-title span { color: #9aacc4 !important; }
+.dark .pos-screen .pos-catalog-toolbar {
+  border-color: #293b55 !important;
+  background: rgba(17,29,48,.97) !important;
+}
+.dark .pos-screen .pos-catalog-toolbar button:not(.bg-blue-600) {
+  border-color: #344762 !important;
+  background: #17263d !important;
+  color: #c1cee0 !important;
+}
+.dark .pos-screen .pos-product-card {
+  border-color: #293b55 !important;
+  background: #111d30 !important;
+}
+.dark .pos-screen .pos-product-card > button:first-child { color: #e5edf8 !important; }
+.dark .pos-screen .pos-product-card .text-white,
+.dark .pos-screen .pos-product-card .text-slate-100 { color: #f1f5fb !important; }
+.dark .pos-screen .pos-product-card .text-slate-400,
+.dark .pos-screen .pos-product-card .text-slate-500 { color: #9aacc4 !important; }
+.dark .pos-screen .pos-product-media {
+  background: linear-gradient(145deg, #1a2a42, #142238) !important;
+}
+.dark .pos-screen .pos-cart-column > div {
+  border-color: #293b55 !important;
+  background: #111d30 !important;
+}
+.dark .pos-screen .pos-cart-item {
+  color: #e5edf8 !important;
+  border-color: #293b55 !important;
+  background: #111d30 !important;
+}
+.dark .pos-screen .pos-cart-item-head p:first-child,
+.dark .pos-screen .pos-cart-item .text-white,
+.dark .pos-screen .pos-cart-quantity > button:nth-child(2) {
+  color: #f1f5fb !important;
+}
+.dark .pos-screen .pos-cart-item-head p:nth-child(3),
+.dark .pos-screen .pos-cart-quantity > button:nth-child(2) span {
+  color: #9aacc4 !important;
+}
+.dark .pos-screen .pos-cart-quantity > button:first-child,
+.dark .pos-screen .pos-cart-quantity > button:last-child {
+  border-color: #344762 !important;
+  background: #1a2a42 !important;
+  color: #bfdbfe !important;
+}
+.dark .pos-screen .pos-cart-footer {
+  border-color: #293b55 !important;
+  background: #0e192b !important;
+}
+.dark .pos-screen .pos-cart-footer .pos-cart-total span:first-child { color: #d4deeb !important; }
+.dark .pos-screen .pos-cart-footer .pos-cart-total span:last-child { color: #93c5fd !important; }
+.dark .pos-screen .pos-cart-column input,
+.dark .pos-screen .pos-cart-column select,
+.dark .pos-screen input,
+.dark .pos-screen select {
+  border-color: #344762 !important;
+  background: #101d30 !important;
+  color: #e5edf8 !important;
+}
+.dark .pos-screen input::placeholder { color: #7f91aa !important; }
+.dark .pos-screen .pos-cart-column .py-12 { color: #9aacc4 !important; }
+.dark .pos-screen .pos-cart-column .py-12 p:first-of-type { color: #e5edf8 !important; }
+
+/* Ajustes visuales de formularios y catálogo de unidades de medida. */
+.app-shell input,
+.app-shell select,
+.app-shell textarea {
+  border-radius: .65rem;
+}
+.app-shell button { -webkit-tap-highlight-color: transparent; }
+.dark .app-shell [role="dialog"] {
+  border-color: #293b55 !important;
+  background: #111d30 !important;
+  color: #e5edf8;
+}
+.dark .app-shell [role="dialog"] input,
+.dark .app-shell [role="dialog"] select,
+.dark .app-shell [role="dialog"] textarea {
+  border-color: #344762 !important;
+  background: #101d30 !important;
+  color: #e5edf8 !important;
+}
+.dark .app-shell [role="dialog"] label,
+.dark .app-shell [role="dialog"] p { color: #c1cee0; }
+.dark .app-shell [role="dialog"] h2,
+.dark .app-shell [role="dialog"] h3 { color: #f1f5fb; }
