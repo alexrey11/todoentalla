@@ -267,3 +267,177 @@
     font-size: 0.925rem;
   }
 }
+
+
+/* ===== Todo en Talla · POS visual refresh (scoped to Nueva Venta) =====
+   Keep the application theme intact; give the high-frequency checkout screen
+   its own calm, bright workspace inspired by modern retail terminals. */
+.pos-screen {
+  color: #172033;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.pos-screen .pos-heading {
+  padding: 1rem 1.125rem;
+  margin-bottom: 0.875rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: linear-gradient(115deg, #ffffff 0%, #f5f8ff 100%);
+  box-shadow: 0 3px 14px rgba(15, 23, 42, 0.055);
+}
+
+.pos-screen .pos-heading h1 { color: #111c34 !important; }
+.pos-screen .pos-heading p { color: #64748b; }
+.pos-screen .pos-heading p:first-child { color: #2563eb; }
+.pos-screen .pos-heading p span { color: #059669 !important; }
+.pos-screen .pos-heading > div:last-child {
+  border-color: #dbe5f4 !important;
+  background: #eff6ff !important;
+  color: #334155 !important;
+}
+
+.pos-screen .pos-catalog-toolbar {
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: rgba(248, 250, 252, 0.97) !important;
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.045) !important;
+}
+
+.pos-screen .pos-catalog-toolbar input {
+  min-height: 2.875rem;
+  border: 1px solid #d7e0ed !important;
+  border-radius: 0.75rem !important;
+  background: #ffffff !important;
+  color: #172033 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+}
+.pos-screen .pos-catalog-toolbar input::placeholder { color: #94a3b8 !important; }
+.pos-screen .pos-catalog-toolbar input:focus {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12) !important;
+}
+.pos-screen .pos-catalog-toolbar > div:first-child > button {
+  border: 1px solid #dbe5f4 !important;
+  border-radius: 0.75rem !important;
+  background: #ffffff !important;
+  color: #2563eb !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.045);
+}
+.pos-screen .pos-catalog-toolbar > div:last-child {
+  padding: 0.125rem 0 0.25rem;
+}
+.pos-screen .pos-catalog-toolbar > div:last-child > button {
+  min-height: 2.375rem;
+  border-color: #dbe5f4 !important;
+  background: #ffffff !important;
+  color: #475569 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+}
+.pos-screen .pos-catalog-toolbar > div:last-child > button.bg-blue-600 {
+  border-color: #2563eb !important;
+  background: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.2);
+}
+
+.pos-screen .pos-product-grid { gap: 0.75rem; }
+.pos-screen .pos-product-card {
+  overflow: hidden;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 1rem !important;
+  background: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.045) !important;
+}
+.pos-screen .pos-product-card:has(.pos-product-media img) .pos-product-media,
+.pos-screen .pos-product-media {
+  background: linear-gradient(145deg, #f1f5f9, #eaf1fb) !important;
+}
+.pos-screen .pos-product-media { aspect-ratio: 5 / 4; }
+.pos-screen .pos-product-card > button:first-child { color: #172033; }
+.pos-screen .pos-product-card > button:first-child:active { background: #eff6ff !important; }
+.pos-screen .pos-product-card .pos-product-media + span { padding: 0.75rem; }
+.pos-screen .pos-product-card .text-slate-100 { color: #1e293b !important; }
+.pos-screen .pos-product-card .text-white { color: #111c34 !important; }
+.pos-screen .pos-product-card .text-slate-400 { color: #64748b !important; }
+.pos-screen .pos-product-card .text-slate-600 { color: #94a3b8 !important; }
+.pos-screen .pos-product-card .border-t {
+  border-color: #e2e8f0 !important;
+  background: #f8fafc !important;
+}
+.pos-screen .pos-product-card .border-t button { color: #2563eb !important; }
+.pos-screen .pos-product-card .border-t button:active { background: #dbeafe !important; }
+.pos-screen .pos-product-card > span.absolute { box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2); }
+
+.pos-screen .pos-cart-column > div {
+  overflow: hidden;
+  border: 1px solid #dbe5f4 !important;
+  border-radius: 1.125rem !important;
+  background: #ffffff !important;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.075) !important;
+}
+.pos-screen .pos-cart-column .border-b,
+.pos-screen .pos-cart-column .border-t { border-color: #e8edf5 !important; }
+.pos-screen .pos-cart-column .text-white { color: #172033 !important; }
+.pos-screen .pos-cart-column .text-slate-100 { color: #1e293b !important; }
+.pos-screen .pos-cart-column .text-slate-300 { color: #475569 !important; }
+.pos-screen .pos-cart-column .text-slate-400 { color: #64748b !important; }
+.pos-screen .pos-cart-column .bg-slate-900,
+.pos-screen .pos-cart-column .bg-slate-900\/95,
+.pos-screen .pos-cart-column .bg-slate-950\/80 { background: #f8fafc !important; }
+.pos-screen .pos-cart-column input,
+.pos-screen .pos-cart-column select {
+  border-color: #d7e0ed !important;
+  background: #ffffff !important;
+  color: #172033 !important;
+}
+.pos-screen .pos-cart-column input::placeholder { color: #94a3b8 !important; }
+
+.pos-screen .pos-cart-column button,
+.pos-screen .pos-catalog-toolbar button { touch-action: manipulation; }
+
+@media (min-width: 768px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.8fr);
+    gap: 1rem;
+  }
+  .pos-screen .pos-cart-column { top: 0.5rem; }
+  .pos-screen .pos-cart-column > div {
+    height: min(calc(100dvh - 2rem), 56rem);
+    min-height: 28rem;
+  }
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(9.25rem, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pos-screen .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(21rem, 25rem);
+    gap: 1.125rem;
+  }
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.875rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .pos-screen .pos-heading { padding: 0.875rem 1rem; }
+  .pos-screen .pos-catalog-toolbar {
+    margin-inline: 0;
+    padding: 0.625rem;
+    border-radius: 0.875rem;
+  }
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+  .pos-screen .pos-product-card { border-radius: 0.875rem !important; }
+  .pos-screen .pos-product-media { aspect-ratio: 1.08 / 1; }
+  .pos-screen .pos-product-card .text-sm { font-size: 0.8125rem; }
+  .pos-screen .pos-product-card .text-base { font-size: 0.9375rem; }
+  .pos-screen .pos-cart-column > div { background: #ffffff !important; }
+}
