@@ -1920,7 +1920,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
               <div className="pos-cart-quantity flex items-center gap-1">
                 <button
                   onClick={() => cambiarCantidad(item, -1)}
-                  className="w-10 h-10 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center text-slate-300 transition-colors"
+                  className="cart-sheet-quantity-button w-10 h-10 rounded-md border flex items-center justify-center transition-colors"
                   aria-label="Restar cantidad"
                 >
                   <Minus className="w-3.5 h-3.5" />
@@ -1941,7 +1941,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                 </button>
                 <button
                   onClick={() => cambiarCantidad(item, 1)}
-                  className="w-10 h-10 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center text-slate-300 transition-colors"
+                  className="cart-sheet-quantity-button w-10 h-10 rounded-md border flex items-center justify-center transition-colors"
                   aria-label="Sumar cantidad"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -2304,11 +2304,11 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
             onClick={() => setCartSheetOpen(false)}
             aria-label="Cerrar carrito"
           />
-          <div className="absolute inset-x-0 bottom-0 flex max-h-[90dvh] flex-col rounded-t-2xl border-t border-white/10 bg-slate-900 shadow-2xl animate-slide-up">
-            <div className="flex justify-center pt-3 pb-1 shrink-0">
-              <div className="h-1 w-10 rounded-full bg-slate-700" />
+          <div className="cart-sheet-shell absolute inset-x-0 bottom-0 flex max-h-[90dvh] flex-col rounded-t-2xl border-t shadow-2xl animate-slide-up">
+            <div className="cart-sheet-grabber-wrap flex justify-center pt-3 pb-1 shrink-0">
+              <div className="cart-sheet-grabber h-1 w-10 rounded-full" />
             </div>
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 shrink-0">
+            <div className="cart-sheet-header flex items-center justify-between px-4 py-3 border-b shrink-0">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5 text-slate-300" />
                 <h3 className="text-base font-semibold text-white">
