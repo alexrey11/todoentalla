@@ -447,6 +447,11 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
 
             case 'crear_cliente': {
                 const d = acc.datos;
+                const clientes = await db.clientes.toArray();
+                const existente = clientes.find(c => normalizar(c.nombre) === normalizar(d.nombre));
+                if (existente) {
+                    return { ok: false, mensaje: `Ya existe un cliente llamado **${existente.nombre}**. No creé un duplicado; puedes actualizar sus datos desde Clientes.`, tema: 'clientes' };
+                }
                 await db.clientes.add({
                     nombre: d.nombre,
                     telefono: d.telefono ?? '',
