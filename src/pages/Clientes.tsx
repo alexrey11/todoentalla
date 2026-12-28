@@ -768,7 +768,7 @@ export function Clientes({ usuarioActual }: { usuarioActual: Usuario }) {
       />
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+      <div className="mobile-kpi-grid clientes-kpis grid grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
         <Card>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center">
