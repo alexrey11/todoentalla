@@ -444,22 +444,34 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
 
             case 'pago_fiado': {
                 const d = acc.datos;
+                if (!pdvActivoId) {
+                    return { ok: false, mensaje: 'Selecciona un Punto de Venta concreto antes de registrar un pago. No he cambiado ninguna deuda.', tema: 'clientes' };
+                }
+                if (!Number.isFinite(d.monto) || d.monto <= 0) {
+                    return { ok: false, mensaje: 'El importe del pago debe ser mayor que cero. No he cambiado ninguna deuda.', tema: 'clientes' };
+                }
                 const clientes = await db.clientes.toArray();
-                const cliente = clientes.find(c =>
-                    normalizar(c.nombre).includes(normalizar(d.nombreCliente))
-                );
-                if (!cliente) {
+                const nombreBuscado = normalizar(d.nombreCliente);
+                const exactos = clientes.filter(c => normalizar(c.nombre) === nombreBuscado);
+                const candidatos = exactos.length ? exactos : clientes.filter(c => normalizar(c.nombre).includes(nombreBuscado));
+                if (candidatos.length === 0) {
                     return { ok: false, mensaje: `No encontré a **${d.nombreCliente}** en tu lista de clientes. Dime «¿quién me debe?» para ver los que tienes.`, tema: 'clientes' };
                 }
+                if (candidatos.length > 1) {
+                    return { ok: false, mensaje: `Hay varios clientes que coinciden con **${d.nombreCliente}**: ${candidatos.slice(0, 5).map(c => c.nombre).join(', ')}. Dime el nombre exacto; no he modificado ninguna deuda.`, tema: 'clientes' };
+                }
+                const cliente = candidatos[0];
                 if (cliente.saldoPendiente <= 0) {
                     return { ok: true, mensaje: `**${cliente.nombre}** no tiene deuda pendiente, ya está al día ✅`, tema: 'clientes' };
                 }
                 const monto = Math.min(d.monto, cliente.saldoPendiente);
                 const nuevoSaldo = Math.max(0, cliente.saldoPendiente - monto);
-                await db.clientes.update(cliente.id!, { saldoPendiente: nuevoSaldo });
-
-                const pdv = pdvActivoId ? await db.puntosDeVenta.get(pdvActivoId) : undefined;
-                if (pdv?.id) {
+                const pdv = await db.puntosDeVenta.get(pdvActivoId);
+                if (!pdv?.id) {
+                    return { ok: false, mensaje: 'No pude verificar el Punto de Venta activo. No he cambiado ninguna deuda.', tema: 'clientes' };
+                }
+                await db.transaction('rw', db.clientes, db.pagosFiados, async () => {
+                    await db.clientes.update(cliente.id!, { saldoPendiente: nuevoSaldo });
                     await db.pagosFiados.add({
                         clienteId: cliente.id!,
                         clienteNombre: cliente.nombre,
@@ -470,10 +482,10 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
                         fecha: new Date(),
                         realizadoPor: 'Clara IA',
                         realizadoPorId: 0,
-                        puntoDeVentaId: pdv.id,
+                        puntoDeVentaId: pdv.id!,
                         notas: 'Registrado desde Clara',
                     });
-                }
+                });
                 const sobra = d.monto > cliente.saldoPendiente
                     ? `\n\n💡 Ojo: pagó ${fmtCUP(d.monto)}, pero solo debía ${fmtCUP(cliente.saldoPendiente)}. Le sobraron ${fmtCUP(d.monto - cliente.saldoPendiente)}.`
                     : '';
@@ -520,10 +532,12 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
                     return { ok: false, mensaje: `No puedo restar ${Math.abs(d.cantidad)}: **${prod.nombre}** solo tiene ${antes}. No hice el ajuste.`, tema: 'stock' };
                 }
                 const nuevo = antes + d.cantidad;
-                await db.productos.update(prod.id!, { stockActual: nuevo });
-
-                const pdv = (await db.puntosDeVenta.toArray())[0];
-                if (pdv?.id) {
+                const pdv = pdvActivoId ? await db.puntosDeVenta.get(pdvActivoId) : undefined;
+                if (!pdv?.id) {
+                    return { ok: false, mensaje: 'No pude verificar el Punto de Venta activo. No he cambiado el inventario.', tema: 'stock' };
+                }
+                await db.transaction('rw', db.productos, db.movimientosInventario, async () => {
+                    await db.productos.update(prod.id!, { stockActual: nuevo });
                     await db.movimientosInventario.add({
                         productoId: prod.id!,
                         productoNombre: prod.nombre,
@@ -534,9 +548,9 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
                         realizadoPor: 'Clara IA',
                         stockAnterior: antes,
                         stockNuevo: nuevo,
-                        puntoDeVentaId: pdv.id,
+                        puntoDeVentaId: pdv.id!,
                     });
-                }
+                });
                 const icono = d.cantidad > 0 ? '📥' : '📤';
                 return {
                     ok: true,
@@ -596,7 +610,7 @@ function parsearProducto(original: string): AccionPendiente | null {
     let resumen = `🎯 **Voy a crear este producto:**\n\n📦 **${nombre}**\n💵 Precio venta: **${fmtCUP(precioVenta)}**`;
     if (precioCompra > 0) resumen += `\n📥 Precio compra: ${fmtCUP(precioCompra)}`;
     if (stock > 0) resumen += `\n📊 Stock inicial: ${stock} ${unidad}`;
-    resumen += `\n\nSe asignará a tu Punto de Venta principal. ¿Lo creo?`;
+    resumen += `\n\nSe asignará a tu Punto de Venta activo. ¿Lo creo?`;
 
     return {
         tipo: 'crear_producto',
@@ -1503,8 +1517,14 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
 
     // ── Cerebro ──
 
+    // Todas las consultas de ventas e inventario de Clara respetan el PDV activo.
+    // Si el usuario cambia de PDV, los siguientes análisis usan el nuevo contexto.
     const cargarDatos = async () => {
-        const [ventas, productos] = await Promise.all([db.ventas.toArray(), db.productos.toArray()]);
+        if (!pdvActivo?.id) return { ventas: [], productos: [] };
+        const [ventas, productos] = await Promise.all([
+            db.ventas.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
+            db.productos.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
+        ]);
         return { ventas, productos };
     };
 
