@@ -2285,9 +2285,17 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
                 const productos = await cargarProductosPDV();
                 const { resueltos, noEncontrados } = emparejarProductos(items, productos);
 
+                if (noEncontrados.length > 0) {
+                    const detalle = noEncontrados.map(n => `• ${n}`).join('\n');
+                    return {
+                        texto: `Antes de tocar el carrito necesito aclarar estos productos:\n\n${detalle}\n\nNo agregué ninguno para evitar una venta incompleta. Dime cuál es el producto correcto y lo intentamos de nuevo. 😊`,
+                        tema: 'otro',
+                    };
+                }
+
                 if (resueltos.length === 0) {
                     return {
-                        texto: `Mmm, no encontré esos productos en tu inventario 🤔\n\n${noEncontrados.map(n => `• ${n}`).join('\n')}\n\nPrueba con el nombre exacto tal como lo tienes en **Categorías**.`,
+                        texto: 'No pude identificar productos para agregar. Dime el nombre del producto y la cantidad.',
                         tema: 'otro',
                     };
                 }
