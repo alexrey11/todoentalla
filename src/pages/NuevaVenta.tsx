@@ -2043,7 +2043,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
   return (
     <div className="pos-screen animate-fade-in">
       <div className="pos-heading flex items-center justify-between gap-3 mb-3">
-        <div className="min-w-0">
+        <div className="pos-heading-copy min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400">Punto de venta</p>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">Nueva venta</h1>
           <p className="text-xs sm:text-sm text-slate-400 truncate">{pdvActivo.nombre} <span className="text-emerald-400">· Caja abierta</span></p>
