@@ -138,15 +138,15 @@ export function NotificationBell({ className }: { className?: string }) {
 
             {open && (
                 <div
-                    className="notification-bell-panel absolute right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-white/10 bg-slate-900 shadow-2xl animate-fade-in"
+                    className="notification-bell-panel absolute right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl shadow-2xl animate-fade-in"
                     style={{ width: '360px', maxWidth: '92vw' }}
                 >
                     {/* Header */}
-                    <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+                    <div className="notification-bell-header flex items-center justify-between px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-white">Notificaciones</span>
+                            <span className="notification-bell-title text-sm font-semibold">Notificaciones</span>
                             {noLeidas > 0 && (
-                                <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-[10px] font-medium text-red-300">
+                                <span className="notification-bell-unread rounded-full px-2 py-0.5 text-[10px] font-semibold">
                                     {noLeidas} nueva{noLeidas !== 1 ? 's' : ''}
                                 </span>
                             )}
@@ -155,7 +155,7 @@ export function NotificationBell({ className }: { className?: string }) {
                             {noLeidas > 0 && (
                                 <button
                                     onClick={marcarTodasLeidas}
-                                    className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-white/5 hover:text-blue-400"
+                                    className="notification-action rounded-lg p-2 transition-colors"
                                     title="Marcar todas como leídas"
                                 >
                                     <Check className="h-4 w-4" />
@@ -166,7 +166,7 @@ export function NotificationBell({ className }: { className?: string }) {
                                     onClick={() => {
                                         if (confirm('¿Borrar todas las notificaciones?')) limpiarTodas();
                                     }}
-                                    className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-white/5 hover:text-red-400"
+                                    className="notification-action notification-action-danger rounded-lg p-2 transition-colors"
                                     title="Borrar todas"
                                 >
                                     <Trash2 className="h-4 w-4" />
@@ -177,7 +177,7 @@ export function NotificationBell({ className }: { className?: string }) {
 
                     {/* 👇 Chips de filtro */}
                     {notificaciones.length > 0 && (
-                        <div className="flex items-center gap-1 overflow-x-auto border-b border-white/10 px-3 py-2 scrollbar-none">
+                        <div className="notification-bell-filters flex items-center gap-1.5 overflow-x-auto px-3 py-2.5 scrollbar-none">
                             {FILTROS.map((f) => {
                                 const count = conteoPorTipo[f.id] ?? 0;
                                 const activo = filtro === f.id;
@@ -190,15 +190,15 @@ export function NotificationBell({ className }: { className?: string }) {
                                         className={cn(
                                             'flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors',
                                             activo
-                                                ? 'bg-blue-600 text-white'
-                                                : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200'
+                                                ? 'notification-filter-active'
+                                                : 'notification-filter-idle'
                                         )}
                                     >
                                         <span>{f.label}</span>
                                         <span
                                             className={cn(
                                                 'tabular-nums',
-                                                activo ? 'text-blue-100' : 'text-slate-500'
+                                                activo ? 'notification-filter-count-active' : 'notification-filter-count'
                                             )}
                                         >
                                             {count}
@@ -212,32 +212,32 @@ export function NotificationBell({ className }: { className?: string }) {
                     {/* Lista */}
                     <div className="max-h-[60vh] overflow-y-auto overscroll-contain">
                         {notificaciones.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-12 text-center">
-                                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-800">
-                                    <Bell className="h-6 w-6 text-slate-600" />
+                            <div className="notification-empty flex flex-col items-center justify-center py-12 text-center">
+                                <div className="notification-empty-icon mb-3 flex h-12 w-12 items-center justify-center rounded-2xl">
+                                    <Bell className="h-6 w-6" />
                                 </div>
-                                <p className="text-sm font-medium text-slate-300">Todo al día</p>
-                                <p className="mt-1 text-xs text-slate-500">
+                                <p className="notification-empty-title text-sm font-semibold">Todo al día</p>
+                                <p className="notification-empty-copy mt-1 text-xs">
                                     No tienes notificaciones pendientes
                                 </p>
                             </div>
                         ) : filtradas.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-10 text-center">
-                                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-slate-800">
-                                    <Bell className="h-5 w-5 text-slate-600" />
+                                <div className="notification-empty-icon mb-3 flex h-10 w-10 items-center justify-center rounded-xl">
+                                    <Bell className="h-5 w-5" />
                                 </div>
-                                <p className="text-sm font-medium text-slate-300">
+                                <p className="notification-empty-title text-sm font-semibold">
                                     Sin notificaciones de este tipo
                                 </p>
                                 <button
                                     onClick={() => setFiltro('todas')}
-                                    className="mt-2 text-xs font-medium text-blue-400 hover:text-blue-300"
+                                    className="notification-view-all mt-2 text-xs font-semibold"
                                 >
                                     Ver todas
                                 </button>
                             </div>
                         ) : (
-                            <div className="divide-y divide-white/5">
+                            <div className="notification-list divide-y">
                                 {filtradas.map((n) => {
                                     const Icono = iconoTipo[n.tipo];
                                     return (
@@ -246,8 +246,8 @@ export function NotificationBell({ className }: { className?: string }) {
                                             className={cn(
                                                 'group relative flex items-start gap-3 px-4 py-3 transition-colors',
                                                 !n.leida
-                                                    ? 'bg-blue-500/[0.03] hover:bg-blue-500/[0.06]'
-                                                    : 'hover:bg-white/5'
+                                                    ? 'notification-row-unread'
+                                                    : 'notification-row-read'
                                             )}
                                         >
                                             <button
@@ -266,10 +266,8 @@ export function NotificationBell({ className }: { className?: string }) {
                                                     <div className="flex items-start justify-between gap-2">
                                                         <p
                                                             className={cn(
-                                                                'text-sm leading-snug',
-                                                                !n.leida
-                                                                    ? 'font-semibold text-white'
-                                                                    : 'font-medium text-slate-300'
+                                                                'notification-row-title text-sm leading-snug',
+                                                                !n.leida ? 'font-semibold' : 'font-medium'
                                                             )}
                                                         >
                                                             {n.titulo}
@@ -279,18 +277,18 @@ export function NotificationBell({ className }: { className?: string }) {
                                                         )}
                                                     </div>
                                                     {n.mensaje && (
-                                                        <p className="mt-0.5 line-clamp-2 text-xs text-slate-400">
+                                                        <p className="notification-row-message mt-0.5 line-clamp-2 text-xs">
                                                             {n.mensaje}
                                                         </p>
                                                     )}
-                                                    <p className="mt-1 text-[11px] text-slate-500">
+                                                    <p className="notification-row-time mt-1 text-[11px]">
                                                         {hace(n.fecha)}
                                                     </p>
                                                 </div>
                                             </button>
                                             <button
                                                 onClick={() => eliminar(n.id)}
-                                                className="absolute right-2 top-2 rounded p-1 text-slate-500 opacity-0 transition-opacity hover:text-red-400 group-hover:opacity-100"
+                                                className="notification-remove absolute right-2 top-2 rounded-lg p-1.5 opacity-0 transition-opacity hover:opacity-100 group-hover:opacity-100"
                                                 title="Eliminar"
                                             >
                                                 <X className="h-3.5 w-3.5" />
