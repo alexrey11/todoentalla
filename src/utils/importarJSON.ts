@@ -333,11 +333,17 @@ export async function ejecutarImportacion(
             continue;
         }
 
-        if (p.codigoBarras && codigosExistentes.has(p.codigoBarras) && opciones.saltarDuplicadosCodigo) {
-            res.productosSaltados++;
-            continue;
-        }
-        if (nombresExistentes.has(p.nombre.toLowerCase()) && opciones.saltarDuplicadosNombre) {
+        const existente = productosExistentes.find((item) =>
+            (p.codigoBarras && item.codigoBarras === p.codigoBarras) ||
+            item.nombre.toLowerCase().trim() === p.nombre.toLowerCase().trim()
+        );
+        if (
+            (p.codigoBarras && codigosExistentes.has(p.codigoBarras) && opciones.saltarDuplicadosCodigo) ||
+            (nombresExistentes.has(p.nombre.toLowerCase()) && opciones.saltarDuplicadosNombre)
+        ) {
+            if (existente?.id && !existente.imagen && p.imagen) {
+                await db.productos.update(existente.id, { imagen: p.imagen });
+            }
             res.productosSaltados++;
             continue;
         }
