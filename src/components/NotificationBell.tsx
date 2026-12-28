@@ -138,7 +138,7 @@ export function NotificationBell({ className }: { className?: string }) {
 
             {open && (
                 <div
-                    className="absolute right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-white/10 bg-slate-900 shadow-2xl animate-fade-in"
+                    className="notification-bell-panel absolute right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-white/10 bg-slate-900 shadow-2xl animate-fade-in"
                     style={{ width: '360px', maxWidth: '92vw' }}
                 >
                     {/* Header */}
