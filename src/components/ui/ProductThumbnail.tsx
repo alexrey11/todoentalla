@@ -1,4 +1,5 @@
 // src/components/ui/ProductThumbnail.tsx
+import { useEffect, useState } from 'react';
 import { Package } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
@@ -10,11 +11,16 @@ interface ProductThumbnailProps {
 }
 
 export function ProductThumbnail({ producto, size = 64, className }: ProductThumbnailProps) {
+    const [imagenFallida, setImagenFallida] = useState(false);
     const initials = producto.nombre
         .split(' ')
         .slice(0, 2)
         .map((w) => w[0]?.toUpperCase() ?? '')
         .join('');
+
+    useEffect(() => {
+        setImagenFallida(false);
+    }, [producto.imagen]);
 
     return (
         <div
@@ -24,16 +30,14 @@ export function ProductThumbnail({ producto, size = 64, className }: ProductThum
             )}
             style={{ width: size, height: size }}
         >
-            {producto.imagen ? (
+            {producto.imagen && !imagenFallida ? (
                 <img
                     src={producto.imagen}
                     alt={producto.nombre}
                     className="h-full w-full object-cover"
                     loading="lazy"
-                    onError={(e) => {
-                        // Si la imagen falla, ocultarla y mostrar fallback
-                        (e.currentTarget as HTMLImageElement).style.display = 'none';
-                    }}
+                    referrerPolicy="no-referrer"
+                    onError={() => setImagenFallida(true)}
                 />
             ) : (
                 <div className="flex flex-col items-center justify-center text-slate-400">
