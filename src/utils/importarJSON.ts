@@ -20,6 +20,7 @@ export interface ProductoImport {
     fechaVencimiento?: string | Date;
     lote?: string;
     numeroSerie?: string;
+    imagen?: string;
 }
 
 export interface CategoriaImport {
@@ -181,6 +182,7 @@ export async function validarJSON(
             fechaVencimiento: typeof prod?.fechaVencimiento === 'string' || prod?.fechaVencimiento instanceof Date ? prod.fechaVencimiento : undefined,
             lote: prod?.lote ? String(prod.lote).trim() : undefined,
             numeroSerie: prod?.numeroSerie ? String(prod.numeroSerie).trim() : undefined,
+            imagen: typeof prod?.imagen === 'string' && /^https:\/\//i.test(prod.imagen.trim()) ? prod.imagen.trim() : undefined,
         };
 
         // --- Nombre ---
@@ -361,6 +363,7 @@ export async function ejecutarImportacion(
             codigoBarras: p.codigoBarras,
             lote: p.lote,
             numeroSerie: p.numeroSerie,
+            imagen: p.imagen,
         });
 
         if (p.codigoBarras) codigosExistentes.add(p.codigoBarras);
