@@ -10,7 +10,7 @@ import {
   Store,
 } from 'lucide-react';
 import { PageHeader } from '@/layout/PageHeader';
-import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
+import { Card, Button, Badge, Input, Select, Modal } from '@/components/ui';
 import { formatCurrency } from '@/utils/format';
 import { db, stockTotalProducto, permiteFracciones } from '@/db';
 import type { Compra, Proveedor, Producto, Usuario } from '@/db';
