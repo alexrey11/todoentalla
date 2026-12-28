@@ -778,35 +778,47 @@ function emparejarProductos(
 
     for (const it of items) {
         const nombreNorm = normalizar(it.nombreProducto);
-
-        let prod = productos.find(p => normalizar(p.nombre) === nombreNorm);
-
-        if (!prod) {
-            const sinPlural = nombreNorm.replace(/s$/, '').replace(/es$/, '');
-            prod = productos.find(p => {
-                const pn = normalizar(p.nombre);
-                return pn === sinPlural || pn.replace(/s$/, '') === sinPlural;
-            });
+        if (!nombreNorm || !Number.isFinite(it.cantidad) || it.cantidad <= 0) {
+            noEncontrados.push(it.nombreProducto || 'producto sin nombre');
+            continue;
         }
 
-        if (!prod) {
-            prod = productos.find(p => {
-                const pn = normalizar(p.nombre);
-                const primeraPalabra = pn.split(' ')[0];
-                if (primeraPalabra.length < 3) return false;
-                return nombreNorm.includes(primeraPalabra) || primeraPalabra.includes(nombreNorm);
-            });
+        const nombres = productos.map(p => ({ producto: p, nombre: normalizar(p.nombre) }));
+        const etapas: Array<(p: typeof nombres[number]) => boolean> = [
+            p => p.nombre === nombreNorm,
+            p => {
+                const a = nombreNorm.replace(/(?:es|s)$/, '');
+                const b = p.nombre.replace(/(?:es|s)$/, '');
+                return a.length >= 3 && a === b;
+            },
+            p => {
+                const primeraPalabra = p.nombre.split(' ')[0];
+                return primeraPalabra.length >= 4 && nombreNorm.split(' ').includes(primeraPalabra);
+            },
+            p => {
+                const palabras = p.nombre.split(' ').filter(w => w.length >= 4);
+                return palabras.some(w => incluyeAprox(nombreNorm, w));
+            },
+        ];
+
+        let elegido: Producto | undefined;
+        let ambiguos: Producto[] = [];
+        for (const coincide of etapas) {
+            const encontrados = nombres.filter(coincide).map(x => x.producto);
+            if (encontrados.length === 1) {
+                elegido = encontrados[0];
+                break;
+            }
+            if (encontrados.length > 1) {
+                ambiguos = encontrados;
+                break;
+            }
         }
 
-        if (!prod) {
-            prod = productos.find(p => {
-                const palabras = normalizar(p.nombre).split(' ').filter((w: string) => w.length >= 4);
-                return palabras.some((w: string) => incluyeAprox(nombreNorm, w));
-            });
-        }
-
-        if (prod) {
-            resueltos.push({ producto: prod, cantidad: it.cantidad });
+        if (elegido) {
+            resueltos.push({ producto: elegido, cantidad: it.cantidad });
+        } else if (ambiguos.length > 1) {
+            noEncontrados.push(`${it.nombreProducto} (coincide con: ${ambiguos.slice(0, 4).map(p => p.nombre).join(', ')}${ambiguos.length > 4 ? ', …' : ''})`);
         } else {
             noEncontrados.push(it.nombreProducto);
         }
@@ -814,7 +826,6 @@ function emparejarProductos(
 
     return { resueltos, noEncontrados };
 }
-
 
 function parsearAjusteStock(original: string): AccionPendiente | null {
     const mAñadir = original.match(
