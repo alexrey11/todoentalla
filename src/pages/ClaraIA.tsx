@@ -868,8 +868,8 @@ function detectarAccion(original: string): AccionPendiente | null {
 
 async function generarReporteDiario(): Promise<string> {
     const [ventasTodas, gastosTodos] = await Promise.all([
-        db.ventas.toArray(),
-        db.gastos.toArray(),
+        cargarVentasPDV(),
+        cargarGastosPDV(),
     ]);
     const hoy0 = new Date();
     hoy0.setHours(0, 0, 0, 0);
@@ -910,7 +910,7 @@ async function generarReporteDiario(): Promise<string> {
 // ── Análisis predictivo ────────────────────────────────────────
 
 async function predecirCierreMes(): Promise<string> {
-    const ventas = (await db.ventas.toArray()).filter(v => v.estado === 'completada');
+    const ventas = (await cargarVentasPDV()).filter(v => v.estado === 'completada');
     const ahora = new Date();
     const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1).getTime();
     const inicioMesPrev = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1).getTime();
@@ -953,7 +953,7 @@ async function predecirCierreMes(): Promise<string> {
 }
 
 async function analizarMejorDia(): Promise<string> {
-    const ventas = (await db.ventas.toArray()).filter(v => v.estado === 'completada');
+    const ventas = (await cargarVentasPDV()).filter(v => v.estado === 'completada');
     if (ventas.length < 7) {
         return 'Necesito al menos una semana de ventas para decirte cuál es tu mejor día. Vuelve cuando tengas más historial. 📊';
     }
@@ -997,9 +997,9 @@ async function analizarMejorDia(): Promise<string> {
 
 async function generarAlertaProactiva(): Promise<string | null> {
     const [productos, clientes, ventasTodas] = await Promise.all([
-        db.productos.toArray(),
+        cargarProductosPDV(),
         db.clientes.toArray(),
-        db.ventas.toArray(),
+        cargarVentasPDV(),
     ]);
 
     const alertas: string[] = [];
@@ -1517,14 +1517,20 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
 
     // ── Cerebro ──
 
-    // Todas las consultas de ventas e inventario de Clara respetan el PDV activo.
-    // Si el usuario cambia de PDV, los siguientes análisis usan el nuevo contexto.
+    // Todas las consultas operativas de Clara respetan el PDV activo.
+    // Clientes se mantienen globales porque el modelo Cliente no tiene puntoDeVentaId.
+    const cargarVentasPDV = async () => pdvActivo?.id
+        ? db.ventas.where('puntoDeVentaId').equals(pdvActivo.id).toArray()
+        : [];
+    const cargarProductosPDV = async () => pdvActivo?.id
+        ? db.productos.where('puntoDeVentaId').equals(pdvActivo.id).toArray()
+        : [];
+    const cargarGastosPDV = async () => pdvActivo?.id
+        ? db.gastos.where('puntoDeVentaId').equals(pdvActivo.id).toArray()
+        : [];
+
     const cargarDatos = async () => {
-        if (!pdvActivo?.id) return { ventas: [], productos: [] };
-        const [ventas, productos] = await Promise.all([
-            db.ventas.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
-            db.productos.where('puntoDeVentaId').equals(pdvActivo.id).toArray(),
-        ]);
+        const [ventas, productos] = await Promise.all([cargarVentasPDV(), cargarProductosPDV()]);
         return { ventas, productos };
     };
 
@@ -1703,7 +1709,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
     };
 
     const responderGastos = async (): Promise<Respuesta> => {
-        const gastos = await db.gastos.toArray();
+        const gastos = await cargarGastosPDV();
         const ahora = new Date();
         const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1).getTime();
         const delMes = gastos.filter(g => new Date(g.fecha).getTime() >= inicioMes);
@@ -1733,7 +1739,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
     };
 
     const responderCuadre = async (): Promise<Respuesta> => {
-        const [ventasTodas, gastosTodos] = await Promise.all([db.ventas.toArray(), db.gastos.toArray()]);
+        const [ventasTodas, gastosTodos] = await Promise.all([cargarVentasPDV(), cargarGastosPDV()]);
         const hoy0 = new Date();
         hoy0.setHours(0, 0, 0, 0);
         const t0 = hoy0.getTime();
@@ -1795,7 +1801,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
     const UMBRAL_MAYOREO = 6;
 
     const calcularMayoristas = async () => {
-        const ventasTodas = await db.ventas.toArray();
+        const ventasTodas = await cargarVentasPDV();
         const t0 = new Date();
         t0.setHours(0, 0, 0, 0);
         const desde = t0.getTime() - 29 * 86400000;
@@ -1846,7 +1852,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
                 tema: 'mayoristas',
             };
         }
-        const productos = await db.productos.toArray();
+        const productos = await cargarProductosPDV();
         const pct = m.totalPeriodo > 0 ? Math.round((m.montoMayoreo / m.totalPeriodo) * 100) : 0;
         const topProd = Object.entries(m.porProducto).sort((a, b) => b[1].monto - a[1].monto).slice(0, 4).map(([nombre, d]) => lineaMayorista(productos, nombre, d, true)).join('\n');
         const listaCli = Object.entries(m.porCliente).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, t]) => `• ${c}: ${fmtCUP(t)}`).join('\n');
@@ -1860,7 +1866,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
     };
 
     const responderGanancia = async (): Promise<Respuesta> => {
-        const [ventasTodas, productos] = await Promise.all([db.ventas.toArray(), db.productos.toArray()]);
+        const [ventasTodas, productos] = await Promise.all([cargarVentasPDV(), cargarProductosPDV()]);
         const conCosto = productos.filter(p => typeof p.precioCompra === 'number' && p.precioCompra > 0);
 
         if (conCosto.length === 0) {
@@ -1903,7 +1909,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
     };
 
     const buscarProducto = async (q: string): Promise<Producto | null> => {
-        const productos = await db.productos.toArray();
+        const productos = await cargarProductosPDV();
         const VACIAS = new Set(['de', 'la', 'el', 'los', 'las', 'del', 'y', 'con', 'para', 'en', 'un', 'una', 'al', 'ml', 'kg', 'gr', 'grs', 'lt', 'cl']);
         const palabras = q.split(' ').filter(Boolean);
         const encontrado = productos.find(p => {
@@ -1926,7 +1932,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
         const icono = st <= 0 ? '🔴 **agotado**' : st <= min ? '🟡 **justo de stock**' : '🟢 bien servido';
 
         const inicioMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
-        const delMes = (await db.ventas.toArray()).filter(v => v.estado === 'completada' && new Date(v.fecha).getTime() >= inicioMes);
+        const delMes = (await cargarVentasPDV()).filter(v => v.estado === 'completada' && new Date(v.fecha).getTime() >= inicioMes);
         let uds = 0;
         let monto = 0;
         delMes.forEach(v => (v.items || []).forEach(i => {
@@ -2042,7 +2048,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
         }
 
         if (tema === 'gastos') {
-            const gastos = await db.gastos.toArray();
+            const gastos = await cargarGastosPDV();
             const ahora = new Date();
             const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1).getTime();
             const delMes = gastos.filter(g => new Date(g.fecha).getTime() >= inicioMes);
@@ -2062,7 +2068,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
         }
 
         if (tema === 'cuadre') {
-            const [ventasTodas, gastosTodos] = await Promise.all([db.ventas.toArray(), db.gastos.toArray()]);
+            const [ventasTodas, gastosTodos] = await Promise.all([cargarVentasPDV(), cargarGastosPDV()]);
             const hoy0 = new Date();
             hoy0.setHours(0, 0, 0, 0);
             const t0 = hoy0.getTime();
@@ -2090,7 +2096,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
 
         if (tema === 'mayoristas') {
             const m = await calcularMayoristas();
-            const productos = await db.productos.toArray();
+            const productos = await cargarProductosPDV();
             const entradas = Object.entries(m.porProducto).sort((a, b) => b[1].monto - a[1].monto);
             if (entradas.length === 0) {
                 return { texto: 'Del mayor no hay más que contar: sigo sin ver compras grandes en 30 días. 🤔', tema: 'mayoristas' };
@@ -2108,7 +2114,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
             if (!nombre) {
                 return { texto: 'Dime primero qué producto quieres rascar: escríbeme su nombre (por ejemplo «precio del refresco») y te doy precio, stock y ventas. 😊', tema: 'producto' };
             }
-            const productos = await db.productos.toArray();
+            const productos = await cargarProductosPDV();
             const prod = productos.find(p => p.nombre === nombre);
             if (!prod) {
                 return { texto: `Ay, no encuentro «${nombre}» en tu inventario ahora mismo 🤔 ¿Lo escribí bien?`, tema: 'producto' };
@@ -2123,7 +2129,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
                 { etiqueta: 'Hace 2 semanas', uds: 0 },
                 { etiqueta: 'Hace 3 semanas', uds: 0 },
             ];
-            (await db.ventas.toArray()).filter(v => v.estado === 'completada').forEach(v => {
+            (await cargarVentasPDV()).filter(v => v.estado === 'completada').forEach(v => {
                 const t = new Date(v.fecha).getTime();
                 (v.items || []).forEach(i => {
                     if (i.productoNombre !== prod.nombre) return;
@@ -2263,7 +2269,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
         if (/(vende(me)?|agrega|a[ñn]ade|mete|pon|echa)\b/.test(q) && /carrito|vende|agrega|a[ñn]ade|mete|pon|echa/.test(q)) {
             const items = parsearVentaAlCarrito(pregunta);
             if (items && items.length > 0) {
-                const productos = await db.productos.toArray();
+                const productos = await cargarProductosPDV();
                 const { resueltos, noEncontrados } = emparejarProductos(items, productos);
 
                 if (resueltos.length === 0) {
@@ -2522,7 +2528,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
             }
 
             case 'animo': {
-                const ventasTodas = (await db.ventas.toArray()).filter(v => v.estado === 'completada');
+                const ventasTodas = (await cargarVentasPDV()).filter(v => v.estado === 'completada');
                 const inicioMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
                 const total = ventasTodas.filter(v => new Date(v.fecha).getTime() >= inicioMes).reduce((s, v) => s + v.total, 0);
                 const dato = total > 0 ? `\n\nY por si no lo sabías: este mes ya llevas **${fmtCUP(total)}** en ventas. Eso no lo hizo la suerte — lo hiciste tú. 💪` : '';
