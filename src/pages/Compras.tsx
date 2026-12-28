@@ -322,18 +322,19 @@ export function Compras({ usuarioActual }: ComprasProps) {
   return (
     <div className="app-business-page animate-fade-in">
       <PageHeader
+        className="compras-page-header"
         title="Compras"
         subtitle={pdvActivo?.nombre.replace(/^[^\s]+\s/, '') ?? 'Todos los puntos de venta'}
         icon={<ShoppingCart className="w-5 h-5" />}
         actions={
-          <Button leftIcon={<Plus className="w-4 h-4" />} onClick={openAdd} disabled={!pdvActivo} className="w-full sm:w-auto">
+          <Button leftIcon={<Plus className="w-4 h-4" />} onClick={openAdd} disabled={!pdvActivo} className="w-auto min-w-0 flex-1 sm:flex-none">
             Nueva compra
           </Button>
         }
       />
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+      <div className="compras-kpis grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-4 sm:mt-6">
         <Card padding="md">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center text-slate-300">
@@ -356,7 +357,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
             </div>
           </div>
         </Card>
-        <Card padding="md">
+        <Card className="compras-kpi-invested col-span-2 sm:col-span-1" padding="md">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center text-slate-300">
               <DollarSign className="w-5 h-5" />
