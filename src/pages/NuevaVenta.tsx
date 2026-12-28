@@ -1458,26 +1458,29 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'];
 
     return (
-      <div className="pos-payment-screen animate-fade-in">
-        <PageHeader
-          title="Facturar orden"
-          subtitle={`${totalItems} artículo${totalItems !== 1 ? 's' : ''} · ${pdvActivo.nombre}`}
-          actions={
-            <Button
-              variant="ghost"
-              size="sm"
-              leftIcon={<ArrowLeft className="w-4 h-4" />}
-              onClick={() => setPaso('carrito')}
-            >
-              Volver al catálogo
-            </Button>
-          }
-        />
+      <div className="pos-payment-screen pos-checkout animate-fade-in">
+        <header className="flex items-center gap-2 pl-[3.25rem] lg:pl-0">
+          <button
+            type="button"
+            onClick={() => setPaso('carrito')}
+            aria-label="Volver al catálogo"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-slate-900 text-slate-200 active:bg-slate-700"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-lg font-semibold leading-tight text-white">Cobrar</h1>
+            <p className="truncate text-xs text-slate-400">
+              {totalItems} artículo{totalItems !== 1 ? 's' : ''} · {pdvActivo.nombre}
+            </p>
+          </div>
+          <NotificationBell />
+        </header>
 
         <div className="grid grid-cols-1 tablet:grid-cols-12 gap-3 mt-3 pb-24 tablet:pb-0 tablet:items-start">
           {/* Columna izquierda */}
           <div className="contents tablet:flex tablet:flex-col tablet:gap-3 tablet:col-span-5 tablet:min-w-0">
-            <Card className="order-1">
+            <Card className={cn('order-1', metodoActivo === 'efectivo' && montoAPagar > 0 && descuentoGlobal === 0 && impuesto === 0 && 'hidden tablet:block')}>
               <h3 className="hidden tablet:block text-sm font-semibold text-white mb-3">Resumen de la orden</h3>
               <div className="space-y-2">
                 {(descuentoGlobal > 0 || impuesto > 0) && (
@@ -1513,14 +1516,13 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
             {montoAPagar > 0 && (
               <Card className="order-2">
-                <h3 className="text-sm font-semibold text-white mb-3">
-                  Forma de pago ({formatCurrency(montoAPagar)})
-                </h3>
-                <div className="grid grid-cols-3 gap-2">
+                <h3 className="hidden tablet:block text-sm font-semibold text-white mb-3">Forma de pago</h3>
+                <div className="grid grid-cols-4 gap-2" role="group" aria-label="Forma de pago">
                   {[
                     { id: 'efectivo' as const, label: 'Efectivo', icon: Banknote },
                     { id: 'tarjeta' as const, label: 'Tarjeta', icon: CreditCard },
                     { id: 'transferencia' as const, label: 'Transf.', icon: ArrowLeftRight },
+                    { id: 'combinado' as const, label: 'Mixto', icon: ArrowLeftRight },
                   ].map((m) => {
                     const Icon = m.icon;
                     const active = metodoActivo === m.id;
@@ -1528,12 +1530,13 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                       <button
                         key={m.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setMetodoActivo(m.id)}
                         className={cn(
-                          'flex flex-col items-center justify-center gap-1 h-16 rounded-lg border transition-colors duration-150',
+                          'flex h-14 tablet:h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border transition-colors duration-150',
                           active
-                            ? 'bg-blue-600/10 border-blue-500 text-white'
-                            : 'bg-slate-900 border-white/10 text-slate-400 hover:text-slate-100'
+                            ? 'border-neutral-300 bg-neutral-200 text-neutral-950 dark:border-neutral-500 dark:bg-neutral-700 dark:text-white'
+                            : 'border-white/10 bg-slate-900 text-slate-400 hover:text-slate-100'
                         )}
                       >
                         <Icon className="w-5 h-5" />
@@ -1542,19 +1545,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                     );
                   })}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setMetodoActivo('combinado')}
-                  className={cn(
-                    'w-full mt-2 h-10 rounded-lg border text-sm font-medium transition-colors duration-150 flex items-center justify-center gap-2',
-                    metodoActivo === 'combinado'
-                      ? 'bg-blue-600/10 border-blue-500 text-white'
-                      : 'bg-slate-900 border-white/10 text-slate-400 hover:text-slate-100'
-                  )}
-                >
-                  <ArrowLeftRight className="w-4 h-4" />
-                  Combinar métodos
-                </button>
               </Card>
             )}
             {/* Fiado parcial (plegado hasta que haga falta) */}
