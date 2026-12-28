@@ -14,21 +14,21 @@ const colorPorTipo: Record<ToastType, string> = {
     ok: 'text-emerald-400',
     error: 'text-red-400',
     warn: 'text-amber-400',
-    info: 'text-blue-400',
+    info: 'text-neutral-400',
 };
 
 const borderPorTipo: Record<ToastType, string> = {
     ok: 'border-emerald-500/30',
     error: 'border-red-500/30',
     warn: 'border-amber-500/30',
-    info: 'border-blue-500/30',
+    info: 'border-neutral-500/30',
 };
 
 const bgPorTipo: Record<ToastType, string> = {
     ok: 'bg-emerald-500/10',
     error: 'bg-red-500/10',
     warn: 'bg-amber-500/10',
-    info: 'bg-blue-500/10',
+    info: 'bg-neutral-500/10',
 };
 
 export default function ToastContainer() {
@@ -64,7 +64,7 @@ export default function ToastContainer() {
                     <div
                         key={t.id}
                         className={cn(
-                            'pointer-events-auto w-full max-w-md rounded-xl border bg-slate-900/95 backdrop-blur-sm shadow-2xl',
+                            'toast-card pointer-events-auto w-full max-w-md rounded-xl border backdrop-blur-sm shadow-2xl',
                             'animate-toast-in',
                             borderPorTipo[t.type]
                         )}
@@ -81,11 +81,11 @@ export default function ToastContainer() {
                                 <Icono className={cn('h-4 w-4', colorPorTipo[t.type])} />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <p className="text-sm font-semibold leading-snug text-white">
+                                <p className="toast-title text-sm font-semibold leading-snug">
                                     {t.title}
                                 </p>
                                 {t.sub && (
-                                    <p className="mt-0.5 text-xs leading-snug text-slate-400">
+                                    <p className="toast-copy mt-0.5 text-xs leading-snug">
                                         {t.sub}
                                     </p>
                                 )}
