@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - claude/nueva-venta-movil-tablet
+      - release/app-definitiva
 
 permissions:
   contents: write
