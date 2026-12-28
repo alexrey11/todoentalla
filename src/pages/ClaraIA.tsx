@@ -866,11 +866,13 @@ function detectarAccion(original: string): AccionPendiente | null {
 
 // ── Reporte diario compartible ─────────────────────────────────
 
-async function generarReporteDiario(): Promise<string> {
-    const [ventasTodas, gastosTodos] = await Promise.all([
-        cargarVentasPDV(),
-        cargarGastosPDV(),
-    ]);
+async function generarReporteDiario(pdvActivoId?: number): Promise<string> {
+    const [ventasTodas, gastosTodos] = pdvActivoId
+        ? await Promise.all([
+            db.ventas.where('puntoDeVentaId').equals(pdvActivoId).toArray(),
+            db.gastos.where('puntoDeVentaId').equals(pdvActivoId).toArray(),
+        ])
+        : [[], []];
     const hoy0 = new Date();
     hoy0.setHours(0, 0, 0, 0);
     const t0 = hoy0.getTime();
@@ -909,8 +911,8 @@ async function generarReporteDiario(): Promise<string> {
 
 // ── Análisis predictivo ────────────────────────────────────────
 
-async function predecirCierreMes(): Promise<string> {
-    const ventas = (await cargarVentasPDV()).filter(v => v.estado === 'completada');
+async function predecirCierreMes(pdvActivoId?: number): Promise<string> {
+    const ventas = (pdvActivoId ? await db.ventas.where('puntoDeVentaId').equals(pdvActivoId).toArray() : []).filter(v => v.estado === 'completada');
     const ahora = new Date();
     const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1).getTime();
     const inicioMesPrev = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1).getTime();
@@ -952,8 +954,8 @@ async function predecirCierreMes(): Promise<string> {
     return texto;
 }
 
-async function analizarMejorDia(): Promise<string> {
-    const ventas = (await cargarVentasPDV()).filter(v => v.estado === 'completada');
+async function analizarMejorDia(pdvActivoId?: number): Promise<string> {
+    const ventas = (pdvActivoId ? await db.ventas.where('puntoDeVentaId').equals(pdvActivoId).toArray() : []).filter(v => v.estado === 'completada');
     if (ventas.length < 7) {
         return 'Necesito al menos una semana de ventas para decirte cuál es tu mejor día. Vuelve cuando tengas más historial. 📊';
     }
@@ -995,11 +997,11 @@ async function analizarMejorDia(): Promise<string> {
 
 // ── Alertas proactivas ─────────────────────────────────────────
 
-async function generarAlertaProactiva(): Promise<string | null> {
+async function generarAlertaProactiva(pdvActivoId?: number): Promise<string | null> {
     const [productos, clientes, ventasTodas] = await Promise.all([
-        cargarProductosPDV(),
+        pdvActivoId ? db.productos.where('puntoDeVentaId').equals(pdvActivoId).toArray() : [],
         db.clientes.toArray(),
-        cargarVentasPDV(),
+        pdvActivoId ? db.ventas.where('puntoDeVentaId').equals(pdvActivoId).toArray() : [],
     ]);
 
     const alertas: string[] = [];
@@ -1377,7 +1379,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
                 bienvenida = partes.join('\n\n');
 
                 // Alerta proactiva (solo si hay algo que reportar)
-                const alerta = await generarAlertaProactiva();
+                const alerta = await generarAlertaProactiva(pdvActivo?.id);
                 if (alerta) {
                     bienvenida += `\n\n${alerta}`;
                 } else {
@@ -2368,7 +2370,7 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
 
         // 📤 Reporte diario
         if (/(reporte|informe|resumen para enviar|resumen del dia|pasame el dia|cierre para enviar|compartir el dia)/.test(q)) {
-            const rep = await generarReporteDiario();
+            const rep = await generarReporteDiario(pdvActivo?.id);
             // Intentar copiar al portapapeles
             let copiado = false;
             try {
@@ -2383,13 +2385,13 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
 
         // 🔮 Predicción del mes
         if (/(voy a cerrar|cerrar el mes|proyeccion|proyeccion del mes|vamos a cerrar|como voy a terminar)/.test(q)) {
-            const pred = await predecirCierreMes();
+            const pred = await predecirCierreMes(pdvActivo?.id);
             return { texto: pred, tema: 'resumen' };
         }
 
         // 📅 Mejor día
         if (/(mejor dia|peor dia|que dia vendo mas|cual es mi mejor dia|dia de la semana)/.test(q)) {
-            const txt = await analizarMejorDia();
+            const txt = await analizarMejorDia(pdvActivo?.id);
             return { texto: txt, tema: 'resumen' };
         }
 
