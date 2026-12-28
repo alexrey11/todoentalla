@@ -3114,3 +3114,94 @@ html.dark .pos-screen .pos-cart-footer .pos-cart-pay svg { color: #111111 !impor
 @media (min-width: 768px) {
   .pos-screen .pos-reference-topbar { display: flex; }
 }
+
+
+/* ===== Mobile polish pass: predictable page headers and compact POS ===== */
+@media (max-width: 767px) {
+  .app-page-header-actions {
+    flex-wrap: nowrap !important;
+    width: 100%;
+    margin-left: 0 !important;
+  }
+  .app-page-header-actions > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .app-page-header-actions > :first-child > button {
+    width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .app-page-header-actions > :last-child {
+    flex: 0 0 auto;
+  }
+  .app-business-page .compras-page-header > div:first-child {
+    padding-left: 3.25rem;
+  }
+  .app-business-page .compras-page-header .app-page-header-actions {
+    padding-left: 0;
+  }
+  .app-business-page .compras-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch;
+  }
+  .app-business-page .compras-kpis > * { min-width: 0; }
+  .app-business-page .compras-kpi-invested { grid-column: 1 / -1; }
+  .app-business-page .compras-search { max-width: none; margin-top: .85rem; }
+  .app-business-page .compras-list { margin-top: .75rem; }
+  .app-business-page .compras-empty { min-height: 10rem; padding-block: 2rem; }
+
+  .pos-screen .pos-heading {
+    margin-top: 0 !important;
+    padding: .8rem .85rem .8rem 3.25rem !important;
+    min-height: 4.5rem;
+    gap: .5rem;
+  }
+  .pos-screen .pos-heading-copy { min-width: 0; }
+  .pos-screen .pos-heading h1 { font-size: 1.25rem; line-height: 1.25; }
+  .pos-screen .pos-heading p:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .pos-screen .pos-catalog-section-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem;
+    margin: .75rem .1rem .5rem;
+  }
+  .pos-screen .pos-catalog-toolbar {
+    position: relative !important;
+    top: auto !important;
+    z-index: 5;
+    margin: 0;
+    padding: .65rem;
+  }
+  .pos-screen .pos-catalog-toolbar > div:first-child { gap: .5rem; }
+  .pos-screen .pos-catalog-toolbar input { min-width: 0; min-height: 2.75rem; }
+  .pos-screen .pos-catalog-toolbar > div:first-child > button {
+    flex: 0 0 2.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .pos-screen .pos-catalog-toolbar > div:first-child > [aria-label*="notificación"],
+  .pos-screen .pos-catalog-toolbar > div:first-child > [aria-label*="Notificación"] {
+    flex: 0 0 2.5rem;
+  }
+  .pos-screen .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch;
+    gap: .65rem;
+  }
+  .pos-screen .pos-product-card { min-width: 0; }
+  .pos-screen .pos-product-media { aspect-ratio: 1.15 / 1; }
+  .pos-screen .pos-product-card .pos-product-unit-price { font-size: .7rem; font-weight: 500; }
+}
+@media (max-width: 380px) {
+  .app-business-page .compras-page-header > div:first-child { padding-left: 3rem; }
+  .app-business-page .compras-kpis { gap: .5rem; }
+  .pos-screen .pos-heading { padding-left: 3rem !important; }
+  .pos-screen .pos-product-grid { gap: .5rem; }
+  .pos-screen .pos-product-media { aspect-ratio: 1.05 / 1; }
+}
+@media (min-width: 768px) {
+  .app-page-header-actions { width: auto; }
+  .pos-screen .pos-heading { margin-top: 0 !important; }
+}
