@@ -35,7 +35,7 @@ export function PageHeader({ title, subtitle, actions, icon, className }: PageHe
       </div>
 
       {/* Acciones + campanita (siempre visible) */}
-      <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2 md:ml-0 [&>button]:max-w-full">
+      <div className="app-page-header-actions ml-auto flex w-full min-w-0 flex-nowrap items-center gap-2 md:ml-0 md:w-auto [&>button]:max-w-full">
         {actions}
         <NotificationBell />
       </div>
