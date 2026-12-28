@@ -307,7 +307,7 @@ export function Reportes({ usuarioActual }: ReportesProps) {
       {/* Vista previa */}
       <Card className="mt-4">
         <h3 className="text-sm font-semibold text-white mb-4">Vista previa: Inventario</h3>
-        <div className="overflow-x-auto">
+        <div className="mobile-card-table mobile-card-table--reports overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-white/10">
