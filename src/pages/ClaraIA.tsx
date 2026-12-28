@@ -2637,12 +2637,15 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
                         </div>
                     </div>
                     <div className="min-w-0 flex-1">
-                        <h3 className="text-base font-black text-gray-100">
-                            Clara{' '}
-                            <span className="ml-1 text-[10px] font-bold uppercase tracking-wide text-emerald-400">en línea</span>
-                        </h3>
+                        <div className="flex min-w-0 items-center gap-2">
+                            <h3 className="text-base font-black text-gray-100">Clara</h3>
+                            <span className={`h-2 w-2 shrink-0 rounded-full ${escuchando ? 'animate-pulse bg-red-400' : escribiendo || hablando ? 'animate-pulse bg-amber-300' : 'bg-emerald-400'}`} />
+                            <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-300">
+                                {escuchando ? 'te escucho' : hablando ? 'hablando' : escribiendo ? 'pensando' : 'lista'}
+                            </span>
+                        </div>
                         <p className="truncate text-[11px] text-gray-400">
-                            {hablando ? '🔊 hablando…' : escribiendo ? '✍️ escribiendo…' : '🎯 ahora ejecuto acciones · 🧠 recuerdo'}
+                            {pdvActivo ? `En ${pdvActivo.nombre} · inventario y ventas` : 'Selecciona un Punto de Venta para operar'}
                         </p>
                     </div>
                     {soportaVoz() && (
