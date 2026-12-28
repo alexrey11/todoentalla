@@ -3492,3 +3492,10 @@ html.dark .pos-screen .pos-cart-footer .pos-cart-pay svg { color: #111111 !impor
   .cc-login-screen .cc-auth-header { margin-bottom: 1.25rem !important; }
   .cc-login-screen .cc-auth-card button { min-height: 3rem; }
 }
+
+
+/* Checkout móvil: Clara no debe cubrir el teclado ni los botones de cobro. */
+body:has(.pos-checkout) .clara-fab { display: none; }
+
+/* Sin fotografía: tarjetas de producto más compactas para mostrar más artículos. */
+.pos-screen .pos-product-media.pos-product-media--vacia { aspect-ratio: 5 / 2; }
