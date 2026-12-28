@@ -2042,14 +2042,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
   return (
     <div className="pos-screen animate-fade-in">
-      <div className="pos-reference-topbar">
-        <div className="pos-reference-brand">
-          <span className="pos-reference-brand-mark"><Package className="h-5 w-5" /></span>
-          <span><strong>Todo en Talla</strong><small>Tu tienda, más fácil</small></span>
-        </div>
-        <div className="pos-reference-location"><span className="pos-reference-pin">●</span><span><small>Punto de venta</small><strong>{pdvActivo.nombre}</strong></span><i /> <span className="pos-reference-online"><b /> En línea</span></div>
-        <div className="pos-reference-user"><span className="pos-reference-avatar">{usuarioActual.nombre.charAt(0).toUpperCase()}</span><span><strong>{usuarioActual.nombre}</strong><small>{usuarioActual.rol === 'admin' ? 'Administrador' : usuarioActual.rol === 'jefe' ? 'Jefe' : 'Vendedor'}</small></span><span className="pos-reference-cash"><b /> {cajaCerrada ? "Caja cerrada" : "Caja abierta"}</span></div>
-      </div>
       <div className="pos-heading flex items-center justify-between gap-3 mb-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400">Punto de venta</p>
