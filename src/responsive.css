@@ -3035,7 +3035,7 @@ html.dark .pos-screen .pos-cart-footer .pos-cart-pay svg { color: #111111 !impor
   /* Remove the duplicate brand banner: the app shell already owns navigation/branding. */
   .pos-screen .pos-reference-topbar { display: none !important; }
   .pos-screen .pos-heading {
-    margin-top: 3.25rem;
+    margin-top: 4.5rem;
     margin-bottom: .75rem;
     padding: .8rem .9rem;
     border-radius: .9rem;
@@ -3109,7 +3109,7 @@ html.dark .pos-screen .pos-cart-footer .pos-cart-pay svg { color: #111111 !impor
   .app-business-page .compras-page-header > div:first-child { padding-left: 2.65rem; }
   .app-business-page .compras-page-header > div:last-child { gap: .4rem; }
   .app-business-page .compras-kpis > * { padding: .65rem !important; }
-  .pos-screen .pos-heading { margin-top: 3rem; }
+  .pos-screen .pos-heading { margin-top: 4.25rem; }
 }
 @media (min-width: 768px) {
   .pos-screen .pos-reference-topbar { display: flex; }
