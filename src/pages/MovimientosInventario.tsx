@@ -353,7 +353,7 @@ export function MovimientosInventario({ usuarioNombre = 'Sistema' }: Movimientos
             description="No se encontraron movimientos con los filtros aplicados."
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="mobile-card-table mobile-card-table--inventory overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-white/10 text-left">
