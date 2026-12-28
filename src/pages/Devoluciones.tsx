@@ -293,7 +293,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
   }
 
   return (
-    <div className="animate-fade-in">
+    <div className="animate-fade-in devoluciones-page">
       <PageHeader
         title="Devoluciones"
         subtitle={`${pdvActivo?.nombre.replace(/^[^\s]+\s/, '') ?? 'Todos los PDV'} — Control de reembolsos`}
@@ -306,7 +306,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
       />
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+      <div className="mobile-kpi-grid devoluciones-kpis grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
         <Card>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center">
@@ -337,7 +337,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
       </div>
 
       {/* Filtros */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 mt-4">
+      <div className="devoluciones-filters grid grid-cols-1 sm:grid-cols-4 gap-2 mt-4">
         <div className="sm:col-span-2">
           <Input
             placeholder="Buscar devolución..."
@@ -359,7 +359,7 @@ export function Devoluciones({ usuarioActual }: DevolucionesProps) {
       {/* Tabla */}
       <Card padding="sm" className="mt-4">
         {devolucionesFiltradas.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="mobile-card-table mobile-card-table--returns overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-white/10">
