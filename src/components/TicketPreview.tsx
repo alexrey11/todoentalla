@@ -197,7 +197,7 @@ export default function TicketPreview({
                     <div className="space-y-2">
                         <button
                             onClick={handleImprimir}
-                            className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-3 text-base font-bold text-white shadow-md shadow-blue-500/25 transition-transform hover:-translate-y-0.5"
+                            className="ticket-print-button w-full rounded-xl py-3 text-base font-bold shadow-md transition-transform hover:-translate-y-0.5"
                         >
                             🖨️ Imprimir ticket
                         </button>
@@ -219,7 +219,7 @@ export default function TicketPreview({
                                     <button
                                         onClick={() => handleBuscarImpresoras('usb')}
                                         disabled={buscandoImpresoras}
-                                        className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-200 disabled:opacity-50"
+                                        className="ticket-secondary-button rounded-xl px-3 py-2.5 text-xs font-semibold disabled:opacity-50"
                                     >
                                         Buscar USB / OTG
                                     </button>
