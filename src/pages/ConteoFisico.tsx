@@ -268,7 +268,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
       />
 
       {/* Resumen */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+      <div className="mobile-kpi-grid conteo-kpis grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
         <Card>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center">
@@ -334,7 +334,7 @@ export function ConteoFisico({ usuarioActual }: ConteoFisicoProps) {
       {/* Tabla de conteo */}
       <Card padding="sm" className="mt-4">
         {filasFiltradas.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="mobile-card-table mobile-card-table--count overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-white/10">
