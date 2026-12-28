@@ -187,7 +187,7 @@ export function Proveedores({ usuarioActual }: ProveedoresProps) {
       />
 
       {/* KPI */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+      <div className="mobile-kpi-grid proveedores-kpis grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
         <Card padding="md">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center text-slate-300">
