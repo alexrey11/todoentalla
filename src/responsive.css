@@ -3327,3 +3327,168 @@ html.dark .pos-screen .pos-cart-footer .pos-cart-pay svg { color: #111111 !impor
   .mobile-card-table--reports tbody td:nth-child(4)::before { content: "Stock"; }
   .mobile-card-table--reports tbody td:nth-child(5)::before { content: "Valor"; }
 }
+
+
+/* ===== Final touch: returns, PDV header toggle and polished auth ===== */
+@media (max-width: 639px) {
+  .devoluciones-page .devoluciones-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .devoluciones-page .devoluciones-kpis > :last-child {
+    grid-column: 1 / -1;
+  }
+  .devoluciones-page .devoluciones-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem;
+  }
+  .devoluciones-page .devoluciones-filters > :first-child {
+    grid-column: 1 / -1;
+  }
+  .devoluciones-page .mobile-card-table { overflow: visible !important; }
+  .devoluciones-page .mobile-card-table--returns table,
+  .devoluciones-page .mobile-card-table--returns tbody {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+  .devoluciones-page .mobile-card-table--returns thead { display: none !important; }
+  .devoluciones-page .mobile-card-table--returns tbody {
+    display: grid;
+    gap: .65rem;
+  }
+  .devoluciones-page .mobile-card-table--returns tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem .75rem;
+    padding: .8rem;
+    border: 1px solid var(--ui-border, #d7d7d7);
+    border-radius: .9rem;
+    background: var(--ui-surface, #fff);
+  }
+  .devoluciones-page .mobile-card-table--returns tbody td {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: .1rem 0 !important;
+    border: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .devoluciones-page .mobile-card-table--returns tbody td::before {
+    display: block;
+    margin-bottom: .2rem;
+    color: var(--ui-muted, #666);
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+  }
+  .devoluciones-page .mobile-card-table--returns tbody td:first-child {
+    grid-column: 1 / -1;
+    padding-bottom: .45rem !important;
+    border-bottom: 1px solid var(--ui-border, #ddd) !important;
+  }
+  .devoluciones-page .mobile-card-table--returns tbody td:nth-child(1)::before { content: "Fecha"; }
+  .devoluciones-page .mobile-card-table--returns tbody td:nth-child(2) { grid-column: 1 / -1; }
+  .devoluciones-page .mobile-card-table--returns tbody td:nth-child(2)::before { content: "Producto"; }
+  .devoluciones-page .mobile-card-table--returns tbody td:nth-child(3)::before { content: "Cantidad"; }
+  .devoluciones-page .mobile-card-table--returns tbody td:nth-child(4) { display: flex !important; }
+  .devoluciones-page .mobile-card-table--returns tbody td:nth-child(4)::before { content: "Motivo"; }
+  .devoluciones-page .mobile-card-table--returns tbody td:nth-child(5) {
+    align-items: flex-end;
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--ui-border, #ddd) !important;
+    padding-top: .45rem !important;
+  }
+  .devoluciones-page .mobile-card-table--returns tbody td:nth-child(5)::before { content: "Reembolso"; }
+  .app-page-header-actions .pdv-consolidated-button {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    min-height: 2.6rem;
+    padding-inline: .65rem !important;
+    white-space: normal !important;
+    line-height: 1.15 !important;
+    text-align: center;
+  }
+  .app-page-header-actions .pdv-consolidated-button svg {
+    flex: 0 0 auto;
+    width: 1rem;
+    height: 1rem;
+  }
+}
+@media (max-width: 380px) {
+  .app-page-header-actions .pdv-consolidated-button {
+    gap: .3rem !important;
+    padding-inline: .5rem !important;
+    font-size: .72rem !important;
+  }
+}
+
+/* Login: keep the visual identity monochrome, balanced and consistent
+   after the global theme normalization. */
+.cc-login-screen {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.075), transparent 48%),
+    #090909 !important;
+}
+.cc-login-screen .cc-auth-card {
+  border-color: #383838 !important;
+  background: rgba(22,22,22,.97) !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.48), 0 1px 0 rgba(255,255,255,.035) inset !important;
+}
+.cc-login-screen .cc-auth-header { gap: .1rem; }
+.cc-login-screen .cc-brand-mark {
+  background: linear-gradient(145deg, #fafafa, #cfcfcf) !important;
+  border-color: #fff !important;
+}
+.cc-login-screen .cc-brand-title {
+  color: #fafafa !important;
+  -webkit-text-fill-color: #fafafa !important;
+}
+.cc-login-screen .cc-auth-card button:not(.cc-create-account) {
+  border-color: #414141 !important;
+  background: #222 !important;
+  color: #f5f5f5 !important;
+  box-shadow: none !important;
+}
+.cc-login-screen .cc-auth-card button[aria-pressed="true"],
+.cc-login-screen .cc-auth-card button:focus-visible {
+  outline: 2px solid #d4d4d4 !important;
+  outline-offset: 2px;
+}
+.cc-login-screen .cc-auth-card .cc-create-account,
+.cc-login-screen .cc-auth-card button[class*="bg-gradient-to-r"] {
+  background: #f1f1f1 !important;
+  color: #111 !important;
+  box-shadow: 0 8px 22px rgba(255,255,255,.08) !important;
+}
+.cc-login-screen .cc-auth-card .cc-create-account svg,
+.cc-login-screen .cc-auth-card button[class*="bg-gradient-to-r"] svg { color: #111 !important; }
+.cc-login-screen .cc-auth-card input {
+  border-radius: .8rem !important;
+  background: #202020 !important;
+  border-color: #484848 !important;
+}
+.cc-login-screen .cc-pin-cell {
+  background: #242424 !important;
+  border-color: #555 !important;
+  color: #f5f5f5 !important;
+}
+.cc-login-screen .cc-auth-card .cc-onboarding-notice {
+  background: #202020 !important;
+  border-color: #454545 !important;
+}
+.cc-login-screen .cc-auth-card .cc-auth-footer { color: #999 !important; }
+.cc-login-screen .cc-auth-card .cc-create-account { border: 1px solid #fff !important; }
+.cc-login-screen .cc-auth-card > p:last-child { margin-top: 1.15rem; }
+@media (max-width: 480px) {
+  .cc-login-screen { padding: .75rem !important; }
+  .cc-login-screen > .cc-login-wrap { max-width: 25rem; }
+  .cc-login-screen .cc-auth-card { padding: 1.15rem !important; border-radius: 1.1rem !important; }
+  .cc-login-screen .cc-auth-header { margin-bottom: 1.25rem !important; }
+  .cc-login-screen .cc-auth-card button { min-height: 3rem; }
+}
