@@ -372,3 +372,106 @@ html body { background: var(--ui-page) !important; color: var(--ui-text); }
 :root :is(.focus\\:border-blue-500:focus,.focus\\:border-indigo-500:focus) {
   border-color: #777777 !important;
 }
+
+
+/* =========================================================
+   COMPONENTES DE NOTIFICACIONES — tema claro / oscuro
+   ========================================================= */
+.notification-bell-panel {
+  width: min(390px, calc(100vw - 1.25rem));
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  box-shadow: 0 22px 60px rgb(0 0 0 / 22%);
+}
+.notification-bell-header { border-bottom: 1px solid var(--ui-border); }
+.notification-bell-title { color: var(--ui-text); letter-spacing: -.02em; }
+.notification-bell-unread { color: var(--ui-text); background: var(--ui-raised); }
+.notification-action { color: var(--ui-muted); }
+.notification-action:hover { color: var(--ui-text); background: var(--ui-raised); }
+.notification-action-danger:hover { color: #dc2626; }
+.notification-bell-filters { border-bottom: 1px solid var(--ui-border); }
+.notification-filter-active { color: #fff; background: #262626; }
+.notification-filter-idle { color: var(--ui-muted); background: var(--ui-raised); }
+.notification-filter-idle:hover { color: var(--ui-text); }
+.notification-filter-count { opacity: .72; }
+.notification-filter-count-active { color: #e5e5e5; }
+.notification-list > :not([hidden]) ~ :not([hidden]) { border-color: var(--ui-border); }
+.notification-row-unread { background: color-mix(in srgb, var(--ui-raised) 65%, transparent); }
+.notification-row-unread:hover, .notification-row-read:hover { background: var(--ui-raised); }
+.notification-row-title { color: var(--ui-text); }
+.notification-row-message, .notification-row-time { color: var(--ui-muted); }
+.notification-remove { color: var(--ui-muted); background: var(--ui-surface); }
+.notification-remove:hover { color: #dc2626; background: var(--ui-raised); }
+.notification-empty-icon { color: var(--ui-muted); background: var(--ui-raised); }
+.notification-empty-title { color: var(--ui-text); }
+.notification-empty-copy { color: var(--ui-muted); }
+.notification-view-all { color: var(--ui-text); }
+.notification-view-all:hover { text-decoration: underline; }
+
+/* =========================================================
+   VISTA PREVIA DEL TICKET — modal adaptado al tema.
+   El papel del ticket permanece blanco como en impresión.
+   ========================================================= */
+.ticket-preview-shell {
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+}
+.ticket-preview-header {
+  color: var(--ui-text);
+  background: var(--ui-raised);
+  border-bottom: 1px solid var(--ui-border);
+}
+.ticket-preview-heading { color: var(--ui-text); }
+.ticket-preview-close { color: var(--ui-muted); }
+.ticket-preview-close:hover { color: var(--ui-text); background: var(--ui-surface); }
+.ticket-preview-content { background: var(--ui-page); }
+.ticket-paper-frame {
+  background: #fff;
+  border: 1px solid var(--ui-border);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 8%);
+}
+.ticket-printer-panel {
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+}
+.ticket-panel-title { color: var(--ui-text); }
+.ticket-panel-copy, .ticket-status-message, .ticket-preview-footnote { color: var(--ui-muted); }
+.ticket-preview-footnote-strong { color: var(--ui-text); font-weight: 600; }
+.ticket-secondary-button {
+  color: var(--ui-text);
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-border);
+}
+.ticket-secondary-button:hover { filter: brightness(.96); }
+.ticket-tertiary-button {
+  color: var(--ui-text);
+  background: transparent;
+  border: 1px solid var(--ui-border);
+}
+.ticket-tertiary-button:hover { background: var(--ui-raised); }
+.ticket-primary-button { color: #fff; background: #171717; }
+.ticket-primary-button:hover { background: #303030; }
+.ticket-success-copy { color: #15803d; }
+.ticket-device-option, .ticket-device-selected {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--ui-border);
+  border-radius: .75rem;
+  padding: .65rem .75rem;
+  text-align: left;
+  font-size: .75rem;
+}
+.ticket-device-option { color: var(--ui-text); background: var(--ui-page); }
+.ticket-device-option:hover { background: var(--ui-raised); }
+.ticket-device-selected { color: var(--ui-text); background: var(--ui-raised); font-weight: 700; }
+:root.dark .ticket-success-copy { color: #86efac; }
+:root.dark .ticket-primary-button { color: #111; background: #f5f5f5; }
+:root.dark .ticket-primary-button:hover { background: #d4d4d4; }
+:root.dark .ticket-paper-frame { box-shadow: 0 8px 28px rgb(0 0 0 / 35%); }
+
+@media (max-width: 380px) {
+  .notification-bell-panel { right: -0.35rem; }
+}
