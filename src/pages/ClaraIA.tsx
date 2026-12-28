@@ -183,6 +183,25 @@ function normalizar(s: string): string {
         .trim();
 }
 
+// Acepta importes con coma o punto decimal sin multiplicarlos por error.
+function parsearNumeroFlexible(valor: string): number {
+    const limpio = valor.replace(/\s/g, '');
+    const ultimaComa = limpio.lastIndexOf(',');
+    const ultimoPunto = limpio.lastIndexOf('.');
+    if (ultimaComa >= 0 && ultimoPunto >= 0) {
+        const decimal = Math.max(ultimaComa, ultimoPunto);
+        const entero = limpio.slice(0, decimal).replace(/[.,]/g, '');
+        const fraccion = limpio.slice(decimal + 1).replace(/[.,]/g, '');
+        return Number(`${entero}.${fraccion}`);
+    }
+    const separador = ultimaComa >= 0 ? ',' : ultimoPunto >= 0 ? '.' : '';
+    if (!separador) return Number(limpio);
+    const partes = limpio.split(separador);
+    if (partes.length !== 2) return Number(limpio.replace(/[.,]/g, ''));
+    if (partes[1].length === 3) return Number(partes.join(''));
+    return Number(`${partes[0]}.${partes[1]}`);
+}
+
 function levenshtein(a: string, b: string): number {
     if (a === b) return 0;
     if (Math.abs(a.length - b.length) > 2) return 3;
@@ -591,7 +610,7 @@ function parsearProducto(original: string): AccionPendiente | null {
     );
     if (!m) return null;
     const nombre = m[1].trim();
-    const precioVenta = Number(m[2].replace(/\./g, '').replace(',', '.'));
+    const precioVenta = parsearNumeroFlexible(m[2]);
     if (!nombre || !precioVenta || precioVenta <= 0) return null;
 
     const mCosto = original.match(/(?:costo|compra|me\s+cuesta)\s+(?:de\s+)?([\d.,]+)/i);
@@ -625,7 +644,7 @@ function parsearGasto(original: string): AccionPendiente | null {
         /(?:apunta|apuntar|registra|registrar|a[ñn]ade|a[ñn]adir|agrega|agregar|pon|anota|anotar)\s+(?:un\s+|el\s+)?gasto\s+(?:de\s+)?([\d.,]+)(?:\s+(?:en|de|para)\s+([a-záéíóúñ]+))?/i
     );
     if (!m) return null;
-    const monto = Number(m[1].replace(/\./g, '').replace(',', '.'));
+    const monto = parsearNumeroFlexible(m[1]);
     if (!monto || monto <= 0) return null;
 
     const categoriaRaw = (m[2] ?? 'otros').toLowerCase();
@@ -679,7 +698,7 @@ function parsearPagoFiado(original: string): AccionPendiente | null {
     );
     if (!m) return null;
     const nombreCliente = m[1].trim();
-    const monto = Number(m[2].replace(/\./g, '').replace(',', '.'));
+    const monto = parsearNumeroFlexible(m[2]);
     if (!nombreCliente || !monto || monto <= 0) return null;
 
     return {
@@ -708,7 +727,7 @@ function parsearCambioPrecio(original: string): AccionPendiente | null {
     );
     if (!m) return null;
     const nombreProducto = m[1].trim();
-    const nuevoPrecio = Number(m[2].replace(/\./g, '').replace(',', '.'));
+    const nuevoPrecio = parsearNumeroFlexible(m[2]);
     if (!nombreProducto || !nuevoPrecio || nuevoPrecio <= 0) return null;
 
     return {
