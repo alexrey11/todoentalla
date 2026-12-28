@@ -490,7 +490,8 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
                 const d = acc.datos;
                 const productos = pdvActivoId ? await db.productos.where('puntoDeVentaId').equals(pdvActivoId).toArray() : [];
                 const exactos = productos.filter(p => normalizar(p.nombre) === normalizar(d.nombreProducto));
-                const prod = exactos.length === 1 ? exactos[0] : exactos.length === 0 ? productos.find(p => normalizar(p.nombre).includes(normalizar(d.nombreProducto))) : undefined;
+                const parciales = exactos.length ? exactos : productos.filter(p => normalizar(p.nombre).includes(normalizar(d.nombreProducto)));
+                const prod = parciales.length === 1 ? parciales[0] : undefined;
                 if (!prod) {
                     return { ok: false, mensaje: `No encontré **${d.nombreProducto}** en tu inventario 🤔`, tema: 'producto' };
                 }
@@ -509,12 +510,16 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
                 const d = acc.datos;
                 const productos = pdvActivoId ? await db.productos.where('puntoDeVentaId').equals(pdvActivoId).toArray() : [];
                 const exactos = productos.filter(p => normalizar(p.nombre) === normalizar(d.nombreProducto));
-                const prod = exactos.length === 1 ? exactos[0] : exactos.length === 0 ? productos.find(p => normalizar(p.nombre).includes(normalizar(d.nombreProducto))) : undefined;
+                const parciales = exactos.length ? exactos : productos.filter(p => normalizar(p.nombre).includes(normalizar(d.nombreProducto)));
+                const prod = parciales.length === 1 ? parciales[0] : undefined;
                 if (!prod) {
                     return { ok: false, mensaje: `No encontré **${d.nombreProducto}** en tu inventario 🤔`, tema: 'producto' };
                 }
                 const antes = prod.stockActual;
-                const nuevo = Math.max(0, antes + d.cantidad);
+                if (d.cantidad < 0 && Math.abs(d.cantidad) > antes) {
+                    return { ok: false, mensaje: `No puedo restar ${Math.abs(d.cantidad)}: **${prod.nombre}** solo tiene ${antes}. No hice el ajuste.`, tema: 'stock' };
+                }
+                const nuevo = antes + d.cantidad;
                 await db.productos.update(prod.id!, { stockActual: nuevo });
 
                 const pdv = (await db.puntosDeVenta.toArray())[0];
@@ -558,7 +563,7 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
     } catch (e: unknown) {
         return {
             ok: false,
-            mensaje: `Ups, algo falló al ejecutarlo: ${(e instanceof Error ? e.message : String(e)) || 'error desconocido'}. Nada se guardó. 😅`,
+            mensaje: `Ups, algo falló al ejecutar la acción: ${(e instanceof Error ? e.message : String(e)) || 'error desconocido'}. Revisa los datos antes de volver a intentarlo. 😅`,
             tema: 'otro',
         };
     }
