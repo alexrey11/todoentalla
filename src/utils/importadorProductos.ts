@@ -16,6 +16,7 @@ interface ProductoJSON {
     stockMinimo?: number;
     codigoBarras?: string;
     unidadMedida?: string;
+    imagen?: string;
 }
 
 interface ArchivoJSON {
@@ -49,7 +50,6 @@ export async function importarProductosJSON(
         return resultado;
     }
 
-    // 1. Mapa de categorías existentes en este PDV (por nombre en minúsculas)
     const catsExistentes = await db.categorias
         .where('puntoDeVentaId')
         .equals(pdv.id)
@@ -60,7 +60,6 @@ export async function importarProductosJSON(
         mapaCategorias.set(c.nombre.trim().toLowerCase(), c.id!);
     });
 
-    // 2. Crear categorías que falten (del array raíz y las que referencien productos)
     const nombresCategorias = new Set<string>();
     (archivo.categorias ?? []).forEach((c) => {
         if (c.nombre?.trim()) nombresCategorias.add(c.nombre.trim());
@@ -93,7 +92,6 @@ export async function importarProductosJSON(
         }
     }
 
-    // Si no hay ninguna categoría, crear "General"
     if (mapaCategorias.size === 0) {
         const id = await db.categorias.add({
             puntoDeVentaId: pdv.id,
@@ -106,8 +104,6 @@ export async function importarProductosJSON(
     }
 
     const categoriaDefaultId = mapaCategorias.get('general') ?? Array.from(mapaCategorias.values())[0];
-
-    // 3. Productos existentes en este PDV (para evitar duplicados por código/nombre)
     const prodsExistentes = await db.productos
         .where('puntoDeVentaId')
         .equals(pdv.id)
@@ -120,7 +116,6 @@ export async function importarProductosJSON(
         prodsExistentes.map((p) => p.nombre.trim().toLowerCase())
     );
 
-    // 4. Crear productos
     for (const p of archivo.productos) {
         try {
             if (!p.nombre?.trim()) {
@@ -131,7 +126,6 @@ export async function importarProductosJSON(
             const nombre = p.nombre.trim();
             const claveNombre = nombre.toLowerCase();
 
-            // Evitar duplicados
             if (
                 nombresExistentes.has(claveNombre) ||
                 (p.codigoBarras && codigosExistentes.has(p.codigoBarras))
@@ -143,6 +137,9 @@ export async function importarProductosJSON(
             const categoriaId =
                 (p.categoria && mapaCategorias.get(p.categoria.trim().toLowerCase())) ||
                 categoriaDefaultId;
+            const imagen = typeof p.imagen === 'string' && /^https:\/\//i.test(p.imagen.trim())
+                ? p.imagen.trim()
+                : undefined;
 
             await db.productos.add({
                 puntoDeVentaId: pdv.id,
@@ -154,6 +151,7 @@ export async function importarProductosJSON(
                 stockMinimo: p.stockMinimo ?? 0,
                 unidadMedida: p.unidadMedida ?? 'unidad',
                 codigoBarras: p.codigoBarras?.trim() || undefined,
+                imagen,
                 fechaCreacion: new Date(),
                 variantes: [],
             });
@@ -166,8 +164,6 @@ export async function importarProductosJSON(
         }
     }
 
-    // 5. Avisar a toda la app
     window.dispatchEvent(new Event('productos-cambiados'));
-
     return resultado;
 }
