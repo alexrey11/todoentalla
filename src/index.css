@@ -285,3 +285,90 @@ body.scanner-activo #mobile-navigation {
 :root.dark { color-scheme: dark; background: #090909; }
 body { background-color: #f5f5f5; color: #171717; }
 :root.dark body { background-color: #090909; color: #f5f5f5; }
+
+
+/* =========================================================
+   TODOENTALLA — MONOCHROME DESIGN SYSTEM
+   Keep both theme modes strictly neutral across legacy
+   Tailwind-based screens, not only the page canvas.
+   ========================================================= */
+:root:not(.dark) {
+  color-scheme: light;
+  --ui-page: #f5f5f5;
+  --ui-surface: #ffffff;
+  --ui-raised: #eeeeee;
+  --ui-border: #d7d7d7;
+  --ui-text: #171717;
+  --ui-muted: #666666;
+}
+:root.dark {
+  color-scheme: dark;
+  --ui-page: #090909;
+  --ui-surface: #171717;
+  --ui-raised: #222222;
+  --ui-border: #383838;
+  --ui-text: #f5f5f5;
+  --ui-muted: #a3a3a3;
+}
+html body { background: var(--ui-page) !important; color: var(--ui-text); }
+
+/* Neutralize colored Tailwind surfaces and gradients in every page. */
+:root:not(.dark) :is(.bg-slate-950,.bg-slate-900,.bg-slate-800,.bg-slate-700,.bg-gray-950,.bg-gray-900) {
+  background-color: var(--ui-surface) !important;
+}
+:root:not(.dark) :is(.bg-slate-600,.bg-slate-500,.bg-gray-800,.bg-gray-700,.bg-white\/5,.bg-white\/10) {
+  background-color: var(--ui-raised) !important;
+}
+:root.dark :is(.bg-slate-950,.bg-slate-900,.bg-slate-800,.bg-slate-700,.bg-gray-950,.bg-gray-900) {
+  background-color: var(--ui-surface) !important;
+}
+:root.dark :is(.bg-slate-600,.bg-slate-500,.bg-gray-800,.bg-gray-700) {
+  background-color: var(--ui-raised) !important;
+}
+:root :is(.bg-blue-50,.bg-blue-100,.bg-blue-500,.bg-blue-600,.bg-blue-700,.bg-indigo-500,.bg-indigo-600,.bg-violet-500,.bg-violet-600,.bg-emerald-500,.bg-green-500,.bg-red-500,.bg-amber-500) {
+  background-color: #262626 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+:root :is(.bg-gradient-to-r,.bg-gradient-to-l,.bg-gradient-to-br,.bg-gradient-to-tr) {
+  background-image: linear-gradient(110deg, #171717, #333333) !important;
+}
+
+/* Neutral text colors, preserving hierarchy and readable contrast. */
+:root:not(.dark) :is(.text-white,.text-slate-50,.text-slate-100,.text-slate-200,.text-gray-50,.text-gray-100) {
+  color: #171717 !important;
+}
+:root:not(.dark) :is(.text-slate-300,.text-slate-400,.text-slate-500,.text-gray-400,.text-gray-500) {
+  color: #666666 !important;
+}
+:root.dark :is(.text-slate-50,.text-slate-100,.text-slate-200,.text-gray-50,.text-gray-100) {
+  color: #f5f5f5 !important;
+}
+:root.dark :is(.text-slate-300,.text-slate-400,.text-slate-500,.text-gray-400,.text-gray-500) {
+  color: #a3a3a3 !important;
+}
+:root :is(.text-blue-300,.text-blue-400,.text-blue-500,.text-indigo-400,.text-violet-400,.text-emerald-400,.text-green-400,.text-red-400,.text-amber-400) {
+  color: var(--ui-muted) !important;
+}
+
+/* Neutral borders, focus rings, shadows and active states. */
+:root :is(.border-blue-400,.border-blue-500,.border-blue-600,.border-indigo-500,.border-violet-500,.border-emerald-500,.border-green-500) {
+  border-color: var(--ui-border) !important;
+}
+:root :is(.ring-blue-500,.ring-indigo-500,.ring-violet-500) {
+  --tw-ring-color: #888888 !important;
+}
+:root :is(.shadow-blue-500\/20,.shadow-blue-600\/30,.shadow-indigo-600\/30) {
+  --tw-shadow-color: rgb(0 0 0 / 12%) !important;
+}
+:root :is(.from-blue-600,.via-indigo-600,.to-violet-600) {
+  --tw-gradient-from: #171717 var(--tw-gradient-from-position) !important;
+  --tw-gradient-via: #262626 var(--tw-gradient-via-position) !important;
+  --tw-gradient-to: #333333 var(--tw-gradient-to-position) !important;
+}
+:root :is(.hover\\:bg-blue-700:hover,.hover\\:bg-blue-600:hover,.hover\\:bg-indigo-700:hover,.hover\\:bg-slate-700:hover) {
+  background-color: #444444 !important;
+}
+:root :is(.focus\\:border-blue-500:focus,.focus\\:border-indigo-500:focus) {
+  border-color: #777777 !important;
+}
