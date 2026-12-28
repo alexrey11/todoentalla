@@ -607,12 +607,26 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
                 const productos = await db.productos.where('puntoDeVentaId').equals(pdvActivoId).toArray();
                 const nombre = normalizar(acc.datos.nombreProducto);
                 const exactos = productos.filter(p => normalizar(p.nombre) === nombre);
-                const candidatos = exactos.length ? exactos : productos.filter(p => normalizar(p.nombre).includes(nombre));
-                if (candidatos.length === 0) return { ok: false, mensaje: `No encontré **${acc.datos.nombreProducto}** en este Punto de Venta.`, tema: 'producto' };
-                if (candidatos.length > 1) return { ok: false, mensaje: `Encontré varios productos: ${candidatos.slice(0, 5).map(p => p.nombre).join(', ')}. Dime el nombre exacto para evitar borrar el equivocado.`, tema: 'producto' };
-                const prod = candidatos[0];
-                await db.productos.delete(prod.id!);
-                return { ok: true, mensaje: `🗑️ **${prod.nombre} eliminado del catálogo.** Las ventas y movimientos históricos se conservan; ya no aparecerá para nuevas ventas.`, tema: 'producto' };
+                if (exactos.length === 0) {
+                    const sugerencias = productos
+                        .filter(p => normalizar(p.nombre).includes(nombre) || nombre.includes(normalizar(p.nombre)))
+                        .slice(0, 5)
+                        .map(p => p.nombre);
+                    return {
+                        ok: false,
+                        mensaje: sugerencias.length
+                            ? `No encontré un nombre exacto para **${acc.datos.nombreProducto}**. ¿Te refieres a: ${sugerencias.join(', ')}? No borré nada.`
+                            : `No encontré **${acc.datos.nombreProducto}** en este Punto de Venta. No borré nada.`,
+                        tema: 'producto',
+                    };
+                }
+                if (exactos.length > 1) {
+                    return { ok: false, mensaje: `Hay más de un registro llamado **${acc.datos.nombreProducto}**. No borré nada; revisa el catálogo para distinguirlos.`, tema: 'producto' };
+                }
+                const prod = exactos[0];
+                if (!prod.id) return { ok: false, mensaje: 'No pude identificar el registro del producto. No borré nada.', tema: 'producto' };
+                await db.productos.delete(prod.id);
+                return { ok: true, mensaje: `🗑️ **${prod.nombre} eliminado del catálogo.** Las ventas y movimientos históricos conservan el nombre guardado; ya no aparecerá para nuevas ventas.`, tema: 'producto' };
             }
         }
 
