@@ -480,3 +480,39 @@ html body { background: var(--ui-page) !important; color: var(--ui-text); }
 .ticket-print-button:hover { background: #303030; }
 :root.dark .ticket-print-button { color: #111; background: #f5f5f5; }
 :root.dark .ticket-print-button:hover { background: #d4d4d4; }
+
+
+/* Nueva venta: notificaciones y carrito móvil en escala monocromática. */
+.toast-card {
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+  box-shadow: 0 16px 44px rgb(0 0 0 / 22%);
+}
+.toast-title { color: var(--ui-text); }
+.toast-copy { color: var(--ui-muted); }
+.toast-close { color: var(--ui-muted); }
+.toast-close:hover { color: var(--ui-text); background: var(--ui-raised); }
+:root .toast-card .bg-blue-500\/10 {
+  background: color-mix(in srgb, var(--ui-raised) 75%, transparent) !important;
+}
+:root .toast-card .border-blue-500\/30 { border-color: var(--ui-border) !important; }
+:root .toast-card .text-blue-400 { color: var(--ui-muted) !important; }
+
+.cart-sheet-shell {
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+}
+.cart-sheet-header { border-color: var(--ui-border); }
+.cart-sheet-grabber { background: var(--ui-muted); opacity: .55; }
+.cart-sheet-quantity-button {
+  color: var(--ui-text);
+  background: var(--ui-raised);
+  border-color: var(--ui-border);
+}
+.cart-sheet-quantity-button:hover { filter: brightness(1.08); }
+:root:not(.dark) .cart-sheet-shell .text-white,
+:root:not(.dark) .cart-sheet-shell .text-slate-100 { color: var(--ui-text) !important; }
+:root:not(.dark) .cart-sheet-shell .text-slate-300 { color: var(--ui-muted) !important; }
+:root.dark .cart-sheet-shell { background: #171717; }
