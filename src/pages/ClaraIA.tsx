@@ -385,34 +385,53 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
                 if (!pdvId) {
                     return { ok: false, mensaje: '⚠️ No hay ningún Punto de Venta creado. Ve a **Puntos de Venta** y crea uno primero.', tema: 'otro' };
                 }
-                const existentes = await db.productos.where('puntoDeVentaId').equals(pdvId).toArray();
-                if (existentes.some(p => normalizar(p.nombre) === normalizar(d.nombre))) {
-                    return { ok: false, mensaje: `Ya existe un producto llamado **${d.nombre}** en este Punto de Venta. No creé un duplicado.`, tema: 'producto' };
+                const nombre = d.nombre.trim();
+                const precioVenta = Number(d.precioVenta);
+                const precioCompra = Number(d.precioCompra ?? 0);
+                const stock = Number(d.stock ?? 0);
+                if (!nombre || nombre.length > 100) {
+                    return { ok: false, mensaje: 'El nombre debe tener entre 1 y 100 caracteres. No creé el producto.', tema: 'producto' };
                 }
-                let catId = d.categoriaId;
-                if (!catId) {
-                    const cats = await db.categorias.where('puntoDeVentaId').equals(pdvId).toArray();
-                    if (cats.length === 0) {
-                        catId = await db.categorias.add({
-                            puntoDeVentaId: pdvId,
-                            nombre: 'General',
-                            descripcion: 'Categoría creada automáticamente',
-                            creadoEn: new Date(),
-                        });
-                    } else {
-                        catId = cats[0].id!;
+                if (!Number.isFinite(precioVenta) || precioVenta <= 0 ||
+                    !Number.isFinite(precioCompra) || precioCompra < 0 ||
+                    !Number.isFinite(stock) || stock < 0) {
+                    return { ok: false, mensaje: 'Revisa los precios y el stock: el precio de venta debe ser mayor que cero y los demás valores no pueden ser negativos. No guardé nada.', tema: 'producto' };
+                }
+                await db.transaction('rw', db.productos, db.categorias, async () => {
+                    const existentes = await db.productos.where('puntoDeVentaId').equals(pdvId).toArray();
+                    if (existentes.some(p => normalizar(p.nombre) === normalizar(nombre))) {
+                        throw new Error(`DUPLICADO:${nombre}`);
                     }
-                }
-                await db.productos.add({
-                    puntoDeVentaId: pdvId,
-                    categoriaId: catId,
-                    nombre: d.nombre,
-                    precioCompra: d.precioCompra ?? 0,
-                    precioVenta: d.precioVenta,
-                    stockActual: d.stock ?? 0,
-                    stockMinimo: d.stockMinimo ?? 0,
-                    fechaCreacion: new Date(),
-                    unidadMedida: d.unidad ?? 'unidades',
+                    let catId = d.categoriaId;
+                    if (catId) {
+                        const categoria = await db.categorias.get(catId);
+                        if (!categoria || categoria.puntoDeVentaId !== pdvId) {
+                            throw new Error('La categoría seleccionada no pertenece a este Punto de Venta.');
+                        }
+                    } else {
+                        const cats = await db.categorias.where('puntoDeVentaId').equals(pdvId).toArray();
+                        const general = cats.find(c => normalizar(c.nombre) === 'general');
+                        catId = general?.id;
+                        if (!catId) {
+                            catId = await db.categorias.add({
+                                puntoDeVentaId: pdvId,
+                                nombre: 'General',
+                                descripcion: 'Categoría creada automáticamente',
+                                creadoEn: new Date(),
+                            });
+                        }
+                    }
+                    await db.productos.add({
+                        puntoDeVentaId: pdvId,
+                        categoriaId: catId,
+                        nombre,
+                        precioCompra,
+                        precioVenta,
+                        stockActual: stock,
+                        stockMinimo: d.stockMinimo ?? 0,
+                        fechaCreacion: new Date(),
+                        unidadMedida: d.unidad ?? 'unidades',
+                    });
                 });
                 return {
                     ok: true,
@@ -599,9 +618,13 @@ async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefi
 
         return { ok: false, mensaje: 'Acción no reconocida.', tema: 'otro' };
     } catch (e: unknown) {
+        const error = e instanceof Error ? e.message : String(e);
+        if (error.startsWith('DUPLICADO:')) {
+            return { ok: false, mensaje: `Ya existe **${error.slice('DUPLICADO:'.length)}** en este Punto de Venta. No creé ningún duplicado.`, tema: 'producto' };
+        }
         return {
             ok: false,
-            mensaje: `Ups, algo falló al ejecutar la acción: ${(e instanceof Error ? e.message : String(e)) || 'error desconocido'}. Revisa los datos antes de volver a intentarlo. 😅`,
+            mensaje: `Ups, algo falló al ejecutar la acción: ${error || 'error desconocido'}. Revisa los datos antes de volver a intentarlo. 😅`,
             tema: 'otro',
         };
     }
@@ -614,17 +637,19 @@ function parsearProducto(original: string): AccionPendiente | null {
         /(?:crea|crear|a[ñn]ade|a[ñn]adir|agrega|agregar|nuevo|nueva)\s+(?:un\s+|una\s+)?producto\s+(?:llamado\s+|que\s+se\s+llame\s+)?["']?([^"'\n,]+?)["']?(?:\s+a\s+|\s+con\s+precio\s+(?:de\s+)?|\s+por\s+)([\d.,]+)/i
     );
     if (!m) return null;
-    const nombre = m[1].trim();
+    const nombre = m[1].trim().replace(/[.!?]+$/, '');
     const precioVenta = parsearNumeroFlexible(m[2]);
-    if (!nombre || !precioVenta || precioVenta <= 0) return null;
+    if (!nombre || nombre.length > 100 || !Number.isFinite(precioVenta) || precioVenta <= 0) return null;
 
     const mCosto = original.match(/(?:costo|compra|me\s+cuesta)\s+(?:de\s+)?([\d.,]+)/i);
-    const mStock = original.match(/(?:stock|inventario|tengo|hay)\s+(?:de\s+)?(\d+)/i);
-    const mUnidad = original.match(/(?:en|por|unidad(?:es)?\s+de)\s+(kg|kilos?|lb|libras?|litros?|ml|metros?|docenas?)/i);
+    const mStock = original.match(/(?:stock|inventario|tengo|hay)\s+(?:de\s+)?([\d.,]+)/i);
+    const mUnidad = original.match(/(?:en|por|unidad(?:es)?\s+de)\s+(kg|kilos?|g|gramos?|lb|libras?|l|litros?|ml|metros?|docenas?|unidades?)/i);
 
-    const precioCompra = mCosto ? Number(mCosto[1].replace(/\./g, '').replace(',', '.')) : 0;
-    const stock = mStock ? Number(mStock[1]) : 0;
-    const unidad = mUnidad ? mUnidad[1] : 'unidades';
+    const precioCompra = mCosto ? parsearNumeroFlexible(mCosto[1]) : 0;
+    const stock = mStock ? parsearNumeroFlexible(mStock[1]) : 0;
+    if (!Number.isFinite(precioCompra) || precioCompra < 0 || !Number.isFinite(stock) || stock < 0) return null;
+    const unidadRaw = mUnidad ? normalizar(mUnidad[1]) : 'unidades';
+    const unidad = ({ kilo: 'kg', kilos: 'kg', libra: 'lb', libras: 'lb', litro: 'l', litros: 'l', gramo: 'g', gramos: 'g', unidad: 'unidades' } as Record<string, string>)[unidadRaw] ?? unidadRaw;
 
     const advertencias: string[] = [];
     if (precioCompra > 0 && precioCompra >= precioVenta) {
