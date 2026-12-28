@@ -166,7 +166,7 @@ export async function resetearPreferencias(): Promise<Preferencias> {
  * El campo `tamanoFuente` sigue existiendo en `Preferencias` por
  * compatibilidad con backups antiguos, pero no se aplica.
  */
-export function aplicarTamanoFuente(_tamano: TamanoFuente) {
+export function aplicarTamanoFuente(_tamano: TamanoFuente) { void _tamano;
     document.documentElement.style.fontSize = '16px';
 }
 

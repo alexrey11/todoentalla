@@ -19,18 +19,17 @@ import {
   Calendar,
   Store,
 } from 'lucide-react';
-import { cn } from '@/utils/cn';
+
 import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
-import { db, permiteFracciones, stockTotalProducto } from '@/db';
+import { db, permiteFracciones, stockTotalProducto, asegurarUnidadesPredeterminadas } from '@/db';
 import type { Categoria, Producto, UnidadMedida } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 import imageCompression from 'browser-image-compression';
 import { toast } from '@/utils/toast';
 import { registrarLog } from '@/utils/logger';
 import { limpiarGeneralSiVacia } from '@/utils/limpiarGeneral';
-import { recargarUnidadesCache } from '@/db';
 
 // ============ HELPERS DE IMAGEN (fuera del componente) ============
 
@@ -170,7 +169,7 @@ async function convertirHEICaJPEG(file: File): Promise<Blob> {
   // 2) heic2any
   try {
     const mod = await import('heic2any');
-    const heic2any = (mod as any).default ?? (mod as any);
+    const heic2any = mod.default;
     const result = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
     return Array.isArray(result) ? (result[0] as Blob) : (result as Blob);
   } catch (e) {
@@ -222,7 +221,7 @@ export function Categorias() {
     precioVenta: '',
     stockActual: '',
     stockMinimo: '',
-    unidadMedida: 'unidad',
+    unidadMedida: 'u',
     codigoBarras: '',
     fechaVencimiento: '',
     imagen: '' as string | undefined,
@@ -339,7 +338,7 @@ export function Categorias() {
   // ===== CARGAR UNIDADES DE MEDIDA =====
   useEffect(() => {
     const cargar = async () => {
-      const todas = await recargarUnidadesCache();
+      const todas = await asegurarUnidadesPredeterminadas();
       setUnidadesActivas(todas.filter((u) => u.activa));
     };
     cargar();
@@ -446,9 +445,9 @@ export function Categorias() {
       }
 
       setModalOpen(false);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[categorias] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', e instanceof Error ? e.message : String(e));
     } finally {
       setGuardando(false);
     }
@@ -482,9 +481,9 @@ export function Categorias() {
 
       await recargar();
       setDeleteCatId(null);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[categorias] Error eliminando:', e);
-      toast.error('Error al eliminar', e?.message);
+      toast.error('Error al eliminar', e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -497,7 +496,7 @@ export function Categorias() {
       precioVenta: '',
       stockActual: '',
       stockMinimo: '',
-      unidadMedida: 'unidad',
+      unidadMedida: 'u',
       codigoBarras: '',
       fechaVencimiento: '',
       imagen: undefined,
@@ -513,7 +512,11 @@ export function Categorias() {
       precioVenta: String(prod.precioVenta ?? 0),
       stockActual: String(prod.stockActual ?? 0),
       stockMinimo: String(prod.stockMinimo ?? 0),
-      unidadMedida: prod.unidadMedida ?? 'unidad',
+      unidadMedida: unidadesActivas.find((u) =>
+        u.abreviatura.toLowerCase() === (prod.unidadMedida ?? '').toLowerCase() ||
+        u.nombre.toLowerCase() === (prod.unidadMedida ?? '').toLowerCase() ||
+        ((prod.unidadMedida ?? '').toLowerCase() === 'unidad' && u.abreviatura === 'u')
+      )?.abreviatura ?? prod.unidadMedida ?? 'u',
       codigoBarras: prod.codigoBarras ?? '',
       fechaVencimiento: prod.fechaVencimiento
         ? new Date(prod.fechaVencimiento).toISOString().split('T')[0]
@@ -588,9 +591,9 @@ export function Categorias() {
       }
       await recargar();
       setModalProdOpen(false);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[categorias] Error guardando producto:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', e instanceof Error ? e.message : String(e));
     } finally {
       setGuardandoProd(false);
     }
@@ -607,9 +610,9 @@ export function Categorias() {
       toast.ok('Producto eliminado');
       await recargar();
       setDeleteProdId(null);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[categorias] Error eliminando producto:', e);
-      toast.error('Error al eliminar', e?.message);
+      toast.error('Error al eliminar', e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -655,17 +658,17 @@ export function Categorias() {
           'La compresión tardó demasiado. Prueba con una foto más pequeña.'
         );
         dataUrlFinal = await leerArchivoComoDataURL(comprimida);
-      } catch (compErr: any) {
+      } catch (compErr: unknown) {
         console.warn('[imagen] browser-image-compression falló, usando canvas:', compErr);
         dataUrlFinal = await comprimirConCanvas(fileParaComprimir, 1200, 0.8);
       }
 
       setProdForm((prev) => ({ ...prev, imagen: dataUrlFinal }));
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[categorias] Error procesando imagen:', err);
       toast.error(
         'Error al procesar imagen',
-        err?.message ?? 'Intenta con otra foto (JPG/PNG/WEBP/GIF/HEIC)'
+        (err instanceof Error ? err.message : String(err)) || 'Intenta con otra foto (JPG/PNG/WEBP/GIF/HEIC)'
       );
     } finally {
       setProcesandoImagen(false);

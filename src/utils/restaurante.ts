@@ -1,14 +1,9 @@
 import {
     db,
-    type Mesa,
-    type PedidoMesa,
     type ItemPedido,
     type PagoParcial,
-    type EstacionKDS,
-    type Zona,
     type ItemCarrito,
-    type MetodoPago,
-    calcularComision,
+    type MetodoPago
 } from '@/db';
 
 // ===== ZONAS Y MESAS =====

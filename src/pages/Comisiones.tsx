@@ -7,7 +7,7 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
-import { Card, Badge, Select, Button, EmptyState } from '@/components/ui';
+import { Card, Badge, Select, Button } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db } from '@/db';
@@ -45,9 +45,9 @@ export function Comisiones() {
       ]);
       setUsuarios(usrs);
       setVentas(vts);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[comisiones] Error cargando datos:', e);
-      setError(e?.message ?? 'No se pudieron cargar los datos');
+      setError((e instanceof Error ? e.message : String(e)) ?? 'No se pudieron cargar los datos');
     } finally {
       setCargando(false);
     }
@@ -159,17 +159,19 @@ export function Comisiones() {
         subtitle={`${pdvActivo?.nombre.replace(/^[^\s]+\s/, '') ?? 'Todos los PDV'} — Reporte por vendedor`}
         icon={<Percent className="w-5 h-5" />}
         actions={
-          <>
-            <Button variant="ghost" size="sm" onClick={cargar} leftIcon={<RefreshCw className="w-4 h-4" />}>
+          <div className="comisiones-header-actions">
+            <Button className="comisiones-refresh" variant="ghost" size="sm" onClick={cargar} leftIcon={<RefreshCw className="w-4 h-4" />}>
               Refrescar
             </Button>
-            <Select value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)}>
-              <option value="hoy">Hoy</option>
-              <option value="semana">Últimos 7 días</option>
-              <option value="mes">Este mes</option>
-              <option value="todo">Todo el tiempo</option>
-            </Select>
-          </>
+            <div className="comisiones-period-filter">
+              <Select value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)}>
+                <option value="hoy">Hoy</option>
+                <option value="semana">Últimos 7 días</option>
+                <option value="mes">Este mes</option>
+                <option value="todo">Todo el tiempo</option>
+              </Select>
+            </div>
+          </div>
         }
       />
 
@@ -183,7 +185,7 @@ export function Comisiones() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+      <div className="comisiones-kpis grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
         <Card>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center"><TrendingUp className="w-5 h-5 text-slate-400" /></div>
@@ -198,7 +200,7 @@ export function Comisiones() {
           </div>
           <p className="text-xl font-semibold text-white tabular-nums">{totalVentas}</p>
         </Card>
-        <Card>
+        <Card className="comisiones-kpi-last col-span-2 sm:col-span-1">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center"><DollarSign className="w-5 h-5 text-emerald-400" /></div>
             <span className="text-xs text-slate-400">Total comisiones</span>
@@ -258,17 +260,21 @@ export function Comisiones() {
             </table>
           </div>
         ) : (
-          <EmptyState
-            icon={<Percent className="w-6 h-6" />}
-            title="Sin datos de comisiones"
-            description={
-              usuarios.length === 0
-                ? 'No hay usuarios registrados en el sistema.'
-                : usuarios.every((u) => u.rol === 'admin')
-                  ? 'Solo hay administradores. Crea vendedores o jefes para ver comisiones.'
-                  : 'No se encontraron ventas completadas en el período.'
-            }
-          />
+          <div className="comisiones-empty-state flex flex-col items-center justify-center gap-2 px-4 py-7 sm:py-10 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400">
+              <Percent className="h-5 w-5" />
+            </div>
+            <div className="max-w-sm">
+              <h3 className="text-sm font-semibold text-white">Sin datos de comisiones</h3>
+              <p className="mt-1 text-xs leading-5 text-slate-400">
+                {usuarios.length === 0
+                  ? 'No hay usuarios registrados en el sistema.'
+                  : usuarios.every((u) => u.rol === 'admin')
+                    ? 'Solo hay administradores. Crea vendedores o jefes para ver comisiones.'
+                    : 'No se encontraron ventas completadas en el período seleccionado.'}
+              </p>
+            </div>
+          </div>
         )}
       </Card>
     </div>

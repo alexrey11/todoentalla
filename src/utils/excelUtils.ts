@@ -1,37 +1,67 @@
-import * as XLSX from 'xlsx';
-
 export interface LecturaExcel {
-    workbook: XLSX.WorkBook;
     nombresHojas: string[];
+    hojas: Record<string, string[][]>;
 }
+
+const TAMANO_MAXIMO_BYTES = 15 * 1024 * 1024;
+const TIEMPO_MAXIMO_MS = 30_000;
 
 export async function leerArchivoExcel(file: File):
     Promise<{ ok: true; data: LecturaExcel } | { ok: false; error: string }> {
+    if (file.size > TAMANO_MAXIMO_BYTES) {
+        return { ok: false, error: 'El archivo supera el límite de 15 MB' };
+    }
+
     try {
         const buffer = await file.arrayBuffer();
-        const wb = XLSX.read(buffer, { type: 'array', cellDates: true });
-        return {
-            ok: true,
-            data: { workbook: wb, nombresHojas: wb.SheetNames },
-        };
-    } catch (e: any) {
-        return { ok: false, error: `No se pudo leer el archivo: ${e?.message ?? 'error'}` };
-    }
-}
+        return await new Promise((resolve) => {
+            const worker = new Worker(new URL('../workers/excel.worker.ts', import.meta.url), {
+                type: 'module',
+            });
+            let finalizado = false;
 
-/** Devuelve las filas de la hoja como string[][] (primera fila = headers si las hay) */
-export function extraerFilas(wb: XLSX.WorkBook, nombreHoja: string): string[][] {
-    const hoja = wb.Sheets[nombreHoja];
-    if (!hoja) return [];
-    const filasRaw: any[][] = XLSX.utils.sheet_to_json(hoja, {
-        header: 1,
-        raw: false,
-        defval: '',
-        blankrows: false,
-    });
-    return filasRaw
-        .map(fila => fila.map(c => String(c ?? '').trim()))
-        .filter(fila => fila.some(c => c.length > 0));
+            const terminar = (resultado: { ok: true; data: LecturaExcel } | { ok: false; error: string }) => {
+                if (finalizado) return;
+                finalizado = true;
+                window.clearTimeout(timeout);
+                worker.terminate();
+                resolve(resultado);
+            };
+
+            const timeout = window.setTimeout(() => {
+                terminar({ ok: false, error: 'El archivo tardó demasiado en procesarse. Prueba con uno más pequeño.' });
+            }, TIEMPO_MAXIMO_MS);
+
+            worker.onmessage = (event: MessageEvent<
+                | { ok: true; nombresHojas: string[]; hojas: Record<string, string[][]> }
+                | { ok: false; error: string }
+            >) => {
+                if (!event.data.ok) {
+                    terminar({ ok: false, error: `No se pudo leer el archivo: ${event.data.error}` });
+                    return;
+                }
+                terminar({
+                    ok: true,
+                    data: {
+                        nombresHojas: event.data.nombresHojas,
+                        hojas: event.data.hojas,
+                    },
+                });
+            };
+
+            worker.onerror = (event) => {
+                event.preventDefault();
+                terminar({ ok: false, error: 'El lector de Excel falló al procesar el archivo' });
+            };
+
+            worker.postMessage({ buffer }, [buffer]);
+        });
+    } catch (error: unknown) {
+        return {
+            ok: false,
+            error: `No se pudo leer el archivo: ${error instanceof Error ? error.message : 'error desconocido'}`,
+        };
+    }
 }
 
 // ============ DETECCIÓN AUTOMÁTICA DE HEADERS ============

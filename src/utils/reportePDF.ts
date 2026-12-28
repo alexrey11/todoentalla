@@ -3,6 +3,7 @@
 // ============================================================
 
 import { jsPDF } from 'jspdf';
+import type { Producto, Cliente } from '../db';
 
 export interface FilaReporte {
     etiqueta: string;
@@ -351,7 +352,7 @@ export interface ContextoNegocio {
 
 export async function reporteInventario(
     ctx: ContextoNegocio,
-    productos: any[],
+    productos: Producto[],
     opciones?: { soloBajoStock?: boolean }
 ): Promise<Blob> {
     const filtrados = opciones?.soloBajoStock
@@ -396,7 +397,7 @@ export async function reporteInventario(
 
 export async function reporteFiados(
     ctx: ContextoNegocio,
-    clientes: any[]
+    clientes: Cliente[]
 ): Promise<Blob> {
     const conDeuda = clientes
         .filter(c => (c.saldoPendiente ?? 0) > 0)
@@ -441,6 +442,13 @@ export async function reporteCierreCaja(
         cantidadVentas: number;
         desglosePorMetodo: { metodo: string; monto: number }[];
         gastos: number;
+        gastosEfectivo?: number;
+        devolucionesEfectivo?: number;
+        fondoInicial?: number;
+        pagosFiadosEfectivo?: number;
+        ingresosCaja?: number;
+        retiros?: number;
+        efectivoVentasDia?: number;
         efectivoEsperado: number;
         efectivoReal?: number;
     }
@@ -448,14 +456,17 @@ export async function reporteCierreCaja(
     const diferencia = datos.efectivoReal !== undefined
         ? datos.efectivoReal - datos.efectivoEsperado
         : undefined;
-
-    const efectivoVentas = datos.desglosePorMetodo
+    const efectivoVentas = datos.efectivoVentasDia ?? datos.desglosePorMetodo
         .find(d => d.metodo.toLowerCase().includes('efectivo'))?.monto ?? 0;
-
+    const gastosEfectivo = datos.gastosEfectivo ?? datos.gastos;
+    const devolucionesEfectivo = datos.devolucionesEfectivo ?? 0;
+    const fondoInicial = datos.fondoInicial ?? 0;
+    const pagosFiadosEfectivo = datos.pagosFiadosEfectivo ?? 0;
+    const ingresosCaja = datos.ingresosCaja ?? 0;
+    const retiros = datos.retiros ?? 0;
     const totalDesglose = datos.desglosePorMetodo.reduce((s, d) => s + d.monto, 0);
     const ticketPromedio = datos.totalVentas / Math.max(datos.cantidadVentas, 1);
 
-    // ===== Sección 1: Ventas del día =====
     const seccionVentas: SeccionReporte = {
         titulo: '1. Ventas del día',
         filas: [
@@ -465,7 +476,6 @@ export async function reporteCierreCaja(
         ],
     };
 
-    // ===== Sección 2: Desglose por método de pago =====
     const seccionMetodos: SeccionReporte = {
         titulo: '2. Desglose por método de pago',
         filas: [
@@ -477,29 +487,24 @@ export async function reporteCierreCaja(
         ],
     };
 
-    // ===== Sección 3: Movimientos de efectivo =====
-    const filasEfectivo: FilaReporte[] = [];
-    if (efectivoVentas > 0) {
-        filasEfectivo.push({
-            etiqueta: 'Efectivo cobrado en ventas',
-            valor: `$${efectivoVentas.toFixed(2)}`,
-        });
-    }
-    if (datos.gastos > 0) {
-        filasEfectivo.push({
-            etiqueta: 'Gastos del día',
-            valor: `-$${datos.gastos.toFixed(2)}`,
-        });
-    }
-    filasEfectivo.push({
-        etiqueta: 'Efectivo que debe haber en caja',
-        valor: `$${datos.efectivoEsperado.toFixed(2)}`,
-    });
+    const filasEfectivo: FilaReporte[] = [
+        { etiqueta: 'Fondo inicial', valor: `$${fondoInicial.toFixed(2)}` },
+        { etiqueta: 'Efectivo cobrado en ventas', valor: `$${efectivoVentas.toFixed(2)}` },
+        { etiqueta: 'Pagos de fiados en efectivo', valor: `$${pagosFiadosEfectivo.toFixed(2)}` },
+        { etiqueta: 'Ingresos manuales', valor: `$${ingresosCaja.toFixed(2)}` },
+        { etiqueta: 'Gastos pagados en efectivo', valor: `-$${gastosEfectivo.toFixed(2)}` },
+        { etiqueta: 'Devoluciones en efectivo', valor: `-$${devolucionesEfectivo.toFixed(2)}` },
+        { etiqueta: 'Retiros manuales', valor: `-$${retiros.toFixed(2)}` },
+        { etiqueta: 'Efectivo que debe haber en caja', valor: `$${datos.efectivoEsperado.toFixed(2)}` },
+    ];
 
-    const cuadra = Math.abs((efectivoVentas - datos.gastos) - datos.efectivoEsperado) < 0.01;
+    const efectivoCalculado =
+        fondoInicial + efectivoVentas + pagosFiadosEfectivo + ingresosCaja -
+        gastosEfectivo - devolucionesEfectivo - retiros;
+    const cuadra = Math.abs(efectivoCalculado - datos.efectivoEsperado) < 0.01;
     const notaEfectivo = cuadra
-        ? 'El efectivo esperado = efectivo cobrado en ventas − gastos del día.'
-        : 'El efectivo esperado puede incluir ajustes adicionales (fondo inicial, retiros, cambios). Verifica con el administrador.';
+        ? 'El efectivo esperado coincide con los ingresos y salidas registrados.'
+        : 'Hay diferencias entre los movimientos registrados y el efectivo esperado. Verifica el cierre en la aplicación.';
 
     const seccionEfectivo: SeccionReporte = {
         titulo: '3. Movimientos de efectivo',
@@ -507,9 +512,7 @@ export async function reporteCierreCaja(
         nota: notaEfectivo,
     };
 
-    // ===== Sección 4: Arqueo físico (solo si se registró efectivoReal) =====
     const secciones: SeccionReporte[] = [seccionVentas, seccionMetodos, seccionEfectivo];
-
     if (datos.efectivoReal !== undefined && diferencia !== undefined) {
         const esCuadrado = Math.abs(diferencia) < 0.01;
         const estado = esCuadrado
@@ -517,7 +520,6 @@ export async function reporteCierreCaja(
             : diferencia > 0
                 ? 'SOBRANTE'
                 : 'FALTANTE';
-
         const filasArqueo: FilaReporte[] = [
             { etiqueta: 'Efectivo contado físicamente', valor: `$${datos.efectivoReal.toFixed(2)}` },
             {
@@ -526,13 +528,11 @@ export async function reporteCierreCaja(
             },
             { etiqueta: 'Resultado del arqueo', valor: estado },
         ];
-
         const notaArqueo = esCuadrado
             ? undefined
             : diferencia > 0
                 ? 'Sobró efectivo respecto al esperado. Revisa si faltó registrar algún gasto o si hubo propinas.'
-                : 'Faltó efectivo respecto al esperado. Revisa ventas en efectivo, gastos y cambios entregados.';
-
+                : 'Faltó efectivo respecto al esperado. Revisa ventas en efectivo, gastos, devoluciones y cambios entregados.';
         secciones.push({
             titulo: '4. Arqueo físico de caja',
             filas: filasArqueo,

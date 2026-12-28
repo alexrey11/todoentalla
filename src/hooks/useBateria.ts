@@ -2,6 +2,15 @@ import { useEffect, useState } from 'react';
 
 export const NIVEL_AHORRO = 15;
 
+interface BatteryManagerLike {
+    level: number;
+    charging: boolean;
+    addEventListener: (event: 'levelchange' | 'chargingchange', listener: () => void) => void;
+    removeEventListener: (event: 'levelchange' | 'chargingchange', listener: () => void) => void;
+}
+
+type NavigatorWithBattery = Navigator & { getBattery?: () => Promise<BatteryManagerLike> };
+
 export interface EstadoBateria {
     nivel: number;
     cargando: boolean;
@@ -20,7 +29,7 @@ export function useBateria(): EstadoBateria {
     const [soportado, setSoportado] = useState(false);
 
     useEffect(() => {
-        let battery: any = null;
+        let battery: BatteryManagerLike | null = null;
 
         const actualizar = () => {
             if (!battery) return;
@@ -30,7 +39,7 @@ export function useBateria(): EstadoBateria {
 
         (async () => {
             try {
-                const nav = navigator as any;
+                const nav = navigator as NavigatorWithBattery;
                 if (typeof nav.getBattery !== 'function') {
                     setSoportado(false);
                     return;

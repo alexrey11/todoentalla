@@ -1,4 +1,4 @@
-import { db, type Producto, type Produccion, type Receta } from '@/db';
+import { db, type Producto, type Produccion } from '@/db';
 
 // ===== CONVERSIÓN DE UNIDADES =====
 

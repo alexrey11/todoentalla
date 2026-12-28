@@ -14,11 +14,11 @@ export function PageHeader({ title, subtitle, actions, icon, className }: PageHe
   return (
     <header
       className={cn(
-        'flex min-w-0 flex-col gap-3 border-b border-white/10 py-3 sm:py-4 md:flex-row md:items-center md:justify-between md:gap-4',
+        'app-page-header flex min-w-0 flex-col gap-3 border-b border-white/10 py-3 sm:py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4',
         className
       )}
     >
-      <div className="flex min-w-0 items-center gap-3 pl-12 md:pl-0">
+      <div className="flex min-w-0 items-center gap-3 pl-12 lg:pl-0">
         {icon && (
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-slate-800 text-slate-300">
             {icon}
@@ -35,7 +35,7 @@ export function PageHeader({ title, subtitle, actions, icon, className }: PageHe
       </div>
 
       {/* Acciones + campanita (siempre visible) */}
-      <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2 md:ml-0 [&>button]:max-w-full">
+      <div className="app-page-header-actions ml-auto flex w-full min-w-0 flex-nowrap items-center justify-end gap-2 md:ml-0 md:w-auto [&>button]:max-w-full">
         {actions}
         <NotificationBell />
       </div>

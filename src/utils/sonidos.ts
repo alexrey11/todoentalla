@@ -11,7 +11,7 @@ let habilitados = true;
 function getCtx(): AudioContext | null {
     try {
         if (!audioCtx) {
-            const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
+            const AC = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
             if (!AC) return null;
             audioCtx = new AC();
         }

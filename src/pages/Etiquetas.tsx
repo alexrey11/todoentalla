@@ -149,7 +149,7 @@ export function Etiquetas() {
 
       // 👇 Ahora usamos guardarPDF (Filesystem + Share en cel, descarga en web)
       const base64 = doc.output('datauristring').split(',')[1];
-      const nombreArchivo = `etiquetas_${producto.nombre.replace(/[^\w\-]+/g, '_')}_${cantidadNum}u.pdf`;
+      const nombreArchivo = `etiquetas_${producto.nombre.replace(/[^\w-]+/g, '_')}_${cantidadNum}u.pdf`;
 
       const res = await guardarPDF({
         nombreArchivo,
@@ -163,11 +163,11 @@ export function Etiquetas() {
       } else {
         toast.error('Error al guardar PDF', res.error || res.mensaje);
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[etiquetas] Error al generar PDF:', e);
       toast.error(
         'Error al generar PDF',
-        e?.message || 'Asegúrate de que el producto tenga código de barras'
+        (e instanceof Error ? e.message : String(e)) || 'Asegúrate de que el producto tenga código de barras'
       );
     } finally {
       setGenerando(false);

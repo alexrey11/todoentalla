@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ChefHat, Check, Clock, AlertTriangle } from 'lucide-react';
+import { ChefHat, Check, Clock } from 'lucide-react';
 import { Card, Button, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { db, type PedidoMesa, type ItemPedido, type EstacionKDS } from '@/db';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
-import { formatCurrency } from '@/utils/format';
+
 import { marcarItemListo } from '@/utils/restaurante';
 
 export function KDS() {
@@ -12,7 +12,6 @@ export function KDS() {
     const [pedidos, setPedidos] = useState<PedidoMesa[]>([]);
     const [estaciones, setEstaciones] = useState<EstacionKDS[]>([]);
     const [estacionActiva, setEstacionActiva] = useState<string>('cocina');
-    const [cargando, setCargando] = useState(true);
 
     const recargar = async () => {
         if (!pdvActivo?.id) return;
@@ -22,7 +21,6 @@ export function KDS() {
         ]);
         setPedidos(ps);
         setEstaciones(es);
-        setCargando(false);
     };
 
     useEffect(() => { recargar(); const interval = setInterval(recargar, 5000); return () => clearInterval(interval); }, [pdvActivo?.id]);

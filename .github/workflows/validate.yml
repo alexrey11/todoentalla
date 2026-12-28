@@ -34,6 +34,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Dependency security audit (report only)
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); const v=a.vulnerabilities||{}; console.log('Dependency audit totals:', JSON.stringify(a.metadata?.vulnerabilities||{})); for (const [name, item] of Object.entries(v)) console.log(item.severity.toUpperCase(), name, 'range='+item.range, 'fix='+JSON.stringify(item.fixAvailable));"
+
       - name: TypeScript
         run: npm run typecheck
 

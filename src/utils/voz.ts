@@ -5,6 +5,26 @@
 //  Colócalo en: src/utils/voz.ts
 // ─────────────────────────────────────────────────────────────
 
+type SpeechRecognitionResultLike = { isFinal: boolean; 0: { transcript: string } };
+type SpeechRecognitionEventLike = { results: ArrayLike<SpeechRecognitionResultLike> };
+type SpeechRecognitionErrorLike = { error?: string };
+type SpeechRecognitionLike = {
+    lang: string;
+    interimResults: boolean;
+    continuous: boolean;
+    maxAlternatives: number;
+    onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+    onerror: ((event: SpeechRecognitionErrorLike) => void) | null;
+    onend: (() => void) | null;
+    start: () => void;
+    stop: () => void;
+};
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+type WindowWithSpeechRecognition = Window & {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+};
+
 /** ¿El navegador soporta síntesis de voz? */
 export function soportaVoz(): boolean {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -13,7 +33,7 @@ export function soportaVoz(): boolean {
 /** ¿El navegador soporta dictado por micrófono? */
 export function soportaMicrofono(): boolean {
     if (typeof window === 'undefined') return false;
-    const w = window as any;
+    const w = window as WindowWithSpeechRecognition;
     return !!(w.SpeechRecognition || w.webkitSpeechRecognition);
 }
 
@@ -167,7 +187,7 @@ export interface EscuchaCallbacks {
 
 /** Inicia el dictado y devuelve una función para detenerlo. */
 export function escuchar(cb: EscuchaCallbacks): () => void {
-    const w = window as any;
+    const w = window as WindowWithSpeechRecognition;
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
         cb.onError('no-soportado');
@@ -182,7 +202,7 @@ export function escuchar(cb: EscuchaCallbacks): () => void {
     rec.maxAlternatives = 1;
 
     let terminado = false;
-    rec.onresult = (e: any) => {
+    rec.onresult = (e: SpeechRecognitionEventLike) => {
         let parcial = '';
         let final = '';
         for (let i = 0; i < e.results.length; i++) {
@@ -196,7 +216,7 @@ export function escuchar(cb: EscuchaCallbacks): () => void {
             cb.onFinal(final.trim());
         }
     };
-    rec.onerror = (e: any) => {
+    rec.onerror = (e: SpeechRecognitionErrorLike) => {
         terminado = true; // evita duplicar el aviso cuando dispare onend
         cb.onError(e?.error || 'error');
     };

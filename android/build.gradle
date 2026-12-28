@@ -21,6 +21,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // USB serial driver used by the thermal-printer plugin is published on JitPack.
+        maven { url 'https://jitpack.io' }
     }
 }
 

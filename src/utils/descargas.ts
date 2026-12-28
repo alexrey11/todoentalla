@@ -29,9 +29,9 @@ export async function guardarArchivo(
             return await guardarConCapacitor(contenido, nombreArchivo);
         }
         return descargarEnWeb(contenido, nombreArchivo, mimeType);
-    } catch (e: any) {
+    } catch (e: unknown) {
         console.error('[descargas] Error:', e);
-        return { ok: false, mensaje: e?.message || 'Error al guardar el archivo' };
+        return { ok: false, mensaje: (e instanceof Error ? e.message : String(e)) || 'Error al guardar el archivo' };
     }
 }
 
@@ -69,16 +69,16 @@ export async function compartirArchivo(
         });
 
         return { ok: true, mensaje: 'Menú de compartir abierto' };
-    } catch (e: any) {
+    } catch (e: unknown) {
         if (esCancelacion(e)) return { ok: false, mensaje: 'cancelado' };
         console.error('[descargas] Error al compartir:', e);
-        return { ok: false, mensaje: e?.message || 'Error al compartir' };
+        return { ok: false, mensaje: (e instanceof Error ? e.message : String(e)) || 'Error al compartir' };
     }
 }
 
 // ===== Helpers =====
-function esCancelacion(e: any): boolean {
-    const msg = String(e?.message || '').toLowerCase();
+function esCancelacion(e: unknown): boolean {
+    const msg = String((e instanceof Error ? e.message : String(e)) || '').toLowerCase();
     return msg.includes('cancel') || msg.includes('abort') || msg.includes('user cancelled');
 }
 
@@ -131,14 +131,14 @@ async function guardarConCapacitor(
             mensaje: 'Archivo compartido',
             ubicacion: res.uri,
         };
-    } catch (e: any) {
+    } catch (e: unknown) {
         if (esCancelacion(e)) {
             return { ok: false, mensaje: 'cancelado' };
         }
         console.error('[descargas] Error en cache+share:', e);
         return {
             ok: false,
-            mensaje: `No se pudo guardar: ${e?.message || 'error'}`,
+            mensaje: `No se pudo guardar: ${(e instanceof Error ? e.message : String(e)) || 'error'}`,
         };
     }
 }

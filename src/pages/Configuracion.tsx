@@ -34,7 +34,7 @@ import {
   Ruler,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { Card, Button, Badge, Input, Select, Modal } from '@/components/ui';
+import { Card, Button, Input, Select, Modal } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { usePDV } from '@/contexts/PuntoDeVentaContext';
 
@@ -58,6 +58,7 @@ import {
 } from '@/utils/preferencias';
 import { guardarArchivo, compartirArchivo } from '@/utils/descargas';
 import { registrarLog } from '@/utils/logger';
+import { toast } from '@/utils/toast';
 import { mergeBackup } from '@/utils/mergeBackup';
 import { navSections } from '@/layout/navConfig';
 
@@ -231,7 +232,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
   const togglePref = (clave: keyof Preferencias) => {
     const valorActual = prefs[clave];
     if (typeof valorActual === 'boolean') {
-      actualizarPref(clave, !valorActual as any);
+      actualizarPref(clave, !valorActual as Preferencias[typeof clave]);
     }
   };
 
@@ -285,8 +286,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
         ? await leerArchivoComoDataURL(file)
         : await comprimirImagen(file, 512, 0.9);
       await actualizarKiosco('logoUrl', dataUrl);
-    } catch (err: any) {
-      alert(`Error al procesar la imagen: ${err?.message ?? 'desconocido'}`);
+    } catch (err: unknown) {
+      alert(`Error al procesar la imagen: ${(err instanceof Error ? err.message : String(err)) ?? 'desconocido'}`);
     } finally {
       setSubiendoLogo(false);
       if (e.target) e.target.value = '';
@@ -318,26 +319,22 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
     }
   };
 
-  // Backup
-  const recolectarDatos = async () => ({
-    _meta: { app: 'TodoenTalla', version: 1, fecha: new Date().toISOString() },
-    categorias: await db.categorias.toArray(),
-    productos: await db.productos.toArray(),
-    ventas: await db.ventas.toArray(),
-    clientes: await db.clientes.toArray(),
-    usuarios: await db.usuarios.toArray(),
-    tasasCambio: await db.tasasCambio.toArray(),
-    puntosDeVenta: await db.puntosDeVenta.toArray(),
-    proveedores: await db.proveedores.toArray(),
-    compras: await db.compras.toArray(),
-    gastos: await db.gastos.toArray(),
-    movimientosInventario: await db.movimientosInventario.toArray(),
-    cierres: await db.cierres.toArray(),
-    devoluciones: await db.devoluciones.toArray(),
-    cotizaciones: await db.cotizaciones.toArray(),
-    pagosFiados: await db.pagosFiados.toArray(),
-    preferencias: prefs,
-  });
+  // Captura todas las tablas en una única transacción de lectura para
+  // evitar backups parciales si hay ventas o movimientos mientras se exporta.
+  const recolectarDatos = async () => {
+    const tablas = db.tables;
+    return db.transaction('r', tablas, async () => {
+      const datos: Record<string, unknown> = {};
+      for (const tabla of tablas) {
+        datos[tabla.name] = await tabla.toArray();
+      }
+      return {
+        _meta: { app: 'TodoenTalla', version: 3, fecha: new Date().toISOString() },
+        ...datos,
+        preferencias: prefs,
+      };
+    });
+  };
 
   const exportarBackup = async () => {
     setExportando(true); setMsgBackup(null);
@@ -355,8 +352,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       } else {
         setMsgBackup({ tipo: 'error', texto: `Error: ${res.mensaje}` });
       }
-    } catch (e: any) {
-      setMsgBackup({ tipo: 'error', texto: `Error: ${e?.message || 'desconocido'}` });
+    } catch (e: unknown) {
+      setMsgBackup({ tipo: 'error', texto: `Error: ${(e instanceof Error ? e.message : String(e)) || 'desconocido'}` });
     } finally { setExportando(false); }
   };
 
@@ -369,8 +366,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       if (res.ok) setMsgBackup({ tipo: 'ok', texto: `✅ ${res.mensaje}` });
       else if (res.mensaje.includes('cancelado')) setMsgBackup({ tipo: 'info', texto: 'Compartir cancelado' });
       else setMsgBackup({ tipo: 'error', texto: `Error: ${res.mensaje}` });
-    } catch (e: any) {
-      setMsgBackup({ tipo: 'error', texto: `Error: ${e?.message || 'desconocido'}` });
+    } catch (e: unknown) {
+      setMsgBackup({ tipo: 'error', texto: `Error: ${(e instanceof Error ? e.message : String(e)) || 'desconocido'}` });
     } finally { setExportando(false); }
   };
 
@@ -382,9 +379,11 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
 
     try {
       const text = await file.text();
-      let datos: any;
+      let datos: Record<string, unknown>;
       try {
-        datos = JSON.parse(text);
+        const parsed: unknown = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('El JSON debe contener un objeto.');
+        datos = parsed as Record<string, unknown>;
       } catch {
         setMsgBackup({ tipo: 'error', texto: 'El archivo no es un JSON válido.' });
         setImportando(false);
@@ -487,8 +486,8 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
       }
 
       const ok = confirm(
-        '🔄 MODO FUSIÓN\n\n' +
-        'No se borrará nada. Solo se añadirán registros nuevos y se ajustará el stock según las ventas/compras del backup.\n\n' +
+        'RESTAURAR BACKUP\n\n' +
+        'Por seguridad, la restauración solo se permite cuando la base de datos está completamente vacía. Si ya hay datos, se cancelará sin modificarlos.\n\n' +
         '¿Continuar?'
       );
       if (!ok) {
@@ -499,33 +498,12 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
 
       const report = await mergeBackup(datos);
 
-      const partesNuevas: string[] = [];
-      Object.entries(report.nuevos).forEach(([k, v]) => partesNuevas.push(`+${v} ${k}`));
-      const resumenNuevos = partesNuevas.length > 0 ? partesNuevas.join(', ') : 'nada nuevo';
-      const resumenStock =
-        report.stockAjustado > 0
-          ? ` Stock ajustado en ${report.stockAjustado} producto${report.stockAjustado !== 1 ? 's' : ''}.`
-          : '';
-      const avisoSinMatch =
-        report.stockSinMatch.length > 0
-          ? ` ⚠️ Sin coincidencia local: ${report.stockSinMatch.slice(0, 5).join(', ')}${report.stockSinMatch.length > 5 ? '…' : ''}.`
-          : '';
-      const avisoPDV =
-        report.pdvRemapeados > 0
-          ? ` (${report.pdvRemapeados} PDV remapeados por nombre)`
-          : '';
-
-      await registrarLog('backup_importado', 'Backup fusionado', {
-        usuarioId: usuarioActual.id,
-        usuarioNombre: usuarioActual.nombre,
-      });
-
       const huboErrores = report.errores.length > 0;
       setMsgBackup({
         tipo: huboErrores ? 'error' : 'ok',
         texto: huboErrores
-          ? `⚠️ Fusionado con errores. ${resumenNuevos}.${resumenStock} ${report.errores.join(' | ')}`
-          : `✅ Fusión completa${avisoPDV}. Nuevos: ${report.totalNuevos}. Ya existían: ${report.totalOmitidos}.${resumenStock}${avisoSinMatch}`,
+          ? `⚠️ Restauración no completada. ${report.errores.join(' | ')}`
+          : `✅ Restauración completa. Registros recuperados: ${report.totalNuevos}.`,
       });
 
       if (report.totalNuevos > 0) {
@@ -533,9 +511,9 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
         window.dispatchEvent(new Event('pdvs-cambiados'));
         setTimeout(() => window.location.reload(), 3000);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[importar] Error:', err);
-      setMsgBackup({ tipo: 'error', texto: `Error al importar: ${err?.message}` });
+      setMsgBackup({ tipo: 'error', texto: `Error al importar: ${(err instanceof Error ? err.message : String(err))}` });
     } finally {
       setImportando(false);
       if (e.target) e.target.value = '';
@@ -543,47 +521,54 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
   };
 
   const borrarDatosNegocio = async () => {
+    if (!esAdminOJefe) {
+      toast.error('Acceso restringido', 'Solo un administrador o jefe puede borrar los datos del negocio.');
+      return;
+    }
     try {
-      try {
-        await Filesystem.rmdir({
-          path: 'backups',
-          directory: Directory.Data,
-          recursive: true,
-        }).catch(() => { /* no existía */ });
+      // Conservar usuarios, licencias, preferencias, PDV, unidades y auditoría.
+      // El resto de tablas contiene datos operativos del negocio.
+      const tablasConservadas = new Set([
+        'usuarios', 'licencias', 'config', 'logsSeguridad',
+        'puntosDeVenta', 'unidadesMedida',
+      ]);
+      const tablasNegocio = db.tables.filter((tabla) => !tablasConservadas.has(tabla.name));
 
-        await Filesystem.rmdir({
-          path: 'backups',
-          directory: Directory.Documents,
-          recursive: true,
-        }).catch(() => { /* no existía */ });
+      // Borrado atómico: si una tabla falla, Dexie revierte toda la operación.
+      await db.transaction('rw', tablasNegocio, async () => {
+        for (const tabla of tablasNegocio) {
+          await tabla.clear();
+        }
+      });
+
+      // El estado de caja vive en localStorage y no forma parte de las tablas.
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const clave = localStorage.key(i);
+          if (clave?.startsWith('cc.caja-estado.')) localStorage.removeItem(clave);
+        }
+        localStorage.removeItem('cc.last-auto-backup');
+      } catch (e) {
+        console.warn('[borrar-datos] No se pudo limpiar el estado local de caja:', e);
+      }
+
+      // Borrar las copias solo después de que la limpieza de la base haya terminado.
+      try {
+        await Filesystem.rmdir({ path: 'backups', directory: Directory.Data, recursive: true }).catch(() => { /* no existía */ });
+        await Filesystem.rmdir({ path: 'backups', directory: Directory.Documents, recursive: true }).catch(() => { /* no existía */ });
       } catch (e) {
         console.warn('[borrar-datos] No se pudieron limpiar backups:', e);
       }
-
-      try {
-        localStorage.removeItem('cc.last-auto-backup');
-      } catch { /* noop */ }
-
-      await db.categorias.clear();
-      await db.productos.clear();
-      await db.ventas.clear();
-      await db.clientes.clear();
-      await db.tasasCambio.clear();
-      await db.movimientosInventario.clear();
-      await db.cierres.clear();
-      await db.devoluciones.clear();
-      await db.compras.clear();
-      await db.gastos.clear();
 
       await registrarLog('datos_borrados', 'Datos de negocio borrados', {
         usuarioId: usuarioActual.id,
         usuarioNombre: usuarioActual.nombre,
       });
 
-      alert('✅ Datos de negocio borrados (incluidos backups). Recargando…');
+      alert('✅ Datos de negocio borrados (incluidos backups). Usuarios, licencia, puntos de venta y auditoría conservados. Recargando…');
       window.location.reload();
-    } catch (e: any) {
-      alert(`❌ Error: ${e?.message}`);
+    } catch (e: unknown) {
+      alert(`❌ Error: ${(e instanceof Error ? e.message : String(e))}`);
     }
   };
 
@@ -1085,7 +1070,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                           {COLORES_KIOSCO.map((c) => (
                             <button
                               key={c.id}
-                              onClick={() => actualizarKiosco('colorTema', c.id as any)}
+                              onClick={() => actualizarKiosco('colorTema', c.id as Preferencias['kiosco']['colorTema'])}
                               title={c.label}
                               className={cn(
                                 'h-10 flex-1 min-w-[3rem] rounded-lg transition-all',
@@ -1315,6 +1300,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                 </div>
               </Card>
 
+              {esAdminOJefe && (
               <Card className="border-red-500/20">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-3">
                   <div className="w-10 h-10 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
@@ -1337,6 +1323,7 @@ export function Configuracion({ usuarioActual }: ConfiguracionProps) {
                   </div>
                 </div>
               </Card>
+              )}
 
               {esMaster && (
                 <Card className="border-violet-500/20">

@@ -24,7 +24,7 @@ import {
   Store,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { Card, Button, Badge, Input, Select, Modal, EmptyState } from '@/components/ui';
+import { Card, Button, Input, Select, Modal, EmptyState } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { formatCurrency } from '@/utils/format';
 import { db } from '@/db';
@@ -97,7 +97,7 @@ export function Gastos({ usuarioActual }: GastosProps) {
           (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
         )
       );
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[gastos] Error:', e);
       toast.error('Error al cargar gastos');
     }
@@ -208,9 +208,9 @@ export function Gastos({ usuarioActual }: GastosProps) {
 
       await recargar();
       setModalOpen(false);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[gastos] Error guardando:', e);
-      toast.error('Error al guardar', e?.message);
+      toast.error('Error al guardar', (e instanceof Error ? e.message : String(e)));
     } finally {
       setGuardando(false);
     }
@@ -233,9 +233,9 @@ export function Gastos({ usuarioActual }: GastosProps) {
       toast.ok('Gasto eliminado');
       await recargar();
       setDeleteId(null);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[gastos] Error eliminando:', e);
-      toast.error('Error al eliminar', e?.message);
+      toast.error('Error al eliminar', (e instanceof Error ? e.message : String(e)));
     }
   };
 
@@ -380,7 +380,7 @@ export function Gastos({ usuarioActual }: GastosProps) {
       />
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+      <div className="mobile-kpi-grid gastos-kpis grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
         <Card>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-9 h-9 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center">
@@ -480,7 +480,7 @@ export function Gastos({ usuarioActual }: GastosProps) {
         <div className="lg:col-span-2">
           <Card padding="sm">
             {gastosFiltrados.length > 0 ? (
-              <div className="overflow-x-auto">
+              <div className="mobile-card-table mobile-card-table--expenses overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-white/10">

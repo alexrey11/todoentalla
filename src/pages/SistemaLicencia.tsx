@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ShieldCheck, KeyRound, CheckCircle2, Crown, Clock, ShieldAlert } from 'lucide-react';
-import { Card, Button, Input, Badge } from '@/components/ui';
+import { Card, Button, Input } from '@/components/ui';
 import { PageHeader } from '@/layout/PageHeader';
 import { toast } from '@/utils/toast';
 import { obtenerInfoLicencia, activarLicencia } from '@/utils/trialUtils';
@@ -18,34 +18,57 @@ export default function SistemaLicencia({ onActivar }: SistemaLicenciaProps) {
         esMaster: boolean;
         activa: boolean;
         diasRestantes: number;
+        trialIniciado: boolean;
+        plan: 'mensual' | 'anual' | 'legacy' | 'master' | null;
+        fechaExpiracion: string | null;
+        diasLicenciaRestantes: number | null;
+        licenciaVencida: boolean;
     } | null>(null);
 
     // Cargar estado real de la licencia
     useEffect(() => {
-        obtenerInfoLicencia().then(info => {
-            setEstadoLic(info);
-            setCargando(false);
-        });
+        obtenerInfoLicencia()
+            .then(info => setEstadoLic(info))
+            .catch(error => {
+                console.error('[licencia] No se pudo consultar el estado:', error);
+                toast.error('No se pudo consultar la licencia', 'Cierra y vuelve a abrir esta sección.');
+            })
+            .finally(() => setCargando(false));
     }, []);
 
+    const formatearCodigo = (raw: string) => {
+        const limpio = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const empiezaConPrefijo = limpio.startsWith('CC');
+        const cuerpo = (empiezaConPrefijo ? limpio.slice(2) : limpio).slice(0, 16);
+        const bloques = cuerpo.match(/.{1,4}/g) ?? [];
+        const base = bloques.join('-');
+        return empiezaConPrefijo ? (base ? `CC-${base}` : 'CC') : base;
+    };
+
     const manejarActivacion = async () => {
-        if (codigo.trim().length < 16) {
-            toast.error('Código inválido', 'Debe tener al menos 16 caracteres.');
+        if (activando) return;
+        if (codigo.replace(/[^A-Z0-9]/gi, '').length !== 18) {
+            toast.error('Código incompleto', 'Introduce el código completo con sus 16 caracteres y el prefijo CC.');
             return;
         }
 
         setActivando(true);
-        const res = await activarLicencia(codigo);
-        setActivando(false);
+        try {
+            const res = await activarLicencia(codigo);
+            if (!res.ok) {
+                toast.error('Código inválido', res.error || 'No se pudo activar la licencia.');
+                return;
+            }
 
-        if (res.ok) {
-            toast.ok('Licencia Activada', 'Tu cuenta ahora es Premium');
-            // Recargar estado local
+            toast.ok('Licencia activada', 'Tu licencia quedó guardada en este dispositivo.');
             const info = await obtenerInfoLicencia();
             setEstadoLic(info);
             onActivar();
-        } else {
-            toast.error('Código inválido', res.error || 'No se pudo activar la licencia.');
+        } catch (error) {
+            console.error('[licencia] Error al activar desde el panel:', error);
+            toast.error('No se pudo guardar', error instanceof Error ? error.message : 'Inténtalo de nuevo.');
+        } finally {
+            setActivando(false);
         }
     };
 
@@ -85,14 +108,29 @@ export default function SistemaLicencia({ onActivar }: SistemaLicenciaProps) {
                             </h2>
                             <p className="text-sm text-slate-400 mb-6">
                                 {estadoLic?.esMaster
-                                    ? 'Tienes acceso total e ilimitado a todas las funciones de desarrollador.'
-                                    : 'Disfruta de todas las funciones Premium sin restricciones.'}
+                                    ? 'Instalación de desarrollador con acceso completo.'
+                                    : estadoLic?.plan === 'legacy'
+                                        ? 'Código anterior reconocido. Se conserva su validez y no tiene vencimiento registrado.'
+                                        : `Tu plan ${estadoLic?.plan === 'mensual' ? 'mensual' : 'anual'} está activo en este dispositivo.`}
                             </p>
 
                             <div className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ${estadoLic?.esMaster ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30' : 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'}`}>
                                 <CheckCircle2 className="w-4 h-4" />
-                                {estadoLic?.esMaster ? 'Modo Desarrollador' : 'Plan Premium Ilimitado'}
+                                {estadoLic?.esMaster ? 'Modo Desarrollador' : estadoLic?.plan === 'legacy' ? 'Licencia heredada' : `Plan ${estadoLic?.plan === 'mensual' ? 'mensual' : 'anual'} activo`}
                             </div>
+                            {estadoLic?.fechaExpiracion && (
+                                <div className="mt-5 rounded-xl border border-white/10 bg-slate-800/50 p-4">
+                                    <p className="text-xs text-slate-400">Válida hasta</p>
+                                    <p className="mt-1 text-lg font-bold text-white">
+                                        {new Date(estadoLic.fechaExpiracion).toLocaleDateString('es-ES')}
+                                    </p>
+                                    <p className="mt-1 text-xs text-slate-400">
+                                        {estadoLic.diasLicenciaRestantes === 0
+                                            ? 'El plazo termina hoy.'
+                                            : `Quedan ${estadoLic.diasLicenciaRestantes} días de licencia.`}
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     ) : (
                         <>
@@ -102,7 +140,11 @@ export default function SistemaLicencia({ onActivar }: SistemaLicenciaProps) {
                                 </div>
                                 <h2 className="text-xl font-bold text-white mb-2">Activar Licencia</h2>
                                 <p className="text-sm text-slate-400">
-                                    Te quedan <strong className="text-amber-300">{estadoLic?.diasRestantes || 0} días</strong> de prueba. Introduce tu código para desbloquear todo.
+                                    {estadoLic?.licenciaVencida
+                                        ? 'Tu licencia anterior ha vencido. Activa un nuevo código para continuar.'
+                                        : estadoLic?.trialIniciado
+                                            ? <>Te quedan <strong className="text-amber-300">{estadoLic.diasRestantes} días</strong> de prueba. Introduce tu código para desbloquear el plan.</>
+                                            : 'Introduce el código de activación que recibiste para desbloquear tu plan.'}
                                 </p>
                             </div>
 
@@ -112,10 +154,10 @@ export default function SistemaLicencia({ onActivar }: SistemaLicenciaProps) {
                                     <Input
                                         type="text"
                                         value={codigo}
-                                        onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+                                        onChange={(e) => setCodigo(formatearCodigo(e.target.value))}
                                         className="text-center font-mono tracking-widest text-lg"
-                                        placeholder="XXXX-XXXX-XXXX-XXXX"
-                                        maxLength={19}
+                                        placeholder="CC-XXXX-XXXX-XXXX-XXXX"
+                                        maxLength={22}
                                         leftIcon={<KeyRound className="w-4 h-4" />}
                                     />
                                 </div>
@@ -165,8 +207,8 @@ export default function SistemaLicencia({ onActivar }: SistemaLicenciaProps) {
 
                     <div className="bg-slate-800/50 rounded-xl p-4 text-center mb-6 border border-white/5 relative overflow-hidden">
                         <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 to-orange-500/10" />
-                        <p className="relative text-3xl font-black text-amber-400">5,000 CUP</p>
-                        <p className="relative text-xs text-slate-500 mt-1">Pago único por año</p>
+                        <p className="relative text-xl font-black text-amber-300">Planes mensual y anual</p>
+                        <p className="relative text-xs text-slate-400 mt-1">El plazo comienza al activar el código: 30 o 365 días.</p>
                     </div>
 
                     <div className="space-y-3">

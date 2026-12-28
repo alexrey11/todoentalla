@@ -2,7 +2,7 @@
 // Restauración automática del backup más reciente
 // ============================================================
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
-import { Capacitor } from '@capacitor/core';
+
 
 const CARPETA = 'backups';
 
@@ -12,28 +12,22 @@ interface BackupRef {
 }
 
 async function listarBackupsOrdenados(): Promise<BackupRef[]> {
-    if (!Capacitor.isNativePlatform()) return [];
     const results: BackupRef[] = [];
 
-    // Buscar en Documents
-    try {
-        const r = await Filesystem.readdir({ path: CARPETA, directory: Directory.Documents });
-        r.files.forEach((f) => {
-            if (f.name.endsWith('.json')) results.push({ name: f.name, dir: Directory.Documents });
-        });
-    } catch { /* noop */ }
+    // Priorizar el almacenamiento privado de la aplicación.
+    for (const dir of [Directory.Data, Directory.Documents]) {
+        try {
+            const r = await Filesystem.readdir({ path: CARPETA, directory: dir });
+            r.files.forEach((f) => {
+                if (f.name.endsWith('.json') && !results.some((x) => x.name === f.name)) {
+                    results.push({ name: f.name, dir });
+                }
+            });
+        } catch {
+            // La carpeta puede no existir en uno de los directorios.
+        }
+    }
 
-    // Buscar en Data (evitar duplicados)
-    try {
-        const r = await Filesystem.readdir({ path: CARPETA, directory: Directory.Data });
-        r.files.forEach((f) => {
-            if (f.name.endsWith('.json') && !results.find((x) => x.name === f.name)) {
-                results.push({ name: f.name, dir: Directory.Data });
-            }
-        });
-    } catch { /* noop */ }
-
-    // Nombres tipo auto_2026-12-09.json → orden descendente = más reciente primero
     return results.sort((a, b) => b.name.localeCompare(a.name));
 }
 
@@ -79,17 +73,21 @@ export async function restaurarUltimoBackup(): Promise<{
 
                 // Usar tu función existente
                 const { mergeBackup } = await import('@/utils/mergeBackup');
-                await mergeBackup(datos);
+                const informe = await mergeBackup(datos);
+                if (informe.errores.length > 0) {
+                    errores.push(`${backup.name}: ${informe.errores.join('; ')}`);
+                    continue;
+                }
 
                 return { ok: true, archivo: backup.name };
-            } catch (e: any) {
-                errores.push(`${backup.name}: ${e?.message ?? 'error'}`);
+            } catch (e: unknown) {
+                errores.push(`${backup.name}: ${(e instanceof Error ? e.message : String(e)) ?? 'error'}`);
                 // Intentar siguiente backup
             }
         }
 
         return { ok: false, error: errores.join(' | ') };
-    } catch (e: any) {
-        return { ok: false, error: e?.message ?? 'Error desconocido' };
+    } catch (e: unknown) {
+        return { ok: false, error: (e instanceof Error ? e.message : String(e)) ?? 'Error desconocido' };
     }
 }

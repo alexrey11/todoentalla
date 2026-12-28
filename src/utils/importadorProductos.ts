@@ -85,11 +85,11 @@ export async function importarProductosJSON(
                 nombre,
                 descripcion,
                 creadoEn: new Date(),
-            } as any);
+            });
             mapaCategorias.set(clave, id);
             resultado.categoriasCreadas++;
-        } catch (e: any) {
-            resultado.errores.push(`Categoría "${nombre}": ${e?.message}`);
+        } catch (e: unknown) {
+            resultado.errores.push(`Categoría "${nombre}": ${(e instanceof Error ? e.message : String(e))}`);
         }
     }
 
@@ -100,7 +100,7 @@ export async function importarProductosJSON(
             nombre: 'General',
             descripcion: 'Categoría por defecto',
             creadoEn: new Date(),
-        } as any);
+        });
         mapaCategorias.set('general', id);
         resultado.categoriasCreadas++;
     }
@@ -152,17 +152,17 @@ export async function importarProductosJSON(
                 precioVenta: p.precioVenta ?? 0,
                 stockActual: p.stockActual ?? 0,
                 stockMinimo: p.stockMinimo ?? 0,
-                unidadMedida: (p.unidadMedida ?? 'unidad') as any,
+                unidadMedida: p.unidadMedida ?? 'unidad',
                 codigoBarras: p.codigoBarras?.trim() || undefined,
                 fechaCreacion: new Date(),
                 variantes: [],
-            } as any);
+            });
 
             if (p.codigoBarras) codigosExistentes.add(p.codigoBarras);
             nombresExistentes.add(claveNombre);
             resultado.productosCreados++;
-        } catch (e: any) {
-            resultado.errores.push(`Producto "${p.nombre}": ${e?.message}`);
+        } catch (e: unknown) {
+            resultado.errores.push(`Producto "${p.nombre}": ${(e instanceof Error ? e.message : String(e))}`);
         }
     }
 

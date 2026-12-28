@@ -56,12 +56,12 @@ export async function guardarPDF({
         } else {
             base64Data = uint8ToBase64(contenido);
         }
-    } catch (e: any) {
+    } catch (e: unknown) {
         return {
             ok: false,
             metodo: esNativo ? 'filesystem+share' : 'download-web',
             mensaje: 'Error al preparar el PDF',
-            error: e?.message,
+            error: (e instanceof Error ? e.message : String(e)),
         };
     }
 
@@ -86,11 +86,10 @@ export async function guardarPDF({
                     dialogTitle: '¿Dónde quieres guardar el PDF?',
                 });
                 compartido = true;
-            } catch (shareErr: any) {
+            } catch (shareErr: unknown) {
                 // Si el usuario canceló el diálogo, no es un error real
                 const esCancelado =
-                    shareErr?.message?.toLowerCase().includes('cancel') ||
-                    shareErr?.message?.toLowerCase().includes('abort');
+                    shareErr instanceof Error && /cancel|abort/i.test(shareErr.message);
                 if (!esCancelado) {
                     console.warn('[guardarPDF] Error al compartir:', shareErr);
                 }
@@ -104,13 +103,13 @@ export async function guardarPDF({
                     ? `Guardado en Documentos/${nombreArchivo}`
                     : `Guardado en Documentos/${nombreArchivo}`,
             };
-        } catch (e: any) {
+        } catch (e: unknown) {
             console.error('[guardarPDF] Error nativo:', e);
             return {
                 ok: false,
                 metodo: 'filesystem+share',
                 mensaje: 'No se pudo guardar el PDF',
-                error: e?.message ?? 'Error desconocido',
+                error: (e instanceof Error ? e.message : String(e)) ?? 'Error desconocido',
             };
         }
     }
@@ -138,13 +137,13 @@ export async function guardarPDF({
             metodo: 'download-web',
             mensaje: `Descargado: ${nombreArchivo}`,
         };
-    } catch (e: any) {
+    } catch (e: unknown) {
         console.error('[guardarPDF] Error web:', e);
         return {
             ok: false,
             metodo: 'download-web',
             mensaje: 'No se pudo descargar el PDF',
-            error: e?.message ?? 'Error desconocido',
+            error: (e instanceof Error ? e.message : String(e)) ?? 'Error desconocido',
         };
     }
 }

@@ -2,6 +2,17 @@ import { useState } from 'react';
 import type { Venta } from '../db';
 import { generarHTMLTicket, imprimirConRawBT, imprimirTicket } from '../utils/impresion';
 import { Capacitor } from '@capacitor/core';
+import {
+    impresoraGuardada,
+    olvidarImpresora,
+    imprimirTicketTermico,
+    imprimirPruebaTermica,
+    listarImpresoras,
+    mensajeErrorImpresora,
+    seleccionarImpresora,
+    type ImpresoraTermica,
+    type TransporteImpresora,
+} from '../utils/impresoraTermica';
 
 interface TicketPreviewProps {
     venta: Venta;
@@ -19,12 +30,89 @@ export default function TicketPreview({
     onCerrar,
 }: TicketPreviewProps) {
     const [copiado, setCopiado] = useState(false);
+    const [impresora, setImpresora] = useState<ImpresoraTermica | null>(() => impresoraGuardada());
+    const [impresoras, setImpresoras] = useState<ImpresoraTermica[]>([]);
+    const [buscandoImpresoras, setBuscandoImpresoras] = useState(false);
+    const [imprimiendoDirecto, setImprimiendoDirecto] = useState(false);
+    const [imprimiendoPrueba, setImprimiendoPrueba] = useState(false);
+    const [mensajeImpresora, setMensajeImpresora] = useState<string | null>(null);
     const esAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
     const datos = { venta, nombreNegocio, direccionNegocio, telefonoNegocio };
     const html = generarHTMLTicket(datos);
 
     const handleImprimir = () => imprimirTicket(datos);
+
+    const handleBuscarImpresoras = async (transporte: TransporteImpresora) => {
+        setBuscandoImpresoras(true);
+        setMensajeImpresora(null);
+        try {
+            const dispositivos = await listarImpresoras(transporte);
+            setImpresoras(dispositivos);
+            if (dispositivos.length === 0) {
+                setMensajeImpresora(
+                    transporte === 'usb'
+                        ? 'No se detecta impresora USB. Conecta una impresora compatible mediante adaptador OTG y vuelve a buscar.'
+                        : 'No hay impresoras Bluetooth emparejadas. Empareja la impresora desde Ajustes de Android y vuelve a buscar.'
+                );
+            }
+        } catch (error) {
+            setMensajeImpresora(mensajeErrorImpresora(error));
+        } finally {
+            setBuscandoImpresoras(false);
+        }
+    };
+
+    const handleSeleccionarImpresora = async (dispositivo: ImpresoraTermica) => {
+        setMensajeImpresora(null);
+        try {
+            await seleccionarImpresora(dispositivo);
+            setImpresora(dispositivo);
+            setMensajeImpresora(`Impresora seleccionada: ${dispositivo.name}`);
+        } catch (error) {
+            setMensajeImpresora(mensajeErrorImpresora(error));
+        }
+    };
+
+    const handleOlvidarImpresora = () => {
+        olvidarImpresora();
+        setImpresora(null);
+        setMensajeImpresora('Impresora desvinculada de esta app. Puedes buscar y seleccionar otra.');
+    };
+
+    const handleImprimirPrueba = async () => {
+        if (!impresora) {
+            setMensajeImpresora('Busca y selecciona una impresora primero.');
+            return;
+        }
+        setImprimiendoPrueba(true);
+        setMensajeImpresora(null);
+        try {
+            await imprimirPruebaTermica(impresora);
+            setMensajeImpresora('Prueba enviada. Comprueba que el papel haya salido correctamente.');
+        } catch (error) {
+            setMensajeImpresora(mensajeErrorImpresora(error));
+        } finally {
+            setImprimiendoPrueba(false);
+        }
+    };
+
+    const handleImprimirDirecto = async () => {
+        if (!impresora) {
+            setMensajeImpresora('Busca y selecciona una impresora primero.');
+            return;
+        }
+        setImprimiendoDirecto(true);
+        setMensajeImpresora(null);
+        try {
+            await imprimirTicketTermico(venta, { nombreNegocio, direccionNegocio, telefonoNegocio }, impresora);
+            setMensajeImpresora('Ticket enviado a la impresora. Si no sale, comprueba el papel y la conexión.');
+        } catch (error) {
+            setMensajeImpresora(mensajeErrorImpresora(error));
+        } finally {
+            setImprimiendoDirecto(false);
+        }
+    };
 
     const handleRawBT = () => {
         try {
@@ -115,11 +203,88 @@ export default function TicketPreview({
                         </button>
 
                         {esAndroid && (
+                            <div className="rounded-xl border border-white/10 bg-slate-800/60 p-3">
+                                <h3 className="mb-2 text-sm font-semibold text-white">Impresora térmica directa</h3>
+                                <p className="mb-3 text-xs text-slate-400">
+                                    Conecta una ESC/POS Bluetooth emparejada o USB mediante OTG. La app manda el ticket directamente.
+                                </p>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button
+                                        onClick={() => handleBuscarImpresoras('bluetooth')}
+                                        disabled={buscandoImpresoras}
+                                        className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-200 disabled:opacity-50"
+                                    >
+                                        Buscar Bluetooth
+                                    </button>
+                                    <button
+                                        onClick={() => handleBuscarImpresoras('usb')}
+                                        disabled={buscandoImpresoras}
+                                        className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-200 disabled:opacity-50"
+                                    >
+                                        Buscar USB / OTG
+                                    </button>
+                                </div>
+                                {impresora && (
+                                    <p className="mt-2 text-xs text-emerald-300">
+                                        Seleccionada: {impresora.name} ({impresora.transport.toUpperCase()})
+                                    </p>
+                                )}
+                                {impresoras.length > 0 && (
+                                    <div className="mt-3 space-y-2">
+                                        {impresoras.map((dispositivo) => {
+                                            const id = dispositivo.transport === 'bluetooth'
+                                                ? dispositivo.address
+                                                : `${dispositivo.vendorId}:${dispositivo.productId}:${dispositivo.deviceId}`;
+                                            const actual = impresora?.transport === dispositivo.transport &&
+                                                (dispositivo.transport === 'bluetooth'
+                                                    ? impresora.transport === 'bluetooth' && impresora.address === dispositivo.address
+                                                    : impresora.transport === 'usb' && impresora.vendorId === dispositivo.vendorId && impresora.productId === dispositivo.productId);
+                                            return (
+                                                <button
+                                                    key={id}
+                                                    onClick={() => handleSeleccionarImpresora(dispositivo)}
+                                                    className={`w-full rounded-lg border px-3 py-2 text-left text-xs ${actual ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200' : 'border-white/10 bg-slate-900 text-slate-200'}`}
+                                                >
+                                                    {dispositivo.name} {actual ? '✓' : ''}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                                {impresora && (
+                                    <button
+                                        onClick={handleOlvidarImpresora}
+                                        disabled={imprimiendoDirecto || imprimiendoPrueba}
+                                        className="mt-2 w-full rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 disabled:opacity-50"
+                                    >
+                                        Olvidar impresora seleccionada
+                                    </button>
+                                )}
+                                <button
+                                    onClick={handleImprimirPrueba}
+                                    disabled={imprimiendoPrueba || imprimiendoDirecto || !impresora}
+                                    className="mt-3 w-full rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-sm font-semibold text-sky-200 disabled:opacity-50"
+                                >
+                                    {imprimiendoPrueba ? 'Enviando prueba…' : 'Probar conexión e imprimir prueba'}
+                                </button>
+                                <button
+                                    onClick={handleImprimirDirecto}
+                                    disabled={imprimiendoDirecto || imprimiendoPrueba || !impresora}
+                                    className="mt-3 w-full rounded-lg bg-emerald-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-50"
+                                >
+                                    {imprimiendoDirecto ? 'Enviando ticket…' : 'Imprimir directamente'}
+                                </button>
+                                {mensajeImpresora && (
+                                    <p className="mt-2 text-xs text-slate-300" role="status">{mensajeImpresora}</p>
+                                )}
+                            </div>
+                        )}
+                        {esAndroid && (
                             <button
                                 onClick={handleRawBT}
                                 className="w-full rounded-xl border border-emerald-400/30 bg-emerald-500/10 py-3 text-sm font-bold text-emerald-300 transition-colors hover:bg-emerald-500/20"
                             >
-                                📱 Imprimir con RawBT (Bluetooth)
+                                📱 Imprimir con RawBT (Bluetooth, alternativa)
                             </button>
                         )}
 

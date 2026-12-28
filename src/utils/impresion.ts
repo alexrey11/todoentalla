@@ -50,8 +50,12 @@ export function generarHTMLTicket(datos: DatosTicket): string {
         `;
     }).join('');
 
-    const subtotal = venta.subtotalSinDescuento || venta.total;
-    const totalDescuento = (subtotal - venta.total);
+    const baseImponible = venta.total - (venta.impuestoMonto ?? 0);
+    const subtotal = venta.subtotalSinDescuento ?? (baseImponible + (venta.descuentoGlobalMonto ?? 0));
+    const totalDescuento = venta.descuentoGlobalMonto ?? Math.max(0, subtotal - baseImponible);
+    const montoFiado = (venta.metodosPago || [])
+        .filter(mp => mp.tipo === 'fiado')
+        .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
 
     const lineasMetodos = (venta.metodosPago || []).map(mp => {
         const label = mp.tipo === 'efectivo' ? 'Efectivo'
@@ -61,7 +65,7 @@ export function generarHTMLTicket(datos: DatosTicket): string {
     }).join('');
 
     const tieneImpuesto = venta.impuestoMonto && venta.impuestoMonto > 0;
-    const totalFinal = venta.totalConImpuesto || venta.total;
+    const totalFinal = venta.totalConImpuesto ?? venta.total;
 
     return `
 <!DOCTYPE html>
@@ -169,7 +173,7 @@ export function generarHTMLTicket(datos: DatosTicket): string {
         <div class="linea"><span>Descuento${venta.descuentoGlobalPorcentaje ? ` (${venta.descuentoGlobalPorcentaje}%)` : ''}:</span><span>-$${totalDescuento.toFixed(2)}</span></div>
     ` : ''}
     ${tieneImpuesto ? `
-        <div class="linea"><span>Base:</span><span>$${venta.total.toFixed(2)}</span></div>
+        <div class="linea"><span>Base:</span><span>&#36;${baseImponible.toFixed(2)}</span></div>
         <div class="linea impuesto"><span>Impuesto (${venta.impuestoPorcentaje}%):</span><span>+$${venta.impuestoMonto!.toFixed(2)}</span></div>
     ` : ''}
     <div class="divisor-doble"></div>
@@ -178,7 +182,7 @@ export function generarHTMLTicket(datos: DatosTicket): string {
     <div style="margin-top: 2mm;">
         ${lineasMetodos}
         ${venta.vueltoCUP && venta.vueltoCUP > 0 ? `<div class="divisor"></div><div class="linea"><span>VUELTO:</span><span>$${venta.vueltoCUP.toFixed(2)}</span></div>` : ''}
-        ${venta.esFiado ? `<div class="linea" style="margin-top:2mm;font-weight:bold;"><span>⚠️ VENTA FIADA</span><span>$${totalFinal.toFixed(2)}</span></div>` : ''}
+        ${venta.esFiado ? `<div class="linea" style="margin-top:2mm;font-weight:bold;"><span>⚠️ VENTA FIADA</span><span>&#36;${montoFiado.toFixed(2)}</span></div>` : ''}
     </div>
     ${venta.notas ? `<div class="divisor"></div><div class="info">Notas: ${escaparHTML(venta.notas)}</div>` : ''}
     <div class="divisor-doble"></div>
@@ -199,40 +203,55 @@ export function imprimirTicket(datos: DatosTicket): void {
     const html = generarHTMLTicket(datos);
     const iframe = document.createElement('iframe');
 
-    // 🛠️ FIX: El iframe DEBE tener tamaño real (aunque esté fuera de pantalla) 
-    // para que Android WebView calcule bien la altura y no corte el ticket.
+    iframe.setAttribute('title', 'Documento de impresión de ticket');
+    iframe.setAttribute('aria-hidden', 'true');
     iframe.style.position = 'fixed';
     iframe.style.left = '-9999px';
     iframe.style.top = '0';
     iframe.style.width = '80mm';
     iframe.style.height = '100vh';
     iframe.style.border = 'none';
+    iframe.style.visibility = 'hidden';
     document.body.appendChild(iframe);
 
     const doc = iframe.contentDocument || iframe.contentWindow?.document;
     if (!doc) {
-        document.body.removeChild(iframe);
-        alert('No se pudo generar el ticket');
+        iframe.remove();
+        alert('No se pudo generar el ticket. Puedes copiarlo o usar RawBT en Android.');
         return;
     }
+
     doc.open();
     doc.write(html);
     doc.close();
 
-    // Le damos medio segundo para que el WebView procese el HTML
-    setTimeout(() => {
+    let limpieza: ReturnType<typeof setTimeout> | undefined;
+    const limpiar = () => {
+        if (limpieza) clearTimeout(limpieza);
+        iframe.remove();
+    };
+
+    const intentarImprimir = () => {
         try {
-            iframe.contentWindow?.focus();
-            iframe.contentWindow?.print();
-        } catch (e) {
-            console.error('[impresion] Error:', e);
-            alert('No se pudo abrir el diálogo de impresión');
-        } finally {
-            setTimeout(() => {
-                if (document.body.contains(iframe)) document.body.removeChild(iframe);
-            }, 5000);
+            const ventana = iframe.contentWindow;
+            if (!ventana) throw new Error('Ventana de impresión no disponible');
+            ventana.focus();
+            ventana.print();
+            limpieza = setTimeout(limpiar, 15000);
+        } catch (error) {
+            console.error('[impresion] Error:', error);
+            limpiar();
+            alert('No se pudo abrir la impresión del ticket. En Android puedes usar RawBT o copiar el ticket.');
         }
-    }, 500);
+    };
+
+    iframe.onload = () => {
+        // Dar tiempo a WebView/Chrome a calcular estilos y tamaño del rollo.
+        setTimeout(intentarImprimir, 350);
+    };
+
+    // srcDoc/HTML write puede disparar load antes o después de asignar onload.
+    setTimeout(intentarImprimir, 700);
 }
 
 export function generarTextoPlanoTicket(datos: DatosTicket): string {
@@ -273,23 +292,34 @@ export function generarTextoPlanoTicket(datos: DatosTicket): string {
     });
 
     texto += `${lineaDoble}\n`;
+    const baseImponible = venta.total - (venta.impuestoMonto ?? 0);
+    const subtotal = venta.subtotalSinDescuento ?? (baseImponible + (venta.descuentoGlobalMonto ?? 0));
+    const totalDescuento = venta.descuentoGlobalMonto ?? Math.max(0, subtotal - baseImponible);
     const tieneImpuesto = venta.impuestoMonto && venta.impuestoMonto > 0;
-    const totalFinal = venta.totalConImpuesto || venta.total;
+    const totalFinal = venta.totalConImpuesto ?? venta.total;
+    if (totalDescuento > 0) {
+        texto += 'Subtotal: $' + subtotal.toFixed(2) + '\n';
+        texto += 'Descuento: -$' + totalDescuento.toFixed(2) + '\n';
+    }
     if (tieneImpuesto) {
-        texto += `Base: $${venta.total.toFixed(2)}\n`;
-        texto += `Impuesto (${venta.impuestoPorcentaje}%): +$${venta.impuestoMonto!.toFixed(2)}\n`;
+        texto += 'Base: $' + baseImponible.toFixed(2) + '\n';
+        texto += 'Impuesto (' + venta.impuestoPorcentaje + '%): +$' + venta.impuestoMonto!.toFixed(2) + '\n';
     }
     texto += `\x1B\x45\x01`;
-    texto += `TOTAL: $${totalFinal.toFixed(2)} CUP\n`;
+    texto += 'TOTAL: $' + totalFinal.toFixed(2) + ' CUP\n';
     texto += `\x1B\x45\x00`;
     texto += `${lineaDoble}\n`;
-
     (venta.metodosPago || []).forEach(mp => {
         const label = mp.tipo === 'efectivo' ? 'Efectivo' : mp.tipo === 'transferencia' ? 'Transferencia' : mp.tipo === 'tarjeta' ? 'Tarjeta' : 'Fiado';
         texto += `${label} (${mp.moneda}): $${mp.montoEnCUP.toFixed(2)}\n`;
     });
-    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += `VUELTO: $${venta.vueltoCUP.toFixed(2)}\n`;
-    if (venta.esFiado) texto += `\n*** VENTA FIADA ***\n`;
+    if (venta.vueltoCUP && venta.vueltoCUP > 0) texto += 'VUELTO: $' + venta.vueltoCUP.toFixed(2) + '\n';
+    if (venta.esFiado) {
+        const montoFiado = (venta.metodosPago || [])
+            .filter(mp => mp.tipo === 'fiado')
+            .reduce((suma, mp) => suma + mp.montoEnCUP, 0);
+        texto += '\n*** VENTA FIADA: $' + montoFiado.toFixed(2) + ' ***\n';
+    }
     texto += `${lineaDoble}\n`;
     texto += `\x1B\x61\x01`;
     texto += `¡Gracias por su compra!\n`;
