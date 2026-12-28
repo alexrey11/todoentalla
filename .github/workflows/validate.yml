@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - claude/nueva-venta-movil-tablet
+      - release/app-definitiva
   pull_request:
     branches:
       - main
       - claude/nueva-venta-movil-tablet
+      - release/app-definitiva
 
 permissions:
   contents: read
