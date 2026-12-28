@@ -371,7 +371,7 @@ export function Compras({ usuarioActual }: ComprasProps) {
       </div>
 
       {/* Search */}
-      <div className="mt-6 max-w-md">
+      <div className="compras-search mt-6 w-full max-w-md">
         <Input
           placeholder="Buscar por proveedor o producto..."
           value={search}
@@ -381,13 +381,17 @@ export function Compras({ usuarioActual }: ComprasProps) {
       </div>
 
       {/* List / Table */}
-      <Card padding="sm" className="mt-4 overflow-hidden">
+      <Card padding="sm" className="compras-list mt-4 overflow-hidden">
         {filtered.length === 0 ? (
-          <EmptyState
-            icon={<ShoppingCart className="w-6 h-6" />}
-            title="Sin compras"
-            description="No se encontraron compras con los criterios de búsqueda."
-          />
+          <div className="compras-empty flex flex-col items-center justify-center gap-2 px-4 py-8 text-center sm:py-10">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-400">
+              <ShoppingCart className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-100">Sin compras</h3>
+              <p className="mt-1 max-w-sm text-xs leading-5 text-slate-400">No se encontraron compras con los criterios de búsqueda.</p>
+            </div>
+          </div>
         ) : (
           <>
             {/* VISTA MÓVIL (Tarjetas) */}
