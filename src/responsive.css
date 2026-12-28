@@ -3127,13 +3127,15 @@ html.dark .pos-screen .pos-cart-footer .pos-cart-pay svg { color: #111111 !impor
     flex: 1 1 auto;
     min-width: 0;
   }
-  .app-page-header-actions > :first-child > button {
-    width: 100%;
+  .app-page-header-actions > button:first-child {
+    flex: 1 1 auto;
+    width: auto;
     min-width: 0;
     white-space: nowrap;
   }
-  .app-page-header-actions > :last-child {
-    flex: 0 0 auto;
+  .app-page-header-actions > div:last-child {
+    flex: 0 0 2.5rem;
+    width: 2.5rem;
   }
   .app-business-page .compras-page-header > div:first-child {
     padding-left: 3.25rem;
