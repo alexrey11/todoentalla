@@ -329,6 +329,7 @@ export function PuntosDeVenta({ usuarioActual }: PuntosDeVentaProps) {
               size="sm"
               leftIcon={<Layers className="w-4 h-4" />}
               onClick={() => setVistaConsolidada(true)}
+              className="pdv-consolidated-button"
             >
               Vista consolidada
             </Button>
