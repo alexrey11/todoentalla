@@ -121,16 +121,16 @@ export function NotificationBell({ className }: { className?: string }) {
             : notificaciones.filter((n) => n.tipo === filtro);
 
     return (
-        <div className={cn('relative', className)} ref={panelRef}>
+        <div className={cn('notification-bell relative inline-flex shrink-0 items-center justify-center', className)} ref={panelRef}>
             <button
                 onClick={() => setOpen((v) => !v)}
-                className="relative flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
+                className="notification-bell-trigger relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white/5 hover:text-current"
                 aria-label="Notificaciones"
                 aria-expanded={open}
             >
                 <Bell className="h-5 w-5" />
                 {noLeidas > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-slate-950">
+                    <span className="notification-bell-count absolute -right-0.5 -top-0.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-neutral-900">
                         {noLeidas > 99 ? '99+' : noLeidas > 9 ? '9+' : noLeidas}
                     </span>
                 )}
