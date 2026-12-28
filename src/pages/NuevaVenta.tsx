@@ -2060,7 +2060,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           {/* Búsqueda y categorías siempre a mano */}
           <div className="pos-catalog-section-title"><strong>Productos</strong><span>{productosFiltrados.length} disponibles</span></div>
           <div className="pos-catalog-toolbar sticky -top-3 sm:-top-4 md:-top-6 z-20 bg-slate-950/95 backdrop-blur-xl py-2 space-y-2">
-            <div className="flex items-center gap-2 pl-[3.25rem] lg:pl-0">
+            <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
                 <Input
                   placeholder="Buscar producto"
