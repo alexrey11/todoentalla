@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main, claude/nueva-venta-movil-tablet ]
+    branches: [ main, claude/nueva-venta-movil-tablet, release/app-definitiva ]
   workflow_dispatch:
 
 jobs:
