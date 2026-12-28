@@ -3,6 +3,7 @@ import { db, stockTotalProducto } from '../db';
 import type { Usuario, Producto, CategoriaGasto } from '../db';
 import { enviarAlCarrito, type ItemParaCarrito } from '../utils/carritoBus';
 import { sonidos } from '../utils/sonidos';
+import { usePDV } from '../contexts/PuntoDeVentaContext';
 import { voz, soportaVoz, soportaMicrofono, escuchar } from '../utils/voz';
 
 // ─────────────────────────────────────────────────────────────
@@ -339,6 +340,7 @@ type DatosCrearCliente = { nombre: string; telefono?: string; direccion?: string
 type DatosPagoFiado = { nombreCliente: string; monto: number };
 type DatosCambiarPrecio = { nombreProducto: string; nuevoPrecio: number };
 type DatosAjustarStock = { nombreProducto: string; cantidad: number };
+type DatosEliminarProducto = { nombreProducto: string };
 
 type AccionPendiente =
     | { tipo: 'crear_producto'; datos: DatosCrearProducto; resumen: string; advertencias?: string[] }
@@ -346,7 +348,8 @@ type AccionPendiente =
     | { tipo: 'crear_cliente'; datos: DatosCrearCliente; resumen: string; advertencias?: string[] }
     | { tipo: 'pago_fiado'; datos: DatosPagoFiado; resumen: string; advertencias?: string[] }
     | { tipo: 'cambiar_precio'; datos: DatosCambiarPrecio; resumen: string; advertencias?: string[] }
-    | { tipo: 'ajustar_stock'; datos: DatosAjustarStock; resumen: string; advertencias?: string[] };
+    | { tipo: 'ajustar_stock'; datos: DatosAjustarStock; resumen: string; advertencias?: string[] }
+    | { tipo: 'eliminar_producto'; datos: DatosEliminarProducto; resumen: string; advertencias?: string[] };
 
 interface ResultadoAccion {
     ok: boolean;
@@ -354,15 +357,18 @@ interface ResultadoAccion {
     tema: Tema;
 }
 
-async function ejecutarAccion(acc: AccionPendiente): Promise<ResultadoAccion> {
+async function ejecutarAccion(acc: AccionPendiente, pdvActivoId: number | undefined): Promise<ResultadoAccion> {
     try {
         switch (acc.tipo) {
             case 'crear_producto': {
                 const d = acc.datos;
-                const pds = await db.puntosDeVenta.toArray();
-                const pdvId = pds[0]?.id;
+                const pdvId = pdvActivoId;
                 if (!pdvId) {
                     return { ok: false, mensaje: '⚠️ No hay ningún Punto de Venta creado. Ve a **Puntos de Venta** y crea uno primero.', tema: 'otro' };
+                }
+                const existentes = await db.productos.where('puntoDeVentaId').equals(pdvId).toArray();
+                if (existentes.some(p => normalizar(p.nombre) === normalizar(d.nombre))) {
+                    return { ok: false, mensaje: `Ya existe un producto llamado **${d.nombre}** en este Punto de Venta. No creé un duplicado.`, tema: 'producto' };
                 }
                 let catId = d.categoriaId;
                 if (!catId) {
@@ -398,8 +404,7 @@ async function ejecutarAccion(acc: AccionPendiente): Promise<ResultadoAccion> {
 
             case 'crear_gasto': {
                 const d = acc.datos;
-                const pds = await db.puntosDeVenta.toArray();
-                const pdv = pds[0];
+                const pdv = pdvActivoId ? await db.puntosDeVenta.get(pdvActivoId) : undefined;
                 if (!pdv?.id) {
                     return { ok: false, mensaje: '⚠️ Necesitas un Punto de Venta para registrar gastos.', tema: 'otro' };
                 }
@@ -453,7 +458,7 @@ async function ejecutarAccion(acc: AccionPendiente): Promise<ResultadoAccion> {
                 const nuevoSaldo = Math.max(0, cliente.saldoPendiente - monto);
                 await db.clientes.update(cliente.id!, { saldoPendiente: nuevoSaldo });
 
-                const pdv = (await db.puntosDeVenta.toArray())[0];
+                const pdv = pdvActivoId ? await db.puntosDeVenta.get(pdvActivoId) : undefined;
                 if (pdv?.id) {
                     await db.pagosFiados.add({
                         clienteId: cliente.id!,
@@ -483,9 +488,9 @@ async function ejecutarAccion(acc: AccionPendiente): Promise<ResultadoAccion> {
 
             case 'cambiar_precio': {
                 const d = acc.datos;
-                const productos = await db.productos.toArray();
-                const prod = productos.find(p => normalizar(p.nombre) === normalizar(d.nombreProducto))
-                    ?? productos.find(p => normalizar(p.nombre).includes(normalizar(d.nombreProducto)));
+                const productos = pdvActivoId ? await db.productos.where('puntoDeVentaId').equals(pdvActivoId).toArray() : [];
+                const exactos = productos.filter(p => normalizar(p.nombre) === normalizar(d.nombreProducto));
+                const prod = exactos.length === 1 ? exactos[0] : exactos.length === 0 ? productos.find(p => normalizar(p.nombre).includes(normalizar(d.nombreProducto))) : undefined;
                 if (!prod) {
                     return { ok: false, mensaje: `No encontré **${d.nombreProducto}** en tu inventario 🤔`, tema: 'producto' };
                 }
@@ -502,9 +507,9 @@ async function ejecutarAccion(acc: AccionPendiente): Promise<ResultadoAccion> {
 
             case 'ajustar_stock': {
                 const d = acc.datos;
-                const productos = await db.productos.toArray();
-                const prod = productos.find(p => normalizar(p.nombre) === normalizar(d.nombreProducto))
-                    ?? productos.find(p => normalizar(p.nombre).includes(normalizar(d.nombreProducto)));
+                const productos = pdvActivoId ? await db.productos.where('puntoDeVentaId').equals(pdvActivoId).toArray() : [];
+                const exactos = productos.filter(p => normalizar(p.nombre) === normalizar(d.nombreProducto));
+                const prod = exactos.length === 1 ? exactos[0] : exactos.length === 0 ? productos.find(p => normalizar(p.nombre).includes(normalizar(d.nombreProducto))) : undefined;
                 if (!prod) {
                     return { ok: false, mensaje: `No encontré **${d.nombreProducto}** en tu inventario 🤔`, tema: 'producto' };
                 }
@@ -533,6 +538,19 @@ async function ejecutarAccion(acc: AccionPendiente): Promise<ResultadoAccion> {
                     mensaje: `✅ **Stock ajustado**\n\n📦 ${prod.nombre}\n${icono} ${antes} → **${nuevo}** (${d.cantidad > 0 ? '+' : ''}${d.cantidad})`,
                     tema: 'stock',
                 };
+            }
+
+            case 'eliminar_producto': {
+                if (!pdvActivoId) return { ok: false, mensaje: 'Selecciona primero un Punto de Venta concreto.', tema: 'producto' };
+                const productos = await db.productos.where('puntoDeVentaId').equals(pdvActivoId).toArray();
+                const nombre = normalizar(acc.datos.nombreProducto);
+                const exactos = productos.filter(p => normalizar(p.nombre) === nombre);
+                const candidatos = exactos.length ? exactos : productos.filter(p => normalizar(p.nombre).includes(nombre));
+                if (candidatos.length === 0) return { ok: false, mensaje: `No encontré **${acc.datos.nombreProducto}** en este Punto de Venta.`, tema: 'producto' };
+                if (candidatos.length > 1) return { ok: false, mensaje: `Encontré varios productos: ${candidatos.slice(0, 5).map(p => p.nombre).join(', ')}. Dime el nombre exacto para evitar borrar el equivocado.`, tema: 'producto' };
+                const prod = candidatos[0];
+                await db.productos.delete(prod.id!);
+                return { ok: true, mensaje: `🗑️ **${prod.nombre} eliminado del catálogo.** Las ventas y movimientos históricos se conservan; ya no aparecerá para nuevas ventas.`, tema: 'producto' };
             }
         }
 
@@ -649,6 +667,19 @@ function parsearPagoFiado(original: string): AccionPendiente | null {
         tipo: 'pago_fiado',
         datos: { nombreCliente, monto },
         resumen: `🎯 **Voy a registrar este pago:**\n\n👤 ${capital(nombreCliente)}\n💰 ${fmtCUP(monto)}\n\nSe restará de su deuda pendiente. ¿Lo apunto?`,
+    };
+}
+
+function parsearEliminarProducto(original: string): AccionPendiente | null {
+    const m = original.match(/(?:elimina|eliminar|borra|borrar|quita|quitar)\s+(?:el\s+)?producto\s+(?:llamado\s+)?["']?([^"'\n]+?)["']?$/i);
+    if (!m) return null;
+    const nombreProducto = m[1].trim();
+    if (nombreProducto.length < 2) return null;
+    return {
+        tipo: 'eliminar_producto',
+        datos: { nombreProducto },
+        resumen: `⚠️ **Voy a eliminar del catálogo:**\n\n📦 **${nombreProducto}**\n\nLas ventas y movimientos históricos se conservan, pero el producto dejará de estar disponible para nuevas ventas. ¿Confirmas?`,
+        advertencias: ['Esta acción no se puede deshacer desde Clara.'],
     };
 }
 
@@ -805,6 +836,7 @@ function detectarAccion(original: string): AccionPendiente | null {
         parsearProducto(original) ??
         parsearGasto(original) ??
         parsearCliente(original) ??
+        parsearEliminarProducto(original) ??
         parsearPagoFiado(original) ??
         parsearCambioPrecio(original) ??
         parsearAjusteStock(original) ??
@@ -1197,6 +1229,7 @@ const SUGERENCIAS = [
 // ═══════════════════════════════════════════════════════════════
 
 export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Props) {
+    const { pdvActivo, modoTodos } = usePDV();
     const [mensajes, setMensajes] = useState<Msg[]>([]);
     const [input, setInput] = useState('');
     const [escribiendo, setEscribiendo] = useState(false);
@@ -2123,7 +2156,8 @@ export default function CuentaClaraIA({ usuarioActual, abierto, onCerrar }: Prop
             if (confirma) {
                 const acc = accionPendienteRef.current;
                 accionPendienteRef.current = null;
-                const result = await ejecutarAccion(acc);
+                if (modoTodos || !pdvActivo?.id) return { texto: 'Selecciona un Punto de Venta concreto antes de modificar el inventario. Así evito tocar el negocio equivocado.', tema: 'otro' };
+                const result = await ejecutarAccion(acc, pdvActivo.id);
                 if (result.ok) {
                     memoria.accionesEjecutadas += 1;
                     guardarMemoria(memoria);
