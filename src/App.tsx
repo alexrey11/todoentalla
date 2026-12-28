@@ -616,7 +616,7 @@ function App() {
               setIaAbierta(true);
             }}
             aria-label="Abrir Clara"
-            className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 text-2xl text-white shadow-lg transition-colors md:bottom-6 md:right-6"
+            className="clara-fab fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 text-2xl text-white shadow-lg transition-colors md:bottom-6 md:right-6"
           >
             🤖
           </button>

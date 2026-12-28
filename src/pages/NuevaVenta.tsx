@@ -19,6 +19,7 @@ import {
   Percent,
   Weight,
   ChevronUp,
+  Wallet,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { Card, Button, Badge, Input, Select, Modal } from '@/components/ui';
@@ -1220,26 +1221,29 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
     const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'];
 
     return (
-      <div className="animate-fade-in">
-        <PageHeader
-          title="Facturar orden"
-          subtitle={`${totalItems} artículo${totalItems !== 1 ? 's' : ''} · ${pdvActivo.nombre}`}
-          actions={
-            <Button
-              variant="ghost"
-              size="sm"
-              leftIcon={<ArrowLeft className="w-4 h-4" />}
-              onClick={() => setPaso('carrito')}
-            >
-              Volver al catálogo
-            </Button>
-          }
-        />
+      <div className="pos-screen pos-checkout animate-fade-in">
+        <header className="flex items-center gap-2 pl-[3.25rem] lg:pl-0">
+          <button
+            type="button"
+            onClick={() => setPaso('carrito')}
+            aria-label="Volver al catálogo"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-slate-900 text-slate-200 active:bg-slate-700"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-lg font-semibold leading-tight text-white">Cobrar</h1>
+            <p className="truncate text-xs text-slate-400">
+              {totalItems} artículo{totalItems !== 1 ? 's' : ''} · {pdvActivo.nombre}
+            </p>
+          </div>
+          <NotificationBell />
+        </header>
 
         <div className="grid grid-cols-1 tablet:grid-cols-12 gap-3 mt-3 pb-24 tablet:pb-0 tablet:items-start">
           {/* Columna izquierda */}
           <div className="contents tablet:flex tablet:flex-col tablet:gap-3 tablet:col-span-5 tablet:min-w-0">
-            <Card className="order-1">
+            <Card className={cn('order-1', metodoActivo === 'efectivo' && montoAPagar > 0 && descuentoGlobal === 0 && impuesto === 0 && 'hidden tablet:block')}>
               <h3 className="hidden tablet:block text-sm font-semibold text-white mb-3">Resumen de la orden</h3>
               <div className="space-y-2">
                 {(descuentoGlobal > 0 || impuesto > 0) && (
@@ -1275,14 +1279,13 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
 
             {montoAPagar > 0 && (
               <Card className="order-2">
-                <h3 className="text-sm font-semibold text-white mb-3">
-                  Forma de pago ({formatCurrency(montoAPagar)})
-                </h3>
-                <div className="grid grid-cols-3 gap-2">
+                <h3 className="hidden tablet:block text-sm font-semibold text-white mb-3">Forma de pago</h3>
+                <div className="grid grid-cols-4 gap-2" role="group" aria-label="Forma de pago">
                   {[
                     { id: 'efectivo' as const, label: 'Efectivo', icon: Banknote },
                     { id: 'tarjeta' as const, label: 'Tarjeta', icon: CreditCard },
                     { id: 'transferencia' as const, label: 'Transf.', icon: ArrowLeftRight },
+                    { id: 'combinado' as const, label: 'Mixto', icon: Wallet },
                   ].map((m) => {
                     const Icon = m.icon;
                     const active = metodoActivo === m.id;
@@ -1290,11 +1293,12 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                       <button
                         key={m.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setMetodoActivo(m.id)}
                         className={cn(
-                          'flex flex-col items-center justify-center gap-1 h-16 rounded-lg border transition-colors duration-150',
+                          'flex h-14 tablet:h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border transition-colors duration-150',
                           active
-                            ? 'bg-blue-600/10 border-blue-500 text-white'
+                            ? 'bg-blue-600 border-blue-500 text-white'
                             : 'bg-slate-900 border-white/10 text-slate-400 hover:text-slate-100'
                         )}
                       >
@@ -1304,19 +1308,6 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                     );
                   })}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setMetodoActivo('combinado')}
-                  className={cn(
-                    'w-full mt-2 h-10 rounded-lg border text-sm font-medium transition-colors duration-150 flex items-center justify-center gap-2',
-                    metodoActivo === 'combinado'
-                      ? 'bg-blue-600/10 border-blue-500 text-white'
-                      : 'bg-slate-900 border-white/10 text-slate-400 hover:text-slate-100'
-                  )}
-                >
-                  <ArrowLeftRight className="w-4 h-4" />
-                  Combinar métodos
-                </button>
               </Card>
             )}
             {/* Fiado parcial (plegado hasta que haga falta) */}
@@ -1737,7 +1728,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
         )}
         <div className="flex justify-between pt-2 border-t border-white/10">
           <span className="text-sm font-semibold text-white">Total</span>
-          <span className="text-xl font-semibold text-white tabular-nums">
+          <span className="text-2xl font-bold text-white tabular-nums">
             {formatCurrency(total)}
           </span>
         </div>
@@ -1830,7 +1821,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
           )}
 
           {/* Cuadrícula: se adapta sola al ancho (teléfono, tablet, escritorio) */}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))] gap-2">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2.5">
             {productosFiltrados.map((producto) => {
               const precio = precioPara(producto);
               const stock = stockTotalProducto(producto);
@@ -1854,7 +1845,7 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                     aria-label={`Agregar ${producto.nombre}`}
                     className="flex flex-1 flex-col text-left active:bg-slate-700"
                   >
-                    <span className="pos-product-media">
+                    <span className={cn('pos-product-media', !producto.imagen && 'pos-product-media--vacia')}>
                       {producto.imagen ? (
                         <img
                           src={producto.imagen}
@@ -1864,14 +1855,16 @@ export function NuevaVenta({ usuarioActual }: NuevaVentaProps) {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <Package className="h-8 w-8 text-slate-600" aria-hidden="true" />
+                        <span className="text-2xl font-bold tracking-wide text-blue-300/90" aria-hidden="true">
+                          {producto.nombre.split(' ').slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}
+                        </span>
                       )}
                     </span>
                     <span className="flex w-full flex-1 flex-col gap-1 p-2.5">
                       <span className={cn('text-sm font-medium text-slate-100 leading-snug line-clamp-2 min-h-[2.5rem]', !producto.imagen && enCarrito > 0 && 'pr-7')}>
                         {producto.nombre}
                       </span>
-                      <span className="text-base font-bold text-white tabular-nums">
+                      <span className="text-lg font-bold leading-tight text-white tabular-nums">
                         {formatCurrency(precio)} <span className="text-xs font-normal text-slate-400">CUP</span>
                       </span>
                       <span className={cn('text-xs tabular-nums', stockBajo ? 'text-amber-400' : 'text-slate-400')}>

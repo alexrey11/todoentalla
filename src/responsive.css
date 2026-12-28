@@ -109,3 +109,20 @@
     transition: none;
   }
 }
+
+/* Productos sin foto: franja baja con iniciales, para ver más productos de un vistazo */
+.pos-screen .pos-product-media.pos-product-media--vacia { aspect-ratio: 5 / 2; }
+
+/* Clara no debe tapar precios, totales ni el teclado mientras se vende */
+body:has(.pos-checkout) .clara-fab { display: none; }
+body:has(.pos-screen) .clara-fab { width: 3rem; height: 3rem; font-size: 1.25rem; }
+@media (min-width: 768px) and (min-height: 440px) {
+  body:has(.pos-screen) .clara-fab { right: calc(17rem + 2.25rem); }
+}
+@media (min-width: 1024px) and (min-height: 440px) {
+  body:has(.pos-screen) .clara-fab { right: calc(20rem + 2.25rem); }
+}
+@media (min-width: 1280px) and (min-height: 440px) {
+  body:has(.pos-screen) .clara-fab { right: calc(24rem + 2.25rem); }
+}
+body:has([aria-label="Carrito de venta"]) .clara-fab { display: none; }
