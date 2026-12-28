@@ -1170,6 +1170,7 @@ const CAPACIDADES = `Aquí va **todo lo que puedo hacer** por ti. Soy tu copilot
 • «Nuevo cliente Juan, teléfono 5555-1234»
 • «Juan pagó 500» — le rebajo la deuda de fiado
 • «Sube el arroz a 180» — cambio el precio
+• «Elimina el producto arroz» — lo quito del catálogo tras tu confirmación
 • «Agrega 20 al pan» / «Quita 5 del arroz» — ajusto stock
 • «Vende 2 cocas y 1 pan» — te los meto directo en el carrito 🛒
 • *Cualquier acción te muestra un resumen y te pide confirmar antes de ejecutarla.* 🛡️
